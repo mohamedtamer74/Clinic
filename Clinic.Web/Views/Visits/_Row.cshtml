@@ -1,0 +1,14 @@
+@model VisitViewModel
+
+<tr>
+    <td>@Model.VisitDate.ToString("dd/MM/yyyy")</td>
+    <td>@Model.PatientName</td>
+    <td>@(Model.Diagnosis ?? "-")</td>
+    <td>@Model.DoctorName</td>
+    <td>
+        <a asp-action="Details" asp-controller="Visits" asp-route-id="@Model.Id"
+           class="btn btn-sm btn-label-primary">
+            @_localization["Details"]
+        </a>
+    </td>
+</tr>

@@ -1,0 +1,142 @@
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery antiforgery
+
+@{
+    ViewBag.Title = _localization["AppointmentsReport"];
+
+    var totalCount = ViewBag.TotalCount;
+    var completedCount = ViewBag.CompletedCount;
+    var cancelledCount = ViewBag.CancelledCount;
+    var noShowCount = ViewBag.NoShowCount;
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/reports.css" asp-append-version="true" />
+}
+
+<div class="rp-page-head">
+    <div class="d-flex align-items-center gap-3">
+        <div class="rp-page-icon bg-label-primary"><i class="bx bx-calendar-check"></i></div>
+        <div>
+            <h4 class="rp-page-title">@_localization["AppointmentsReport"]</h4>
+            <span class="rp-page-sub">@_localization["AppointmentsReportDescription"]</span>
+        </div>
+    </div>
+    <a href="@Url.Action("Index")" class="btn btn-label-secondary d-flex align-items-center gap-2">
+        <i class="bx bx-undo"></i><span>@_localization["BackToReports"]</span>
+    </a>
+</div>
+
+<div class="card rp-filter-card mb-4">
+    <div class="card-body">
+        <div class="rp-filter-head">
+            <i class="bx bx-filter-alt text-primary"></i>
+            <h6 class="mb-0 fw-bold">@_localization["FilterOptions"]</h6>
+        </div>
+        <form method="get" asp-action="AppointmentsReport" class="row g-3">
+            <div class="col-md-3">
+                <label class="form-label" for="startDate">@_localization["FromDate"]</label>
+                <input type="text" id="startDate" name="startDate" class="form-control js-datepicker" value="@ViewBag.StartDate" placeholder="yyyy-mm-dd">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label" for="endDate">@_localization["ToDate"]</label>
+                <input type="text" id="endDate" name="endDate" class="form-control js-datepicker" value="@ViewBag.EndDate" placeholder="yyyy-mm-dd">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label" for="doctorId">@_localization["FilterByDoctor"]</label>
+                <select id="doctorId" name="doctorId" class="form-select js-select2"><option value="">@_localization["AllDoctors"]</option></select>
+            </div>
+            <div class="col-md-3 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary w-100 d-flex align-items-center justify-content-center gap-2">
+                    <i class="bx bx-filter-alt"></i><span>@_localization["Filter"]</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="rp-stat">
+            <div class="rp-stat-icon bg-label-primary"><i class="bx bx-calendar-check"></i></div>
+            <div>
+                <p class="rp-stat-label">@_localization["TotalAppointments"]</p>
+                <p class="rp-stat-value">@totalCount</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="rp-stat">
+            <div class="rp-stat-icon bg-label-success"><i class="bx bx-check-circle"></i></div>
+            <div>
+                <p class="rp-stat-label">@_localization["Completed"]</p>
+                <p class="rp-stat-value">@completedCount</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="rp-stat">
+            <div class="rp-stat-icon bg-label-danger"><i class="bx bx-user-x"></i></div>
+            <div>
+                <p class="rp-stat-label">@_localization["NoShow"]</p>
+                <p class="rp-stat-value">@noShowCount</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="rp-stat">
+            <div class="rp-stat-icon bg-label-secondary"><i class="bx bx-x-circle"></i></div>
+            <div>
+                <p class="rp-stat-label">@_localization["Cancelled"]</p>
+                <p class="rp-stat-value">@cancelledCount</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card rp-table-card">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table id="reportsTable" class="datatables-server table table-hover align-middle mb-0 js-hide-create rp-table"
+                   data-list-url="@Url.Action("AppointmentsList", "Reports")"
+                   data-default-order="1,desc">
+                <thead>
+                    <tr>
+                        <th data-name="Id">@_localization["AppointmentNo"]</th>
+                        <th data-name="AppointmentDate">@_localization["AppointmentDate"]</th>
+                        <th data-name="QueueNumber">@_localization["QueueNumber"]</th>
+                        <th data-name="PatientName">@_localization["Patient"]</th>
+                        <th data-name="DoctorName">@_localization["Doctor"]</th>
+                        <th data-name="Status">@_localization["Status"]</th>
+                        <th data-name="Type">@_localization["AppointmentType"]</th>
+                        <th data-name="CheckInTime">@_localization["CheckInTime"]</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div id="create-button-data"
+     data-address="@_localization["AppointmentsReport"]"
+     data-title=""
+     data-url=""
+     data-label=""
+     data-mode=""></div>
+
+<input type="hidden" id="reportsAntiforgeryToken" value="@antiforgery.GetAndStoreTokens(Context).RequestToken" />
+
+@section Scripts
+{
+    <script src="~/js/server-datatable.js" asp-append-version="true"></script>
+    <script src="~/js/reports-index.js" asp-append-version="true"></script>
+    <script>
+        $(function () {
+            initReportsIndex({
+                getDoctorsUrl: '@Url.Action("GetDoctorsForFilter", "Invoices")',
+                doctorId: '@ViewBag.DoctorId',
+                tableTitle: '@_localization["AppointmentsReport"]'
+            });
+        });
+    </script>
+}

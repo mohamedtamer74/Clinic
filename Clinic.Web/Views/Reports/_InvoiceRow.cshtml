@@ -1,0 +1,30 @@
+@model Clinic.Application.ViewModels.Reports.InvoiceReportViewModel
+@{
+    var currency = _localization["Currency"].Value;
+}
+
+<tr>
+    <td>@Model.Id</td>
+    <td>@Model.CreateDate.ToString("yyyy-MM-dd HH:mm")</td>
+    <td>@Model.PatientName</td>
+    <td>@Model.DoctorName</td>
+    <td>@Model.TotalAmount.ToString("N2") @currency</td>
+    <td>@((Model.Discount ?? 0).ToString("N2")) @currency</td>
+    <td>@Model.NetAmount.ToString("N2") @currency</td>
+    <td>@Model.PaidAmount.ToString("N2") @currency</td>
+    <td>@Model.RefundedAmount.ToString("N2") @currency</td>
+    <td>@Model.CashHeld.ToString("N2") @currency</td>
+    <td>
+        @{
+            var statusClass = Model.Status switch
+            {
+                "Paid" => "bg-label-success",
+                "Unpaid" => "bg-label-warning",
+                "Refunded" => "bg-label-danger",
+                "RefundPending" => "bg-label-warning",
+                _ => "bg-label-secondary"
+            };
+        }
+        <span class="badge @statusClass px-3 py-2">@_localization[Model.Status]</span>
+    </td>
+</tr>

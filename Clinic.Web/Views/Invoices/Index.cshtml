@@ -1,0 +1,84 @@
+
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery antiforgery
+@{
+    ViewBag.Title = _localization["Invoices"];
+}
+
+<div id="create-button-data"
+     data-address="@_localization["Invoices"]"
+     data-title="@_localization["AddNewInvoice"]"
+     data-url="@Url.Action("Create", "Invoices")"
+     data-label="@_localization["AddInvoice"]"
+     data-mode="modal">
+</div>
+
+<!-- Filters -->
+<div class="card mb-4">
+    <div class="card-body">
+        <div class="row">
+            @if (User.IsInRole(AppRoles.Admin) || User.IsInRole(AppRoles.Assistant))
+            {
+                <div class="col-md-4 mb-3 mb-md-0">
+                    <label class="form-label" for="filterDoctor">@_localization[DisplayNames.FilterByDoctor]</label>
+                    <select id="filterDoctor" class="form-select js-select2">
+                        <option value="0">@_localization[DisplayNames.All]</option>
+                    </select>
+                </div>
+            }
+            <div class="col-md-4">
+                <label class="form-label" for="filterInvoiceStatus">@_localization[DisplayNames.FilterByInvoiceStatus]</label>
+                <select id="filterInvoiceStatus" class="form-select js-select2">
+                    <option value="0">@_localization[DisplayNames.All]</option>
+                    <option value="1">@_localization[DisplayNames.Unpaid]</option>
+                    <option value="2">@_localization[DisplayNames.Paid]</option>
+                    <option value="3">@_localization["Refunded"]</option>
+                    <option value="4">@_localization["RefundPending"]</option>
+                </select>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-datatable text-nowrap p-2">
+        <table id="invoicesTable"
+               class="datatables-server table table-bordered table-responsive"
+               data-list-url="@Url.Action("List", "Invoices")"
+               data-default-order="4,desc">
+            <thead>
+                <tr>
+                    <th data-name="@nameof(InvoiceViewModel.PatientName)">@_localization[DisplayNames.Name]</th>
+                    @if (User.IsInRole(AppRoles.Admin) || User.IsInRole(AppRoles.Assistant))
+                    {
+                        <th data-name="@nameof(InvoiceViewModel.DoctorName)">@_localization[DisplayNames.Doctor]</th>
+                    }
+                    <th data-name="@nameof(InvoiceViewModel.TotalAmount)">@_localization[DisplayNames.TotalAmount]</th>
+                    <th data-name="@nameof(InvoiceViewModel.Status)">@_localization[DisplayNames.InvoiceStatus]</th>
+                    <th data-name="@nameof(InvoiceViewModel.CreatedOn)">@_localization[DisplayNames.Date]</th>
+                    @if (User.IsInRole(AppRoles.Admin) || User.IsInRole(AppRoles.Assistant))
+                    {
+                        <th class="js-no-export" data-i18n="MarkAsPaid"></th>
+                    }
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+</div>
+
+<input type="hidden" id="invoicesAntiforgeryToken" value="@antiforgery.GetAndStoreTokens(Context).RequestToken" />
+<input type="hidden" name="__RequestVerificationToken" value="@antiforgery.GetAndStoreTokens(Context).RequestToken" />
+
+@section Scripts
+{
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/server-datatable.js" asp-append-version="true"></script>
+    <script src="~/js/invoices-index.js" asp-append-version="true"></script>
+    <script>
+        $(function () {
+            initInvoicesIndex({
+                getDoctorsUrl: '@Url.Action("GetDoctorsForFilter", "Invoices")'
+            });
+        });
+    </script>
+}

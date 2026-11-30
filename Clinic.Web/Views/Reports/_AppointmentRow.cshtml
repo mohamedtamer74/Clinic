@@ -1,0 +1,27 @@
+@model Clinic.Application.ViewModels.Reports.AppointmentReportViewModel
+<tr>
+    <td>@Model.Id</td>
+    <td>@Model.AppointmentDate.ToString("yyyy-MM-dd HH:mm")</td>
+    <td>@Model.QueueNumber</td>
+    <td>@Model.PatientName</td>
+    <td>@Model.DoctorName</td>
+    <td>
+        @{
+            var statusClass = Model.Status switch
+            {
+                "Booked" => "bg-label-primary",
+                "Completed" => "bg-label-success",
+                "Cancelled" => "bg-label-secondary",
+                "NoShow" => "bg-label-danger",
+                "Waiting" => "bg-label-warning",
+                "InProgress" => "bg-label-info",
+                "Skipped" => "bg-label-secondary",
+                "AttendedNotSeen" => "bg-label-warning",
+                _ => "bg-label-secondary"
+            };
+        }
+        <span class="badge @statusClass px-3 py-2">@_localization[Model.Status]</span>
+    </td>
+    <td>@_localization[Model.Type]</td>
+    <td>@Model.CheckInTime?.ToString("yyyy-MM-dd HH:mm")</td>
+</tr>

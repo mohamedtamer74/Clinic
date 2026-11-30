@@ -1,0 +1,39 @@
+@using Clinic.Domain.Models
+@{
+    var isDoctor = User.IsInRole(AppRoles.Doctor);
+}
+
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body db-toolbar">
+        <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
+            <div class="d-flex align-items-center gap-2">
+                <i class="bx bx-filter-alt text-primary fs-4"></i>
+                <div>
+                    <h6 class="mb-0 fw-bold">@_localization["FilterOptions"]</h6>
+                    <small class="text-muted" id="currentDateLabel">—</small>
+                </div>
+            </div>
+
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                @if (!isDoctor)
+                {
+                    <select id="doctorFilter" class="form-select js-select2">
+                        <option value="">@_localization["AllDoctors"]</option>
+                    </select>
+                }
+
+                <input type="text" id="dateRange" class="form-control" placeholder="@_localization["SelectDateRange"]" autocomplete="off" />
+
+                <button id="todayBtn" type="button" class="btn btn-outline-primary d-flex align-items-center gap-2">
+                    <i class="bx bx-calendar-check"></i><span class="d-none d-sm-inline">@_localization["Today"]</span>
+                </button>
+
+                <button id="refreshBtn" type="button" class="btn btn-primary d-flex align-items-center gap-2">
+                    <i class="bx bx-refresh"></i><span class="d-none d-sm-inline">@_localization["Refresh"]</span>
+                </button>
+
+                <span class="badge bg-label-secondary ms-lg-1" id="lastUpdated">—</span>
+            </div>
+        </div>
+    </div>
+</div>

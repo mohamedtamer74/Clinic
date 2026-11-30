@@ -1,0 +1,207 @@
+@model VisitDetailsViewModel
+@{
+    ViewBag.Title = _localization["VisitDetails"].Value;
+}
+
+<!-- Header -->
+<div class="d-flex align-items-center justify-content-between mb-4">
+    <div>
+        <h4 class="mb-1">@_localization["VisitDetails"]</h4>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb breadcrumb-style1 mb-0">
+                <li class="breadcrumb-item">
+                    <a asp-action="Index" asp-controller="Visits">@_localization["Visits"]</a>
+                </li>
+                <li class="breadcrumb-item active">@_localization["VisitDetails"]</li>
+            </ol>
+        </nav>
+    </div>
+    <a asp-action="Index" asp-controller="Visits" class="btn btn-label-secondary">
+        <i class="bx bx-arrow-back me-1"></i>@_localization["BackToList"]
+    </a>
+</div>
+
+<!-- Row 1: Visit Info + Patient Info -->
+<div class="row mb-4">
+    <!-- Visit Info -->
+    <div class="col-md-6 mb-4 mb-md-0">
+        <div class="card h-100">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="bx bx-clinic me-2"></i>@_localization["VisitDetails"]
+                </h5>
+            </div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">@_localization[DisplayNames.VisitDate]</dt>
+                    <dd class="col-sm-8">@Model.VisitDate.ToString("dd/MM/yyyy")</dd>
+
+                    <dt class="col-sm-4">@_localization[DisplayNames.Diagnosis]</dt>
+                    <dd class="col-sm-8">@(Model.Diagnosis ?? "-")</dd>
+
+                    @if (!string.IsNullOrWhiteSpace(Model.Notes))
+                    {
+                        <dt class="col-sm-4">@_localization[DisplayNames.Notes]</dt>
+                        <dd class="col-sm-8">@Model.Notes</dd>
+                    }
+                </dl>
+            </div>
+        </div>
+    </div>
+
+    <!-- Patient Info -->
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="bx bx-user me-2"></i>@_localization[DisplayNames.Patient]
+                </h5>
+            </div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">@_localization[DisplayNames.Name]</dt>
+                    <dd class="col-sm-8">@Model.PatientName</dd>
+
+                    <dt class="col-sm-4">@_localization[DisplayNames.Age]</dt>
+                    <dd class="col-sm-8">@Model.PatientAge</dd>
+
+                    <dt class="col-sm-4">@_localization[DisplayNames.Gender]</dt>
+                    <dd class="col-sm-8">@_localization[Model.PatientGender.ToString()]</dd>
+
+                    <dt class="col-sm-4">@_localization[DisplayNames.PhoneNumber]</dt>
+                    <dd class="col-sm-8">@Model.PatientPhoneNumber</dd>
+                </dl>
+                <a asp-action="Details" asp-controller="Patients" asp-route-id="@Model.PatientId"
+                   class="btn btn-sm btn-label-primary mt-2">
+                    <i class="bx bx-show me-1"></i>@_localization["ViewPatient"]
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Row 2: Doctor Info + Invoice Info -->
+<div class="row mb-4">
+    <!-- Doctor Info -->
+    <div class="col-md-6 mb-4 mb-md-0">
+        <div class="card h-100">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="bx bx-user-check me-2"></i>@_localization[DisplayNames.Doctor]
+                </h5>
+            </div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">@_localization[DisplayNames.Name]</dt>
+                    <dd class="col-sm-8">@Model.DoctorName</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+
+    <!-- Invoice Info -->
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="bx bx-receipt me-2"></i>@_localization["InvoiceInfo"]
+                </h5>
+            </div>
+            <div class="card-body">
+                @if (Model.InvoiceAmount == null && Model.InvoiceDiscount == null && Model.InvoiceStatus == null)
+                {
+                    <p class="text-muted mb-0">@_localization["NoInvoiceInfo"]</p>
+                }
+                else
+                {
+                    <dl class="row mb-0">
+                        @if (Model.InvoiceAmount != null)
+                        {
+                            <dt class="col-sm-5">@_localization[DisplayNames.TotalAmount]</dt>
+                            <dd class="col-sm-7">@Model.InvoiceAmount</dd>
+                        }
+
+                        @if (Model.InvoiceDiscount != null && Model.InvoiceDiscount > 0)
+                        {
+                            <dt class="col-sm-5">@_localization[DisplayNames.Discount]</dt>
+                            <dd class="col-sm-7">@Model.InvoiceDiscount</dd>
+                        }
+
+                        @if (Model.InvoiceStatus != null)
+                        {
+                            <dt class="col-sm-5">@_localization[DisplayNames.InvoiceStatus]</dt>
+                            <dd class="col-sm-7">
+                                <span class="badge status-badge" data-status="@Model.InvoiceStatus.Value">@_localization[Model.InvoiceStatus.Value.ToString()]</span>
+                            </dd>
+                        }
+                    </dl>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Follow-up alert -->
+@if (Model.FollowUpAllowedDays != null)
+{
+    <div class="alert alert-info d-flex align-items-center mb-4" role="alert">
+        <i class="bx bx-calendar-check fs-5 me-2"></i>
+        <span>
+            @_localization["FollowUp"]:
+            <strong>@Model.FollowUpAllowedDays @_localization["Days"]</strong>
+            @_localization["AllowedDays"]
+        </span>
+    </div>
+}
+
+<!-- Prescription -->
+@if (Model.PrescriptionId != null)
+{
+    if (Model.PrescriptionItems.Any())
+    {
+        <div class="card">
+            <div class="card-header d-flex align-items-center justify-content-between">
+                <h5 class="mb-0">
+                    <i class="bx bx-capsule me-2"></i>@_localization[DisplayNames.Prescription]
+                </h5>
+                <a href="@Url.Action("Print", "Prescriptions", new { id = Model.PrescriptionId })"
+                   target="_blank"
+                   class="btn btn-sm btn-label-info">
+                    <i class="bx bx-printer me-1"></i>@_localization["PrintPrescription"]
+                </a>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-bordered">
+                        <thead>
+                            <tr>
+                                <th>@_localization[DisplayNames.MedicineName]</th>
+                                <th>@_localization[DisplayNames.Dosage]</th>
+                                <th>@_localization[DisplayNames.Duration]</th>
+                                <th>@_localization[DisplayNames.Notes]</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model.PrescriptionItems)
+                            {
+                                <tr>
+                                    <td>@item.MedicineName</td>
+                                    <td>@item.Dosage</td>
+                                    <td>@item.Duration</td>
+                                    <td>@(item.Notes ?? "-")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-warning d-flex align-items-center" role="alert">
+            <i class="bx bx-info-circle fs-5 me-2"></i>
+            <span>@_localization["PrescriptionExistsNoItems"]</span>
+        </div>
+    }
+}

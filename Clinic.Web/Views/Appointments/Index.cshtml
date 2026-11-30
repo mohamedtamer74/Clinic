@@ -1,0 +1,155 @@
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery antiforgery
+@{
+    ViewBag.Title = _localization["Appointments"];
+    var canViewAffectedAppointments = User.IsInRole(AppRoles.Admin) || User.IsInRole(AppRoles.Assistant);
+    var showAffectedAppointments = canViewAffectedAppointments && Context.Request.Query["affectedByDoctorLeave"] == "true";
+}
+
+<link rel="stylesheet" href="~/assets/vendor/libs/flatpickr/flatpickr.css" />
+
+<div id="allAppointmentsSection">
+    <!-- Tabs -->
+    <ul class="nav nav-pills mb-4" id="appointmentsTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link @(!showAffectedAppointments ? "active" : "")" id="today-tab" data-bs-toggle="pill" data-type="today" type="button" role="tab" aria-controls="today" aria-selected="@(!showAffectedAppointments ? "true" : "false")">
+                @_localization[DisplayNames.TodayAppointments]
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="all-tab" data-bs-toggle="pill" data-type="all" type="button" role="tab" aria-controls="all" aria-selected="false">
+                @_localization[DisplayNames.AllAppointments]
+            </button>
+        </li>
+        @if (canViewAffectedAppointments)
+        {
+            <li class="nav-item" role="presentation">
+                <button class="nav-link @(showAffectedAppointments ? "active" : "")" id="affected-tab" data-bs-toggle="pill" data-type="doctor-leave" type="button" role="tab" aria-selected="@(showAffectedAppointments ? "true" : "false")">
+                    @_localization["AppointmentsAffectedByDoctorLeave"]
+                </button>
+            </li>
+        }
+    </ul>
+
+    <!-- Filters -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-3 mb-3 mb-md-0" id="dateRangeFromDiv" style="display: none;">
+                    <label class="form-label" for="filterFromDate">@_localization[DisplayNames.FromDate]</label>
+                    <input type="text" id="filterFromDate" class="form-control" placeholder="@_localization[DisplayNames.FromDate]" />
+                </div>
+                <div class="col-md-3 mb-3 mb-md-0" id="dateRangeToDiv" style="display: none;">
+                    <label class="form-label" for="filterToDate">@_localization[DisplayNames.ToDate]</label>
+                    <input type="text" id="filterToDate" class="form-control" placeholder="@_localization[DisplayNames.ToDate]" />
+                </div>
+                @if (User.IsInRole(AppRoles.Admin) || User.IsInRole(AppRoles.Assistant))
+                {
+                    <div class="col-md-3 mb-3 mb-md-0">
+                        <label class="form-label" for="filterDoctor">@_localization[DisplayNames.FilterByDoctor]</label>
+                        <select id="filterDoctor" class="form-select js-select2">
+                            <option value="0">@_localization[DisplayNames.All]</option>
+                        </select>
+                    </div>
+                }
+                <div class="col-md-3">
+                    <label class="form-label" for="filterStatus">@_localization[DisplayNames.FilterByAppointmentStatus]</label>
+                    <select id="filterStatus" class="form-select js-select2">
+                        <option value="0">@_localization[DisplayNames.All]</option>
+                        <option value="1">@_localization[DisplayNames.Booked]</option>
+                        <option value="2">@_localization[DisplayNames.Cancelled]</option>
+                        <option value="3">@_localization[DisplayNames.Completed]</option>
+                        <option value="4">@_localization[DisplayNames.NoShow]</option>
+                        <option value="5">@_localization[DisplayNames.Waiting]</option>
+                        <option value="6">@_localization["InProgress"]</option>
+                        <option value="7">@_localization["Skipped"]</option>
+                        <option value="8">@_localization["AttendedNotSeen"]</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-datatable text-nowrap p-2">
+            <table id="appointmentsTable"
+                   class="datatables-server table table-bordered table-responsive"
+                   data-list-url="@Url.Action("List", "Appointments")"
+                   data-default-order="3,desc">
+                <thead>
+                    <tr>
+                        <th data-name="@nameof(AppointmentViewModel.PatientName)">@_localization[DisplayNames.Name]</th>
+                        @if (User.IsInRole(AppRoles.Admin) || User.IsInRole(AppRoles.Assistant))
+                        {
+                            <th data-name="@nameof(AppointmentViewModel.PhoneNumber)">@_localization[DisplayNames.PhoneNumber]</th>
+                            <th data-name="@nameof(AppointmentViewModel.DoctorName)">@_localization[DisplayNames.Doctor]</th>
+                        }
+                        <th data-name="@nameof(AppointmentViewModel.AppointmentDate)">@_localization[DisplayNames.AppointmentDate]</th>
+                        <th data-name="@nameof(AppointmentViewModel.QueueNumber)">@_localization[DisplayNames.QueueNumber]</th>
+                        <th data-name="@nameof(AppointmentViewModel.CheckInTime)">@_localization[DisplayNames.CheckInTime]</th>
+                        <th data-name="@nameof(AppointmentViewModel.Status)">@_localization[DisplayNames.AppointmentStatus]</th>
+                        <th data-name="@nameof(AppointmentViewModel.Type)">@_localization[DisplayNames.AppointmentType]</th>
+                        @if (User.IsInRole(AppRoles.Admin) || User.IsInRole(AppRoles.Assistant))
+                        {
+                            <th class="js-no-export" data-i18n="Details"></th>
+                        }
+                        @if (User.IsInRole(AppRoles.Admin) || User.IsInRole(AppRoles.Assistant))
+                        {
+                            <th class="js-no-export" data-i18n="Cancel"></th>
+                        }
+                        @* @if (User.IsInRole(AppRoles.Doctor))
+                        {
+                            <th class="js-no-export" data-i18n="GoCheckup"></th>
+                        } *@
+                        @if (User.IsInRole(AppRoles.Admin) || User.IsInRole(AppRoles.Assistant))
+                        {
+                            <th class="js-no-export" data-i18n="MarkAsPaid"></th>
+                        }
+                        
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="create-button-data"
+         data-address=@_localization["Appointments"]
+         data-title="@_localization["AddAppointment"]"
+         data-url="@Url.Action("SearchPhoneModal", "Appointments")"
+         data-label="@_localization["AddAppointment"]"
+         data-mode="modal">
+    </div>
+</div>
+
+
+<input type="hidden" id="appointmentsAntiforgeryToken" value="@antiforgery.GetAndStoreTokens(Context).RequestToken" />
+<input type="hidden" name="__RequestVerificationToken" value="@antiforgery.GetAndStoreTokens(Context).RequestToken" />
+
+@section Scripts
+{
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/assets/vendor/libs/flatpickr/flatpickr.js" asp-append-version="true"></script>
+    <script src="~/js/server-datatable.js" asp-append-version="true"></script>
+    <script src="~/js/appointments-index.js" asp-append-version="true"></script>
+    <script>
+        $(function () {
+        // Initialize search functionality
+        appointmentsIndex.init({
+        searchUrl: '@Url.Action("SearchByPhone", "Appointments")',
+        createUrl: '@Url.Action("Create", "Appointments")',
+        url: '@Url.Action("Cancel", "Appointments")',
+        getDoctorsUrl: '@Url.Action("GetDoctorsForFilter", "Appointments")',
+        invalidPhoneMessage: '@_localization[Errors.InvalidMobileNumber]',
+        requiredFieldMessage: '@_localization[Errors.RequiredField]',
+        errorMessage: '@_localization["ErrorMessage"]',
+        bookLabel: '@_localization["BookAppointment"]',
+        genderMale: '@_localization["Male"]',
+        genderFemale: '@_localization["Female"]',
+        addPatientLabel: '@_localization["AddPatient"]',
+        createPatientUrl: '@Url.Action("Create", "Patients")',
+        noPatientsFoundMessage: '@_localization[DisplayNames.NoPatientsFound]',
+        phoneNotFoundMessage: '@_localization[DisplayNames.PhoneNotFound]'
+        });
+        });
+    </script>
+}

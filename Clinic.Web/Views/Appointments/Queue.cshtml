@@ -1,0 +1,213 @@
+@model List<AppointmentViewModel>
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery antiforgery
+@{
+    ViewBag.Title = _localization["Queue"];
+}
+
+<div class="card">
+    <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h5 class="card-title mb-0">@_localization["PatientQueue"]</h5>
+            <button id="callNextBtn" class="btn btn-primary">
+                <i class="bx bx-right-arrow-alt"></i> @_localization["CallNext"]
+            </button>
+        </div>
+
+        <div id="queueContainer">
+            @if (!Model.Any())
+        {
+            <div class="text-center py-4">
+                <p class="text-muted">@_localization["NoPatientsInQueue"]</p>
+            </div>
+        }
+        else
+        {
+            foreach (var appointment in Model)
+            {
+                <div class="card mb-3 @(appointment.Status == AppointmentStatus.InProgress ? "border-primary" : "")">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="mb-1">@appointment.PatientName</h6>
+                                <div class="d-flex gap-2 align-items-center">
+                                    <span class="badge bg-label-secondary">#@appointment.QueueNumber</span>
+                                    <span class="badge status-badge" data-status="@appointment.Status">@_localization[appointment.Status.ToString()]</span>
+                                </div>
+                            </div>
+                            <div class="d-flex gap-2">
+                                @if (appointment.Status == AppointmentStatus.InProgress)
+                                {
+                                    <button class="btn btn-sm btn-label-warning skip-btn" data-id="@appointment.Id">
+                                        @_localization["Skip"]
+                                    </button>
+                                }
+                                @if (appointment.Status == AppointmentStatus.InProgress)
+                                {
+                                    <a asp-action="Checkup" asp-controller="Visits" asp-route-appointmentId="@appointment.Id" class="btn btn-sm btn-label-primary">
+                                        @_localization["GoCheckup"]
+                                    </a>
+                                }
+                                @if (appointment.Status == AppointmentStatus.Skipped)
+                                {
+                                    <button type="button" class="btn btn-sm btn-label-primary resume-btn" data-id="@appointment.Id">@_localization["ResumePatient"]</button>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        }
+        </div>
+    </div>
+</div>
+
+<input type="hidden" id="antiforgeryToken" value="@antiforgery.GetAndStoreTokens(Context).RequestToken" />
+
+@section Scripts
+{
+    <script src="~/lib/signalr/signalr.min.js" asp-append-version="true"></script>
+    <script>
+        $(function () {
+            const antiforgeryToken = $('#antiforgeryToken').val();
+            const doctorId = @(ViewBag.DoctorId ?? 0);
+
+            function refreshQueue() {
+                $.get('@Url.Action("GetQueue", "Appointments")', function (data) {
+                    renderQueue(data);
+                });
+            }
+
+            function renderQueue(appointments) {
+            const container = $('#queueContainer');
+            if (!appointments || appointments.length === 0) {
+                container.html(`
+                    <div class="text-center py-4">
+                        <p class="text-muted">@_localization["NoPatientsInQueue"]</p>
+                    </div>
+                `);
+                return;
+            }
+
+            let html = '';
+            appointments.forEach(function (appointment) {
+                let statusBadge = '';
+                let actionButtons = '';
+
+                if (appointment.status === 5) { // Waiting
+                    statusBadge = '<span class="badge status-badge" data-status="Waiting">@_localization["Waiting"]</span>';
+                } else if (appointment.status === 6) { // InProgress
+                    statusBadge = '<span class="badge status-badge" data-status="InProgress">@_localization["InProgress"]</span>';
+                    actionButtons = `
+                        <button class="btn btn-sm btn-label-warning skip-btn" data-id="${appointment.id}">
+                            @_localization["Skip"]
+                        </button>
+                        <a href="/Visits/Checkup?appointmentId=${appointment.id}" class="btn btn-sm btn-label-primary">@_localization["GoCheckup"]</a>
+                    `;
+                } else if (appointment.status === 7) { // Skipped
+                    statusBadge = '<span class="badge status-badge" data-status="Skipped">@_localization["Skipped"]</span>';
+                    actionButtons = `
+                        <button type="button" class="btn btn-sm btn-label-primary resume-btn" data-id="${appointment.id}">@_localization["ResumePatient"]</button>
+                    `;
+                }
+
+                html += `
+                    <div class="card mb-3 ${appointment.status === 6 ? 'border-primary' : ''}">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6 class="mb-1">${$('<div>').text(appointment.patientName).html()}</h6>
+                                    <div class="d-flex gap-2 align-items-center">
+                                        <span class="badge bg-label-secondary">#${appointment.queueNumber}</span>
+                                        ${statusBadge}
+                                    </div>
+                                </div>
+                                <div class="d-flex gap-2">
+                                    ${actionButtons}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+
+                container.html(html);
+                attachEventListeners();
+            }
+
+            function attachEventListeners() {
+                $('.skip-btn').off('click').on('click', function () {
+                    const id = $(this).data('id');
+                    $.ajax({
+                        url: '@Url.Action("Skip", "Appointments")',
+                        type: 'POST',
+                        data: { __RequestVerificationToken: antiforgeryToken, id: id },
+                        success: function () {
+                            refreshQueue();
+                        },
+                        error: showErrorMessage
+                    });
+                });
+                $('.resume-btn').off('click').on('click', function () {
+                    $.ajax({
+                        url: '@Url.Action("Resume", "Appointments")', type: 'POST',
+                        data: { __RequestVerificationToken: antiforgeryToken, id: $(this).data('id') },
+                        success: function (result) {
+                            window.location.href = '/Visits/Checkup?appointmentId=' + result.appointmentId;
+                        },
+                        error: showErrorMessage
+                    });
+                });
+            }
+
+            $('#callNextBtn').on('click', function () {
+                const button = $(this).prop('disabled', true);
+                $.ajax({
+                    url: '@Url.Action("CallNext", "Appointments")',
+                    type: 'POST',
+                    data: { __RequestVerificationToken: antiforgeryToken },
+                    success: function (result) {
+                        if (result.success) {
+                            window.location.href = '/Visits/Checkup?appointmentId=' + result.appointmentId;
+                        } else {
+                            refreshQueue();
+                        }
+                    },
+                    error: showErrorMessage,
+                    complete: function () { button.prop('disabled', false); }
+                });
+            });
+
+            attachEventListeners();
+
+            // Initialize SignalR connection for real-time queue updates
+            if (doctorId > 0 && window.signalR) {
+                const connection = new signalR.HubConnectionBuilder()
+                    .withUrl('/appointmentHub')
+                    .withAutomaticReconnect()
+                    .configureLogging(signalR.LogLevel.Information)
+                    .build();
+
+                connection.on('RefreshQueue', function () {
+                    refreshQueue();
+                });
+
+                connection.start().then(function () {
+                    console.log('SignalR connected. Joining doctor group: ' + doctorId);
+                    return connection.invoke('JoinDoctorGroup', doctorId);
+                }).catch(function (err) {
+                    console.error('SignalR connection error:', err.toString());
+                });
+
+                connection.onreconnected(function (connectionId) {
+                    console.log('SignalR reconnected. Rejoining doctor group: ' + doctorId);
+                    connection.invoke('JoinDoctorGroup', doctorId).catch(function (err) {
+                        console.error('Error rejoining doctor group:', err.toString());
+                    });
+                });
+            }
+
+            // Fallback auto-refresh every 30 seconds (in case SignalR disconnects)
+            setInterval(refreshQueue, 30000);
+        });
+    </script>
+}

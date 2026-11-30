@@ -1,0 +1,25 @@
+table.datatables-server {
+    width: 100%;
+}
+
+/* Keep the shared page-size control available when Scroller hides native pagination. */
+div.dt-container.dts div.server-table-length,
+div.dt-container.DTS div.server-table-length {
+    display: block;
+}
+
+/* Override Scroller's inline left: 0 so wide RTL tables overflow toward the scrollable side. */
+.dt-scroll-body > table.dt-virtual-table {
+    inset-inline-start: 0 !important;
+    inset-inline-end: auto !important;
+}
+
+/* Scroller needs equal row heights to calculate positions, including invoice refund details. */
+table.dt-virtual-table > tbody > tr {
+    height: 80px;
+}
+
+table.dt-virtual-table > tbody > tr > td {
+    white-space: nowrap;
+    vertical-align: middle;
+}

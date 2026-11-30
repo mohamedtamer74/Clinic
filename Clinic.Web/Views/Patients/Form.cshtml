@@ -1,0 +1,78 @@
+@model PatientFormViewModel
+@{
+    var isEdit = Model?.Id > 0;
+    ViewBag.Title = isEdit ? _localization["EditPatient"] : _localization["AddPatient"];
+}
+
+<div class="card">
+    <div class="card-body">
+
+        <form asp-action="@(isEdit ? "Edit" : "Create")"
+              asp-controller="Patients"
+              method="post">
+
+            @Html.AntiForgeryToken()
+
+            @if (isEdit)
+            {
+                <input type="hidden" asp-for="Id" />
+            }
+
+            @if (!ViewData.ModelState.IsValid)
+            {
+                <div class="alert alert-danger mb-5">
+                    <ul class="mb-0">
+                        @foreach (var error in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                        {
+                            <li>@error.ErrorMessage</li>
+                        }
+                    </ul>
+                </div>
+            }
+
+            <div class="row">
+                <div class="col-md-6 mb-5">
+                    <label asp-for="Name" class="form-label"></label>
+                    <input asp-for="Name" class="form-control"
+                           placeholder="@_localization[DisplayNames.Name]" />
+                    <span asp-validation-for="Name" class="text-danger"></span>
+                </div>
+
+                <div class="col-md-3 mb-5">
+                    <label asp-for="Age" class="form-label"></label>
+                    <input asp-for="Age" type="number" class="form-control" />
+                    <span asp-validation-for="Age" class="text-danger"></span>
+                </div>
+
+                <div class="col-md-3 mb-5">
+                    <label asp-for="Gender" class="form-label"></label>
+                    <select asp-for="Gender" asp-items="Model.Genders" class="form-select js-select2">
+                    </select>
+                    <span asp-validation-for="Gender" class="text-danger"></span>
+                </div>
+
+                <div class="col-md-6 mb-5">
+                    <label asp-for="PhoneNumber" class="form-label"></label>
+                    <input asp-for="PhoneNumber" class="form-control"
+                           placeholder="@_localization[DisplayNames.PhoneNumber]" />
+                    <span asp-validation-for="PhoneNumber" class="text-danger"></span>
+                </div>
+            </div>
+
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary">
+                    @_localization["save"]
+                </button>
+                <a asp-action="Index" class="btn btn-label-secondary">
+                    @_localization["Back"]
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts
+{
+    <partial name="_ValidationScriptsPartial" />
+}
+

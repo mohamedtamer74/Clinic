@@ -1,0 +1,118 @@
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery antiforgery
+@model Clinic.Application.ViewModels.Reports.DoctorShiftEarningsViewModel
+
+@{
+    ViewBag.Title = $"{_localization["DoctorShiftEarnings"].Value} - {Model.DoctorName}";
+
+    var currency = _localization["Currency"].Value;
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/reports.css" asp-append-version="true" />
+}
+
+<div class="rp-page-head">
+    <div class="d-flex align-items-center gap-3">
+        <div class="rp-page-icon bg-label-primary"><i class="bx bx-wallet"></i></div>
+        <div>
+            <h4 class="rp-page-title">@_localization["Dr"] @Model.DoctorName</h4>
+            <span class="rp-page-sub">@Model.ReportDate.ToString("yyyy-MM-dd")</span>
+        </div>
+    </div>
+    <a href="@Url.Action("Index")" class="btn btn-label-secondary d-flex align-items-center gap-2">
+        <i class="bx bx-undo"></i><span>@_localization["BackToReports"]</span>
+    </a>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="rp-stat">
+            <div class="rp-stat-icon bg-label-primary"><i class="bx bx-log-in-circle"></i></div>
+            <div>
+                <p class="rp-stat-label">@_localization["ShiftStart"]</p>
+                <p class="rp-stat-value">@Model.ShiftStartTime?.ToString(@"hh\:mm")</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="rp-stat">
+            <div class="rp-stat-icon bg-label-primary"><i class="bx bx-log-out-circle"></i></div>
+            <div>
+                <p class="rp-stat-label">@_localization["ShiftEnd"]</p>
+                <p class="rp-stat-value">@Model.ShiftEndTime?.ToString(@"hh\:mm")</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="rp-stat">
+            <div class="rp-stat-icon bg-label-info"><i class="bx bx-calendar-check"></i></div>
+            <div>
+                <p class="rp-stat-label">@_localization["TotalAppointments"]</p>
+                <p class="rp-stat-value">@Model.TotalAppointments</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="rp-stat">
+            <div class="rp-stat-icon bg-label-success"><i class="bx bx-check-circle"></i></div>
+            <div>
+                <p class="rp-stat-label">@_localization["TotalCompleted"]</p>
+                <p class="rp-stat-value">@Model.CompletedAppointments</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="rp-highlight mb-4">
+    <div class="d-flex align-items-center gap-3">
+        <div class="rp-highlight-icon"><i class="bx bx-money"></i></div>
+        <div>
+            <p class="mb-0 small opacity-75">@_localization["TotalEarnings"]</p>
+            <p class="rp-highlight-value">@Model.TotalEarnings.ToString("N2") <small class="fs-6 fw-normal">@currency</small></p>
+        </div>
+    </div>
+</div>
+
+<div class="card rp-table-card">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table id="reportsTable" class="datatables-server table table-hover align-middle mb-0 js-hide-create rp-table"
+                   data-list-url="@Url.Action("DoctorShiftInvoicesList", "Reports")"
+                   data-default-order="1,asc">
+                <thead>
+                    <tr>
+                        <th data-name="Id">@_localization["InvoiceNo"]</th>
+                        <th data-name="CreateDate">@_localization["CreatedDate"]</th>
+                        <th data-name="PatientName">@_localization["Patient"]</th>
+                        <th data-name="TotalAmount">@_localization["TotalAmount"]</th>
+                        <th data-name="Discount">@_localization["Discount"]</th>
+                        <th data-name="NetAmount">@_localization["NetAmount"]</th>
+                        <th data-name="PaidAmount">@_localization["PaidAmount"]</th>
+                        <th data-name="RefundedAmount">@_localization["RefundedAmount"]</th>
+                        <th data-name="CashHeld">@_localization["CashHeld"]</th>
+                        <th data-name="Status">@_localization["InvoiceStatus"]</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<input type="hidden" id="reportsAntiforgeryToken" value="@antiforgery.GetAndStoreTokens(Context).RequestToken" />
+
+<input type="hidden" id="reportDoctorId" value="@Model.DoctorId" />
+<input type="hidden" id="reportDate" value="@Model.ReportDate.ToString("yyyy-MM-dd")" />
+
+@section Scripts
+{
+    <script src="~/js/server-datatable.js" asp-append-version="true"></script>
+    <script src="~/js/reports-index.js" asp-append-version="true"></script>
+    <script>
+        $(function () {
+            initReportsIndex({
+                tableTitle: '@_localization["DoctorShiftEarnings"]'
+            });
+        });
+    </script>
+}

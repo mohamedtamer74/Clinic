@@ -1,0 +1,45 @@
+using System.ComponentModel.DataAnnotations;
+
+namespace Clinic.Domain.Entities;
+
+public class Appointment : EntityBase
+{
+    [ConcurrencyCheck]
+    public Guid Version { get; set; } = Guid.NewGuid();
+
+    public DateTime AppointmentDate { get; set; }
+
+    public int QueueNumber { get; set; }
+
+    public AppointmentStatus Status { get; set; } 
+
+    public AppointmentType Type { get; set; } 
+
+    public DateTime? CheckInTime { get; set; }
+
+    public bool CanChangeBooking => Visit == null && VisitId == null &&
+        (Status == AppointmentStatus.Booked || Status == AppointmentStatus.Waiting ||
+         Status == AppointmentStatus.Skipped || Status == AppointmentStatus.AttendedNotSeen);
+
+    public void CloseUnserved()
+    {
+        if (Status == AppointmentStatus.Booked || Status == AppointmentStatus.Waiting || Status == AppointmentStatus.Skipped)
+            Status = CheckInTime.HasValue || Status != AppointmentStatus.Booked
+                ? AppointmentStatus.AttendedNotSeen : AppointmentStatus.NoShow;
+    }
+
+    // Navigation
+    public int PatientId { get; set; }
+    public Patient Patient { get; set; } = null!; 
+
+    public int DoctorId { get; set; }
+    public Doctor Doctor { get; set; } = null!;
+
+    public int? VisitId { get; set; }
+    public Visit? Visit { get; set; }
+
+    public int ContactId { get; set; }
+    public Contact Contact { get; set; } = null!;
+
+    public Invoice? Invoice { get; set; }
+}

@@ -1,0 +1,45 @@
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery antiforgery
+@{
+    ViewBag.Title = _localization["Patients"];
+}
+
+<div class="card">
+    <div class="card-datatable text-nowrap p-2">
+        <table id="patientsTable"
+               class="datatables-server table table-bordered table-responsive"
+               data-list-url="@Url.Action("List", "Patients")"
+               data-default-order="0,asc">
+            <thead>
+                <tr>
+                    <th data-name="@nameof(PatientViewModel.Name)">@_localization[DisplayNames.Name]</th>
+                    <th data-name="@nameof(PatientViewModel.PhoneNumber)">@_localization[DisplayNames.PhoneNumber]</th>
+                    <th data-name="@nameof(PatientViewModel.Age)">@_localization[DisplayNames.Age]</th>
+                    <th data-name="@nameof(PatientViewModel.Gender)">@_localization[DisplayNames.Gender]</th>
+                    <th data-name="@nameof(PatientViewModel.LastAction)">@_localization[DisplayNames.Status]</th>
+                    <th class="js-no-sort js-no-search js-no-export">@_localization["Details"]</th>
+                    <th class="js-no-sort js-no-search js-no-export">@_localization[DisplayNames.Edit]</th>
+                    <th class="js-no-sort js-no-search js-no-export">@_localization[DisplayNames.DeleteOrRestore]</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+</div>
+
+<div id="create-button-data"
+     data-address=@_localization["Patients"]
+     data-title=@_localization["AddNew"]
+     data-url="@Url.Action("Create", "Patients")"
+     data-label="@_localization["AddPatient"]"
+     data-mode="page">
+</div>
+
+<input type="hidden" id="patientsAntiforgeryToken" value="@antiforgery.GetAndStoreTokens(Context).RequestToken" />
+<input type="hidden" id="patientsDetailsErrorMessage" value="@_localization["ErrorMessage"]" />
+
+@section Scripts
+{
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/server-datatable.js" asp-append-version="true"></script>
+    <script src="~/js/patients-index.js" asp-append-version="true"></script>
+}

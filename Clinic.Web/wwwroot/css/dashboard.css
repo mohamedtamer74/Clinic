@@ -1,0 +1,199 @@
+/* ══════════════════════════════════════════════════════════════════════
+   Dashboard page styles — Sneat theme consistent (no external UI libs)
+   All classes are prefixed with `db-` to avoid collisions.
+══════════════════════════════════════════════════════════════════════ */
+
+/* ── Hero ──────────────────────────────────────────────────────────── */
+.db-hero {
+    position: relative;
+    overflow: hidden;
+    border-radius: 1rem;
+    color: #fff;
+    background: linear-gradient(135deg, #696cff 0%, #8b8ef8 55%, #a5a7ff 100%);
+    box-shadow: 0 0.5rem 1.5rem rgba(105, 108, 255, .35);
+}
+
+.db-hero::after,
+.db-hero::before {
+    content: "";
+    position: absolute;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, .12);
+    pointer-events: none;
+}
+
+.db-hero::after {
+    width: 260px;
+    height: 260px;
+    inset-inline-end: -90px;
+    top: -110px;
+}
+
+.db-hero::before {
+    width: 180px;
+    height: 180px;
+    inset-inline-start: -70px;
+    bottom: -90px;
+    background: rgba(255, 255, 255, .08);
+}
+
+.db-hero-icon {
+    width: 56px;
+    height: 56px;
+    border-radius: 1rem;
+    background: rgba(255, 255, 255, .18);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.db-hero .btn-hero {
+    border: 1px solid rgba(255, 255, 255, .35);
+    color: #fff;
+    background: rgba(255, 255, 255, .14);
+    backdrop-filter: blur(4px);
+    transition: background .18s ease, transform .18s ease;
+}
+
+.db-hero .btn-hero:hover {
+    background: rgba(255, 255, 255, .28);
+    color: #fff;
+    transform: translateY(-1px);
+}
+
+/* ── Stat cards ────────────────────────────────────────────────────── */
+.db-stat {
+    transition: transform .2s ease, box-shadow .2s ease;
+}
+
+.db-stat:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 .6rem 1.6rem rgba(105, 108, 255, .16) !important;
+}
+
+.db-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: .85rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    flex-shrink: 0;
+}
+
+.db-trend {
+    font-size: .72rem;
+    font-weight: 600;
+    padding: .28rem .5rem;
+    border-radius: .5rem;
+    display: inline-flex;
+    align-items: center;
+    gap: .2rem;
+}
+
+.db-revenue-hero {
+    background: linear-gradient(135deg, #696cff 0%, #8b8ef8 100%);
+}
+
+.db-revenue-hero .db-icon {
+    background: rgba(255, 255, 255, .2);
+}
+
+/* ── Cards / headers ───────────────────────────────────────────────── */
+.db-chart-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+}
+
+.db-chart-sub {
+    font-size: .8rem;
+    color: var(--bs-secondary-color);
+}
+
+.db-divider-dashed {
+    border-top: 1px dashed var(--bs-border-color);
+}
+
+/* ── Comparison ────────────────────────────────────────────────────── */
+.db-cmp-item + .db-cmp-item {
+    margin-top: 1.15rem;
+    padding-top: 1.15rem;
+    border-top: 1px dashed var(--bs-border-color);
+}
+
+.db-cmp-progress {
+    height: 7px;
+    border-radius: 50rem;
+    background: var(--bs-secondary-bg);
+}
+
+.db-cmp-progress .progress-bar {
+    border-radius: 50rem;
+}
+
+/* ── Ranked lists (busiest hours / top doctors) ────────────────────── */
+.db-list-row {
+    display: flex;
+    align-items: center;
+    gap: .85rem;
+    padding: .65rem 0;
+}
+
+.db-list-row + .db-list-row {
+    border-top: 1px solid var(--bs-border-color);
+}
+
+.db-rank {
+    width: 30px;
+    height: 30px;
+    border-radius: .6rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: .8rem;
+    font-weight: 700;
+    flex-shrink: 0;
+}
+
+/* ── Financial mini tiles ──────────────────────────────────────────── */
+.db-mini-tile {
+    border: 1px solid var(--bs-border-color);
+    border-radius: .85rem;
+    padding: 1rem;
+    text-align: center;
+    height: 100%;
+    transition: border-color .18s ease, background .18s ease;
+}
+
+.db-mini-tile:hover {
+    border-color: var(--bs-primary);
+    background: rgba(105, 108, 255, .06);
+}
+
+.db-mini-tile .db-mini-val {
+    font-weight: 700;
+    font-size: 1.3rem;
+    line-height: 1.2;
+}
+
+/* ── Toolbar / filters ─────────────────────────────────────────────── */
+.db-toolbar .form-select,
+.db-toolbar .form-control {
+    min-width: 190px;
+}
+
+/* ── Empty state ───────────────────────────────────────────────────── */
+.db-empty {
+    text-align: center;
+    color: var(--bs-secondary-color);
+    padding: 2.5rem 1rem;
+}
+
+.db-empty i {
+    font-size: 2.6rem;
+    opacity: .45;
+}

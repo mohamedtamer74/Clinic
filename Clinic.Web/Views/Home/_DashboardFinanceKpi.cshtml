@@ -1,0 +1,57 @@
+@model Clinic.Application.ViewModels.DashboardViewModel
+
+<!-- Financial KPIs -->
+<div class="row g-4 mb-4">
+    <!-- Total Revenue -->
+    <div class="col-xl-3 col-lg-6">
+        <div class="card border-0 shadow-sm h-100 db-stat db-revenue-hero">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <div class="db-icon"><i class="bx bx-dollar-circle text-white"></i></div>
+                    <span class="db-trend bg-white bg-opacity-25 text-white" id="trendRevenue">—</span>
+                </div>
+                <p class="text-white opacity-75 mb-1 small">@_localization["TotalRevenue"]</p>
+                <h3 class="fw-bold mb-0 text-white" id="kpiRevenue">@Model.TotalRevenueToday.ToString("N2") <small class="fs-6 fw-normal">@_localization["Currency"]</small></h3>
+            </div>
+        </div>
+    </div>
+
+    <!-- Net Revenue -->
+    <div class="col-xl-3 col-lg-6">
+        <div class="card border-0 shadow-sm h-100 db-stat">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <div class="db-icon bg-label-success"><i class="bx bx-wallet"></i></div>
+                </div>
+                <p class="text-muted mb-1 small">@_localization["NetRevenue"]</p>
+                <h3 class="fw-bold mb-0 text-success" id="kpiNetRevenue">@Model.NetRevenueToday.ToString("N2") <small class="fs-6 fw-normal">@_localization["Currency"]</small></h3>
+            </div>
+        </div>
+    </div>
+
+    <!-- Avg Waiting Time -->
+    <div class="col-xl-3 col-lg-6">
+        <div class="card border-0 shadow-sm h-100 db-stat">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <div class="db-icon bg-label-warning"><i class="bx bx-time-five"></i></div>
+                </div>
+                <p class="text-muted mb-1 small">@_localization["AverageWaitingTime"]</p>
+                <h3 class="fw-bold mb-0" id="kpiAvgWait">@Model.AverageWaitingTimeMinutes.ToString("0") <small class="fs-6 fw-normal">@_localization["Minutes"]</small></h3>
+            </div>
+        </div>
+    </div>
+
+    <!-- Paid Invoices -->
+    <div class="col-xl-3 col-lg-6">
+        <div class="card border-0 shadow-sm h-100 db-stat">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <div class="db-icon bg-label-info"><i class="bx bx-receipt"></i></div>
+                </div>
+                <p class="text-muted mb-1 small">@_localization["PaidInvoices"]</p>
+                <h3 class="fw-bold mb-0 text-info" id="kpiPaidInvoices">@Model.PaidInvoicesToday</h3>
+            </div>
+        </div>
+    </div>
+</div>

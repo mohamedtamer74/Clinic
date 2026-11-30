@@ -1,0 +1,42 @@
+@model LeavesOffcanvasViewModel
+
+<div id="schedules-alert-area"></div>
+
+<form id="add-leave-form" action="@Url.Action("AddLeave", "Doctors")" method="post" asp-antiforgery="false">
+    <input type="hidden" name="DoctorId" value="@Model.DoctorId" />
+    <div class="mb-3">
+        <label for="doctorLeaveDate" class="form-label">@_localization["DoctorLeaveDate"]</label>
+        <input type="date" name="Date" id="doctorLeaveDate" class="form-control" required
+               min="@DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" />
+    </div>
+    <button type="submit" class="btn btn-success w-100">
+        @_localization["AddDoctorLeave"]
+    </button>
+</form>
+
+@if (Model.Leaves.Count > 0)
+{
+    <div class="d-flex flex-column gap-2">
+        @foreach (var leave in Model.Leaves)
+        {
+            <div class="d-flex align-items-center justify-content-between border rounded px-3 py-2">
+                <span>@leave.Date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)</span>
+                <button type="button"
+                        class="btn btn-sm btn-icon btn-label-danger js-delete-leave"
+                        data-id="@leave.Id"
+                        data-url="@Url.Action("DeleteLeave", "Doctors")"
+                        title="@_localization[DisplayNames.Delete]"
+                        aria-label="@_localization[DisplayNames.Delete]">
+                    <i class="bx bx-trash"></i>
+                </button>
+            </div>
+        }
+    </div>
+    <a asp-controller="Appointments" asp-action="Index" asp-route-affectedByDoctorLeave="true">
+        @_localization["AppointmentsAffectedByDoctorLeave"]
+    </a>
+}
+else
+{
+    <p class="text-muted mb-0">@_localization["NoUpcomingDoctorLeaves"]</p>
+}

@@ -1,0 +1,118 @@
+@model PrescriptionFormViewModel
+@{
+    ViewBag.Title = _localization["Prescription"];
+}
+
+<div class="card mb-4">
+    <div class="card-body">
+        <h5 class="mb-3 text-primary">
+            <i class="bx bx-user-circle me-2"></i>
+            @_localization["PatientInfo"]
+        </h5>
+        <div class="p-3 rounded bg-label-primary d-inline-block">
+            <i class="bx bx-user me-1"></i>
+            <span class="fw-bold">@Model.PatientName</span>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+
+        <form asp-action="Create"
+              asp-controller="Prescriptions"
+              method="post">
+
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="VisitId" />
+            <input type="hidden" asp-for="PatientName" />
+
+            @if (!ViewData.ModelState.IsValid)
+            {
+                <div class="alert alert-danger mb-4">
+                    <ul class="mb-0">
+                        @foreach (var error in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                        {
+                            <li>@error.ErrorMessage</li>
+                        }
+                    </ul>
+                </div>
+            }
+
+            <h6 class="mb-3 text-primary">
+                <i class="bx bx-list-ul me-1"></i>
+                @_localization[DisplayNames.PrescriptionItems]
+            </h6>
+
+            <div class="table-responsive mb-4">
+                <table class="table table-bordered" id="itemsTable">
+                    <thead class="table-light">
+                        <tr>
+                            <th>@_localization[DisplayNames.MedicineName]</th>
+                            <th>@_localization[DisplayNames.Dosage]</th>
+                            <th>@_localization[DisplayNames.Duration]</th>
+                            <th class="text-center" style="width:60px;">@_localization[DisplayNames.Remove]</th>
+                        </tr>
+                    </thead>
+                    <tbody id="itemsBody">
+                        @for (int i = 0; i < Model.Items.Count; i++)
+                        {
+                            <tr>
+                                <td>
+                                    <input type="hidden" name="Items[@i].Id" value="@Model.Items[i].Id" />
+                                    <input type="hidden" name="Items[@i].PrescriptionId" value="@Model.Items[i].PrescriptionId" />
+                                    <input name="Items[@i].MedicineName"
+                                           value="@Model.Items[i].MedicineName"
+                                           class="form-control form-control-sm"
+                                           placeholder="@_localization[DisplayNames.MedicineName]" />
+                                </td>
+                                <td>
+                                    <input name="Items[@i].Dosage"
+                                           value="@Model.Items[i].Dosage"
+                                           class="form-control form-control-sm"
+                                           placeholder="@_localization[DisplayNames.Dosage]" />
+                                </td>
+                                <td>
+                                    <input name="Items[@i].Duration"
+                                           value="@Model.Items[i].Duration"
+                                           class="form-control form-control-sm"
+                                           placeholder="@_localization[DisplayNames.Duration]" />
+                                </td>
+                                <td class="text-center">
+                                    <button type="button" class="btn btn-sm btn-icon btn-label-danger js-remove-row">
+                                        <i class="bx bx-trash"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <button type="button" id="addItemBtn" class="btn btn-label-primary mb-4">
+                <i class="bx bx-plus me-1"></i>
+                @_localization[DisplayNames.AddItem]
+            </button>
+
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bx bx-save me-1"></i>
+                    @_localization["save"]
+                </button>
+                <a asp-action="Queue" asp-controller="Appointments" class="btn btn-label-secondary">
+                    @_localization["Back"]
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        var medicineLabel = '@_localization[DisplayNames.MedicineName]';
+        var dosageLabel = '@_localization[DisplayNames.Dosage]';
+        var durationLabel = '@_localization[DisplayNames.Duration]';
+        var removeLabel = '@_localization[DisplayNames.Remove]';
+    </script>
+    <script src="~/js/prescriptions-form.js" asp-append-version="true"></script>
+}

@@ -1,0 +1,164 @@
+@model UserViewModel
+@{
+    ViewBag.Title = _localization[DisplayNames.PersonalFile];
+}
+
+<!-- Breadcrumb -->
+<nav aria-label="breadcrumb" class="mb-4">
+    <ol class="breadcrumb breadcrumb-style1">
+        <li class="breadcrumb-item">
+            <a asp-action="Index" asp-controller="Home">
+                <i class="bx bx-home me-1"></i>
+            </a>
+        </li>
+        <li class="breadcrumb-item active" aria-current="page">
+            <i class="bx bx-user-circle me-1"></i>@_localization[DisplayNames.PersonalFile]
+        </li>
+    </ol>
+</nav>
+
+<!-- Header Card (Avatar + Quick Info) -->
+<div class="card mb-4">
+    <div class="card-body">
+        <div class="d-flex flex-column flex-md-row align-items-center gap-4">
+            <div class="avatar avatar-xl">
+                <span class="avatar-initial rounded-circle bg-label-primary display-6">
+                    <i class="bx bx-user-circle"></i>
+                </span>
+            </div>
+            <div class="flex-grow-1 text-center text-md-start">
+                <h3 class="mb-1 fw-bold">@Model.Name</h3>
+                <p class="text-muted mb-2">
+                    <i class="bx bx-user me-1"></i>@@@Model.UserName
+                </p>
+                <div class="d-flex flex-wrap gap-2 justify-content-center justify-content-md-start">
+                    @if (Model.Roles != null && Model.Roles.Any())
+                    {
+                        @foreach (var role in Model.Roles)
+                        {
+                            <span class="badge bg-label-primary">
+                                <i class="bx bx-shield-quarter me-1"></i>@_localization[role].Value
+                            </span>
+                        }
+                    }
+                    else
+                    {
+                        <span class="badge bg-label-secondary">@_localization[DisplayNames.NotPerimission]</span>
+                    }
+                </div>
+            </div>
+            <div class="d-flex flex-column gap-2">
+                <a asp-action="EditProfile" asp-controller="Profile"
+                   class="btn btn-primary btn-lg">
+                    <i class="bx bx-edit me-1"></i>@_localization[DisplayNames.Edit]
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Main Content: User Info (col-8) + Stats (col-4) -->
+<div class="row g-4 mb-4">
+
+    <!-- User Info -->
+    <div class="col-md-8">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">
+                    <i class="bx bx-detail me-2 text-primary"></i>@_localization[DisplayNames.UserInfo]
+                </h5>
+                <partial name="_LastActionBadge" model="Model.LastAction" />
+            </div>
+            <div class="card-body">
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item d-flex justify-content-between px-0">
+                        <span class="text-muted">
+                            <i class="bx bx-user me-2"></i>@_localization[DisplayNames.Name]
+                        </span>
+                        <span class="fw-medium">@Model.Name</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between px-0">
+                        <span class="text-muted">
+                            <i class="bx bx-user-circle me-2"></i>@_localization[DisplayNames.UserName]
+                        </span>
+                        <span class="fw-medium">@@@Model.UserName</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between px-0">
+                        <span class="text-muted">
+                            <i class="bx bx-phone me-2"></i>@_localization[DisplayNames.PhoneNumber]
+                        </span>
+                        <span class="fw-medium">
+                            @if (!string.IsNullOrWhiteSpace(Model.PhoneNumber))
+                            {
+                                @Model.PhoneNumber
+                            }
+                            else
+                            {
+                                <span class="text-muted fst-italic">@_localization[Errors.NotFound]</span>
+                            }
+                        </span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between px-0">
+                        <span class="text-muted">
+                            <i class="bx bx-calendar-plus me-2"></i>@_localization[DisplayNames.CreatedDate]
+                        </span>
+                        <span class="fw-medium">@(ViewBag.CreateDate != null ? Convert.ToDateTime(ViewBag.CreateDate).ToString("dd/MM/yyyy hh:mm tt") : "—")</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between px-0">
+                        <span class="text-muted">
+                            <i class="bx bx-edit-alt me-2"></i>@_localization[DisplayNames.LastUpdated]
+                        </span>
+                        <span class="fw-medium">@(ViewBag.ModifiedDate != null ? Convert.ToDateTime(ViewBag.ModifiedDate).ToString("dd/MM/yyyy hh:mm tt") : $"{@_localization[DisplayNames.NotUpdated].Value}")</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Roles & Quick Actions -->
+    <div class="col-md-4">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="bx bx-shield-quarter me-2 text-primary"></i>@_localization[DisplayNames.Role]
+                </h5>
+            </div>
+            <div class="card-body">
+                @if (Model.Roles != null && Model.Roles.Any())
+                {
+                    <div class="d-flex flex-column gap-2">
+                        @foreach (var role in Model.Roles)
+                        {
+                            <div class="d-flex align-items-center gap-2 p-2 rounded border border-primary-subtle bg-primary-subtle/20">
+                                <i class="bx bx-check-shield text-primary fs-4"></i>
+                                <span class="fw-medium">@_localization[role].Value</span>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="bx bx-cog me-2 text-primary"></i>@_localization["QuickActions"]
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="d-flex flex-column gap-2">
+                    <a asp-action="EditProfile" asp-controller="Profile"
+                       class="btn btn-primary w-100">
+                        <i class="bx bx-edit me-1"></i>@_localization["EditProfile"]
+                    </a>
+                    <form method="post" asp-controller="Authentication" asp-action="Logout">
+                        <button class="btn btn-outline-danger w-100" type="submit">
+                            <i class="bx bx-log-out-circle me-1"></i>@_localization["LogOut"]
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>

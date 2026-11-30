@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"]</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet" />
+
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Cairo', sans-serif;
+            background: #e8edf2;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            padding: 30px 20px 80px;
+        }
+
+        /* ══ Paper - A4 at 96dpi ══ */
+        .rx-paper {
+            background: #fff;
+            width:      794px;
+            height:     1123px;
+            border-radius: 4px;
+            box-shadow: 0 4px 24px rgba(0,0,0,.12);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Blue side tabs */
+        .rx-paper::before,
+        .rx-paper::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 16px;
+            height: 180px;
+            border-radius: 6px;
+            background: linear-gradient(180deg, #29b6f6, #0288d1);
+        }
+        .rx-paper::before { left: -8px; }
+        .rx-paper::after  { right: -8px; }
+
+        /* ══ Header ══ */
+        .rx-header {
+            padding: 22px 36px 16px;
+            border-bottom: 1.5px solid #e3f2fd;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            flex-shrink: 0;
+        }
+        .rx-doctor-info h2 { font-size: 20px; color: #1a237e; }
+        .rx-doctor-info h2 span { font-weight: 400; color: #546e7a; }
+        .rx-doctor-info .specialty {
+            font-size: 10px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: #78909c;
+            margin-top: 3px;
+        }
+
+        /* ══ Patient Info ══ */
+        .rx-patient-info {
+            padding: 14px 36px;
+            border-bottom: 1.5px dashed #e3f2fd;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px 36px;
+            flex-shrink: 0;
+        }
+        .rx-field {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            color: #37474f;
+            min-width: 160px;
+        }
+        .rx-field label { font-weight: 600; white-space: nowrap; color: #546e7a; }
+        .rx-field .rx-underline {
+            flex: 1;
+            border-bottom: 1.5px solid #b0bec5;
+            min-width: 110px;
+            padding-bottom: 2px;
+            color: #1a237e;
+            font-weight: 600;
+        }
+
+        /* ══ Diagnosis ══ */
+        .rx-diagnosis {
+            padding: 8px 36px 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            color: #37474f;
+            border-bottom: 1.5px dashed #e3f2fd;
+            flex-shrink: 0;
+        }
+        .rx-diagnosis label { font-weight: 600; white-space: nowrap; color: #546e7a; }
+        .rx-diagnosis .rx-underline {
+            flex: 1;
+            border-bottom: 1.5px solid #b0bec5;
+            padding-bottom: 2px;
+            color: #37474f;
+        }
+
+        /* ══ Rx Symbol ══ */
+        .rx-symbol { padding: 14px 36px 0; flex-shrink: 0; }
+        .rx-symbol .rx-text { font-size: 30px; font-weight: 700; color: #29b6f6; line-height: 1; }
+        .rx-symbol .rx-text sup { font-size: 15px; }
+
+        /* ══ Medicines Table ══ */
+        .rx-body { padding: 10px 36px 14px; flex: 1; overflow: hidden; }
+        .rx-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+        .rx-table thead tr { background: #e3f2fd; }
+        .rx-table thead th {
+            padding: 6px 10px;
+            font-weight: 700;
+            color: #1565c0;
+            text-align: right;
+            border-bottom: 2px solid #90caf9;
+        }
+        .rx-table tbody tr { border-bottom: 1px dashed #eceff1; }
+        .rx-table tbody tr:last-child { border-bottom: none; }
+        .rx-table tbody td { padding: 7px 10px; color: #37474f; vertical-align: top; }
+        .rx-table tbody td.medicine-name { font-weight: 700; color: #1a237e; }
+        .rx-table tbody td .notes-text { font-size: 10px; color: #78909c; margin-top: 2px; }
+
+        /* ══ Signature line ══ */
+        .rx-signature {
+            padding: 8px 36px 20px;
+            display: flex;
+            justify-content: flex-end;
+            flex-shrink: 0;
+        }
+
+        /* ══ Footer ══ */
+        .rx-footer {
+            padding: 10px 36px;
+            background: #f5f9ff;
+            border-top: 1.5px solid #e3f2fd;
+            display: flex;
+            justify-content: center;
+            gap: 36px;
+            font-size: 11px;
+            color: #78909c;
+            flex-shrink: 0;
+        }
+        .rx-footer span { display: flex; align-items: center; gap: 5px; }
+
+        /* ══ Print Button (screen only) ══ */
+        .print-btn {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: linear-gradient(135deg, #29b6f6, #0288d1);
+            color: #fff;
+            border: none;
+            border-radius: 30px;
+            padding: 11px 32px;
+            font-family: 'Cairo', sans-serif;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 4px 16px rgba(2,136,209,.4);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            z-index: 999;
+        }
+        .print-btn:hover { background: linear-gradient(135deg, #0288d1, #01579b); }
+
+        /* ══ Print Media ══ */
+        @@page { size: A4 portrait; margin: 8mm 6mm; }
+        @@media print {
+            html, body { background: none; padding: 0; margin: 0; }
+            .rx-paper {
+                width: 100%;
+                height: auto;
+                max-height: 277mm;
+                box-shadow: none;
+                border-radius: 0;
+                page-break-inside: avoid;
+                break-inside: avoid;
+            }
+            .rx-paper::before,
+            .rx-paper::after { display: none; }
+            .print-btn { display: none !important; }
+        }
+    </style>
+</head>
+<body>
+    @RenderBody()
+
+    <button class="print-btn" onclick="window.print()">
+        &#128438; طباعة الروشتة
+    </button>
+</body>
+</html>

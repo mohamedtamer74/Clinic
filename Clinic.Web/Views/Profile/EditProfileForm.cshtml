@@ -1,0 +1,60 @@
+@model UserFormEditViewModel
+@{
+    ViewBag.Title = _localization["EditProfile"];
+}
+
+<div class="card">
+    <div class="card-body">
+        <form asp-action="EditProfile"
+              asp-controller="Profile"
+              method="post"
+              id="editProfileForm">
+
+            <input type="hidden" asp-for="Id" />
+
+            <div class="row">
+                <div class="col-md-6 mb-5">
+                    <label asp-for="Name" class="form-label">
+                    </label>
+                    <input type="text" class="form-control form-control-lg" asp-for="Name" />
+                    <span asp-validation-for="Name" class="text-danger d-block mt-1"></span>
+                </div>
+
+                <div class="col-md-6 mb-5">
+                    <label asp-for="UserName" class="form-label"></label>
+                    <input type="text" class="form-control form-control-lg" asp-for="UserName" />
+                    <span asp-validation-for="UserName" class="text-danger d-block mt-1"></span>
+                    <small class="text-muted d-block mt-1"><i class="bx bx-info-circle me-1"></i>@_localization["UserNameHelp"]</small>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6 mb-5">
+                    <label asp-for="PhoneNumber" class="form-label">
+                    </label>
+                    <input type="tel" class="form-control form-control-lg" asp-for="PhoneNumber" />
+                    <span asp-validation-for="PhoneNumber" class="text-danger d-block mt-1"></span>
+                </div>
+            </div>
+
+            <hr class="my-6" />
+
+            <div class="row">
+                <div class="col-md-6 mb-5">
+                    <label asp-for="Password" class="form-label">
+                    </label>
+                    <input type="password" class="form-control form-control-lg" asp-for="Password" placeholder="@_localization["LeaveBlankIfNotChanging"]" />
+                    <span asp-validation-for="Password" class="text-danger d-block mt-1"></span>
+                    <small class="text-muted d-block mt-1"><i class="bx bx-info-circle me-1"></i>@_localization["PasswordHelp"]</small>
+                </div>
+            </div>
+
+            <partial name="_PopUpModelFooter" />
+
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

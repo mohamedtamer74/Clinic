@@ -1,0 +1,23 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace Clinic.Domain.Configurations;
+
+public class InvoiceConfiguration : IEntityTypeConfiguration<Invoice>
+{
+    public void Configure(EntityTypeBuilder<Invoice> builder)
+    {
+        builder.Property(i => i.Discount).HasColumnType("decimal(18,2)");
+        builder.Property(i => i.PaidAmount).HasColumnType("decimal(18,2)");
+        builder.Property(i => i.RefundedAmount).HasColumnType("decimal(18,2)");
+        builder.Property(i => i.TotalAmount)
+            .IsRequired()
+            .HasColumnType("decimal(18,2)");
+
+        // One Patient → Many Invoices
+        builder.HasOne(i => i.Patient)
+            .WithMany(p => p.Invoices)
+            .HasForeignKey(i => i.PatientId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+}

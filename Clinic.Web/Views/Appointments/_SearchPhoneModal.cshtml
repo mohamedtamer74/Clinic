@@ -1,0 +1,88 @@
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery antiforgery
+
+<div class="p-1">
+    <div class="mb-4">
+        <label for="modalPhoneNumber" class="form-label fw-bold text-dark">@_localization[DisplayNames.PhoneNumber]</label>
+        <div class="input-group">
+            <span class="input-group-text"><i class="bx bx-phone text-muted"></i></span>
+            <input type="text"
+                   id="modalPhoneNumber"
+                   class="form-control"
+                   maxlength="11"
+                   placeholder="01xxxxxxxxx"
+                   autocomplete="off" />
+            <button type="button" id="btnModalSearchPhone" class="btn btn-primary">
+                <i class="bx bx-search me-1"></i>
+                @_localization[DisplayNames.Search]
+            </button>
+        </div>
+        <div id="modalPhoneSearchError" class="text-danger mt-2 d-none small"></div>
+    </div>
+
+    <!-- Spinner Loading -->
+    <div id="modalSearchSpinner" class="text-center my-4 d-none">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+    </div>
+
+    <!-- Results Area -->
+    <div id="modalSearchResults" class="d-none">
+        <h6 class="mb-3 text-secondary"><i class="bx bx-group me-1"></i> @_localization[DisplayNames.PreviousPatients]</h6>
+        <div id="modalPatientsList" class="modal-patients-list max-h-300 overflow-y-auto px-1">
+            <!-- Dynamic list of patient cards -->
+        </div>
+        
+        <!-- Add Patient Button for when patients are loaded but user wants to add a new one -->
+        <div id="modalAddPatientContainer" class="text-center mt-4 pt-3 border-top d-none">
+            <a id="modalAddPatientBtn" class="btn btn-success w-100 py-2 text-white">
+                <i class="bx bx-user-plus me-1"></i>
+                @_localization[DisplayNames.AddPatient]
+            </a>
+        </div>
+    </div>
+
+    <!-- No Patients / Not Found Message Container -->
+    <div id="modalNoPatientsMessage" class="text-center p-4 d-none border rounded bg-light">
+        <div class="mb-3">
+            <i class="bx bx-user-x text-warning fs-1"></i>
+        </div>
+        <p id="modalNoPatientsText" class="text-muted mb-3"></p>
+        <a id="modalNoPatientsAddBtn" class="btn btn-success px-4 py-2 text-white">
+            <i class="bx bx-user-plus me-1"></i>
+            @_localization[DisplayNames.AddPatient]
+        </a>
+    </div>
+</div>
+
+<style>
+    .max-h-300 {
+        max-height: 300px;
+    }
+    .overflow-y-auto {
+        overflow-y: auto;
+    }
+    .hover-shadow:hover {
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08) !important;
+        transition: all 0.2s ease-in-out;
+    }
+</style>
+
+<script src="~/js/search-phone-modal.js"></script>
+<script>
+    $(function () {
+        initSearchPhoneModal({
+            searchUrl: '@Url.Action("SearchByPhone", "Appointments")',
+            createUrl: '@Url.Action("Create", "Appointments")',
+            createPatientUrl: '@Url.Action("Create", "Patients")',
+            invalidPhoneMessage: '@_localization[Errors.InvalidMobileNumber]',
+            requiredFieldMessage: '@_localization[Errors.RequiredField]',
+            errorMessage: '@_localization["ErrorMessage"]',
+            bookLabel: '@_localization["BookAppointment"]',
+            genderMale: '@_localization["Male"]',
+            genderFemale: '@_localization["Female"]',
+            phoneNotFoundMessage: '@_localization[DisplayNames.PhoneNotFound]',
+            noPatientsFoundMessage: '@_localization[DisplayNames.NoPatientsFound]'
+        });
+    });
+</script>

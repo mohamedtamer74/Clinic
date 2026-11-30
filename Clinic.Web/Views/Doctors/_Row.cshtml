@@ -1,0 +1,67 @@
+@model DoctorViewModel
+
+<tr data-id="@Model.Id">
+    <td>
+        <a href="javascript:;"
+           class="d-flex align-items-center gap-3 text-decoration-none js-show-details"
+           data-id="@Model.Id">
+            <div class="d-flex flex-column">
+                <span class="fw-semibold text-body patient-name">@Model.Name</span>
+            </div>
+        </a>
+    </td>
+    <td>
+        @if (Model.LastAction != LastActionName.Delete)
+        {
+            <button type="button"
+                    class="btn btn-sm btn-label-warning js-doctor-calendar"
+                    data-url="@Url.Action("LeavesPartial", "Doctors", new { id = Model.Id })"
+                    data-title="@_localization["DoctorLeaves"]"
+                    data-name="@Model.Name">
+                @_localization["DoctorLeaves"]
+            </button>
+        }
+    </td>
+    <td>@Model.SpecialtyName</td>
+    <td>@Model.ExaminationPrice</td>
+    <td>@Model.FollowUpPrice</td>
+    <td>
+        <partial name="_LastActionBadge" model="Model.LastAction" />
+    </td>
+    <td>
+        <a asp-action="Edit" asp-controller="Doctors" asp-route-id="@Model.Id"
+           class="btn btn-sm btn-label-primary">
+            @_localization[DisplayNames.Edit]
+        </a>
+    </td>
+    <td>
+        <button type="button"
+                class="btn btn-sm btn-label-info js-doctor-calendar"
+                data-url="@Url.Action("SchedulesPartial", "Doctors", new { id = Model.Id })"
+                data-title="@_localization["DoctorSchedules"]"
+                data-name="@Model.Name">
+            @_localization["DoctorSchedules"]
+        </button>
+    </td>
+    @* always render this td to keep column count consistent for DataTables *@
+    <td>
+        @if (User.IsInRole(AppRoles.Admin))
+        {
+            @if (Model.LastAction != LastActionName.Delete)
+            {
+                <a href="javascript:;" data-url="/Doctors/Delete/@Model.Id"
+                   class="btn btn-sm btn-label-danger js-toggle-status">
+                    @_localization[DisplayNames.Delete]
+                </a>
+            }
+            else
+            {
+                <a href="javascript:;" data-url="/Doctors/Restore/@Model.Id"
+                   class="btn btn-sm btn-label-success js-restore">
+                    @_localization[DisplayNames.Restore]
+                </a>
+            }
+        }
+    </td>
+</tr>
+

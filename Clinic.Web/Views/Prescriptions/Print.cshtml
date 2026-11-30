@@ -1,0 +1,137 @@
+@model Clinic.Application.ViewModels.PrescriptionPrintViewModel
+@{
+    Layout = "_PrintLayout";
+    ViewData["Title"] = "روشتة طبية - " + Model.DoctorName;
+
+    var isArabic = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
+
+    var genderLabel = Model.PatientGender switch
+    {
+        "Male" => isArabic ? "ذكر" : "Male",
+        "Female" => isArabic ? "أنثى" : "Female",
+        _ => Model.PatientGender
+    };
+}
+
+<div class="rx-paper">
+
+    @* ══ HEADER ══ *@
+    <div class="rx-header">
+        <div class="rx-doctor-info">
+            @{
+                var nameParts = Model.DoctorName.Split(' ', 2);
+            }
+            <h2>
+                @if (nameParts.Length >= 2)
+                {
+                    <strong>@nameParts[0]</strong>
+                    <span>@nameParts[1]</span>
+                }
+                else
+                {
+                    <strong>@Model.DoctorName</strong>
+                }
+            </h2>
+            <div class="specialty">@Model.SpecialtyName</div>
+        </div>
+
+        @* stethoscope icon *@
+        <div class="rx-stethoscope">
+            <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none">
+                <path d="M20 8C20 8 12 12 12 24C12 34 18 40 26 42V50C26 54.4 29.6 58 34 58C38.4 58 42 54.4 42 50V44"
+                      stroke="#29b6f6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+                <path d="M28 8C28 8 36 12 36 24C36 34 30 40 22 42"
+                      stroke="#29b6f6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="0.4" />
+                <circle cx="42" cy="40" r="6" stroke="#29b6f6" stroke-width="3" />
+                <circle cx="42" cy="40" r="2.5" fill="#29b6f6" />
+            </svg>
+        </div>
+    </div>
+
+    @* ══ PATIENT INFO ══ *@
+    <div class="rx-patient-info">
+        <div class="rx-field" style="min-width:300px;">
+            <label>اسم المريض:</label>
+            <div class="rx-underline">@Model.PatientName</div>
+        </div>
+
+        <div class="rx-field">
+            <label>التاريخ:</label>
+            <div class="rx-underline">@Model.VisitDate.ToString("dd/MM/yyyy")</div>
+        </div>
+
+        <div class="rx-field">
+            <label>العمر:</label>
+            <div class="rx-underline">@Model.PatientAge سنة</div>
+        </div>
+
+        <div class="rx-field">
+            <label>الجنس:</label>
+            <div class="rx-underline">@genderLabel</div>
+        </div>
+    </div>
+
+    @* ══ DIAGNOSIS ══ *@
+    <div class="rx-diagnosis">
+        <label>التشخيص:</label>
+        <div class="rx-underline">@(Model.Diagnosis ?? "─────────────────────────────────────────────────")</div>
+    </div>
+
+    @* ══ MEDICINES ══ *@
+    <div class="rx-body">
+        @if (Model.Items.Any())
+        {
+            <table class="rx-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>الدواء</th>
+                        <th>الجرعة</th>
+                        <th>المدة</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (int i = 0; i < Model.Items.Count; i++)
+                    {
+                        var item = Model.Items[i];
+                        <tr>
+                            <td>@(i + 1)</td>
+                            <td class="medicine-name">
+                                @item.MedicineName
+                                @if (!string.IsNullOrWhiteSpace(item.Notes))
+                                {
+                                    <div class="notes-text">@item.Notes</div>
+                                }
+                            </td>
+                            <td>@item.Dosage</td>
+                            <td>@item.Duration</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+        else
+        {
+            <p style="color:#b0bec5; font-size:13px; text-align:center; padding:30px 0;">
+                لا توجد أدوية مضافة
+            </p>
+        }
+    </div>
+
+    @* ══ FOOTER ══ *@
+    <div class="rx-footer">
+        @if (!string.IsNullOrWhiteSpace(Model.DoctorPhone))
+        {
+            <span>
+                @Model.DoctorPhone
+            </span>
+        }
+        @if (!string.IsNullOrWhiteSpace(Model.DoctorEmail))
+        {
+            <span>
+                @Model.DoctorEmail
+            </span>
+        }
+    </div>
+
+</div>

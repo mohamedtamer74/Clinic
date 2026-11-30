@@ -1,0 +1,17 @@
+﻿global using Clinic.Application.ExtensionMethods;
+global using Clinic.Application.FormViewModels;
+global using Clinic.Application.ViewModels;
+global using Clinic.Core.Consts;
+global using Clinic.Domain.Entities;
+global using Clinic.Domain.Enums;
+global using Clinic.Domain.Interfaces;
+global using Clinic.Domain.Models;
+global using Mapster;
+global using Microsoft.AspNetCore.Http;
+global using Microsoft.AspNetCore.Identity;
+global using Microsoft.AspNetCore.Mvc.ModelBinding;
+global using Microsoft.AspNetCore.Mvc.Rendering;
+global using Microsoft.EntityFrameworkCore;
+global using Microsoft.Extensions.Localization;
+global using System.ComponentModel.DataAnnotations;
+global using System.Text.RegularExpressions;

@@ -1,0 +1,49 @@
+@model AppointmentViewModel
+@{ var reception = User.IsInRole(AppRoles.Admin) || User.IsInRole(AppRoles.Assistant); }
+<tr>
+    <td>@Model.PatientName</td>
+    @if (reception)
+    {
+        <td>@Model.PhoneNumber</td>
+        <td>@Model.DoctorName</td>
+    }
+    <td>@Model.AppointmentDate.ToString("dd/MM/yyyy")</td>
+    <td><span class="badge bg-label-primary">@(Model.QueueNumber == 0 ? "-" : Model.QueueNumber.ToString())</span></td>
+    <td>@Model.CheckInTime?.ToString("hh:mm tt")</td>
+    <td><span class="badge status-badge" data-status="@Model.Status">@_localization[Model.Status.ToString()]</span></td>
+    <td>@_localization[Model.Type.ToString()]</td>
+    @if (reception)
+    {
+        <td><a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-sm btn-label-info">@_localization["Details"]</a></td>
+        <td>
+            @if (Model.Status == AppointmentStatus.Booked || Model.Status == AppointmentStatus.Waiting || Model.Status == AppointmentStatus.Skipped || Model.Status == AppointmentStatus.AttendedNotSeen)
+            {
+                @if (Model.InvoiceStatus != InvoiceStatus.RefundPending)
+                {
+                    <a asp-action="Reschedule" asp-route-id="@Model.Id" class="btn btn-sm btn-label-primary">@_localization["Reschedule"]</a>
+                }
+                <a href="javascript:;" data-url="/Appointments/Cancel/@Model.Id"
+                   data-confirm-message="@_localization["ConfirmCancelBooking"]"
+                   data-success-message="@_localization["BookingCancelledSettlementPending"]"
+                   data-error-message="@_localization["CannotCancel"]"
+                   class="btn btn-sm btn-label-danger js-toggle-status">@_localization["Cancel"]</a>
+            }
+        </td>
+        <td>
+            @if (Model.CanCheckIn)
+            {
+                <a href="javascript:;" data-url="/Invoices/MarkAsPaid/@Model.InvoiceId"
+                   data-confirm-message="@_localization["ConfirmCollectAndCheckIn"]"
+                   data-success-message="@_localization["PatientCheckedIn"]"
+                   data-error-message="@_localization["CannotMarkAsPaid"]"
+                   class="btn btn-sm btn-label-success js-toggle-status">
+                    @_localization[Model.InvoiceStatus == InvoiceStatus.Unpaid ? "CollectAndCheckIn" : "CheckIn"]
+                </a>
+            }
+            else if (Model.InvoiceStatus.HasValue)
+            {
+                <span class="badge status-badge" data-status="@Model.InvoiceStatus.Value">@_localization[Model.InvoiceStatus.Value.ToString()]</span>
+            }
+        </td>
+    }
+</tr>

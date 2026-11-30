@@ -1,0 +1,99 @@
+@model Clinic.Application.ViewModels.SchedulesOffcanvasViewModel
+@{
+    var days = Enum.GetValues<DayOfWeek>();
+}
+
+<div id="schedules-alert-area"></div>
+
+@* ── Existing Schedules ── *@
+@if (!Model.Schedules.Any())
+{
+    <div class="text-muted text-center py-3">
+        <i class="bx bx-calendar-x fs-2 d-block mb-1"></i>
+        @_localization["NotExist"]
+    </div>
+}
+else
+{
+    <div class="d-flex flex-column gap-2 mb-3" id="existing-schedules">
+        @foreach (var s in Model.Schedules)
+        {
+            <div class="d-flex align-items-center justify-content-between border rounded px-3 py-2">
+                <span class="badge bg-label-primary" style="min-width:80px; text-align:center;">
+                    @_localization[((DayOfWeek)s.WeekDay).ToString()]
+                </span>
+                <span class="small">
+                    <i class="bx bx-time-five me-1 text-primary"></i>
+                    @s.StartTime.ToString(@"hh\:mm") – @s.EndTime.ToString(@"hh\:mm")
+                </span>
+                <span class="small text-muted">
+                    <i class="bx bx-group me-1"></i>@s.MaxPatientsPerDay
+                </span>
+                <button type="button"
+                        class="btn btn-sm btn-icon btn-label-danger js-delete-schedule"
+                        data-id="@s.Id"
+                        title="@_localization[DisplayNames.Delete]">
+                    <i class="bx bx-trash"></i>
+                </button>
+            </div>
+        }
+    </div>
+}
+
+<hr />
+
+@* ── Add New Schedule Form ── *@
+<h6 class="mb-3">
+    <i class="bx bx-plus-circle me-1 text-success"></i>
+    @_localization["AddSchedule"]
+</h6>
+
+<form id="add-schedule-form" novalidate>
+    <input type="hidden" name="DoctorId" value="@Model.DoctorId" />
+
+    <div class="row g-3">
+        <div class="col-12">
+            <label class="form-label">@_localization["SelectDayOfWeek"]</label>
+            <select name="WeekDay" id="scheduleWeekDay"
+                    class="form-select js-select2-offcanvas" required
+                    data-placeholder="— @_localization["SelectDayOfWeek"] —">
+                <option value="">— @_localization["SelectDayOfWeek"] —</option>
+                @foreach (var day in days)
+                {
+                    <option value="@((int)day)">@_localization[day.ToString()]</option>
+                }
+            </select>
+        </div>
+
+        <div class="col-6">
+            <label class="form-label">@_localization["StartTime"]</label>
+            <div class="input-group">
+                <span class="input-group-text"><i class="bx bx-time-five"></i></span>
+                <input type="text" name="StartTime" id="scheduleStartTime"
+                       class="form-control js-offcanvas-timepicker flatpickr-input"
+                       placeholder="00:00" required />
+            </div>
+        </div>
+
+        <div class="col-6">
+            <label class="form-label">@_localization["EndTime"]</label>
+            <div class="input-group">
+                <span class="input-group-text"><i class="bx bx-time-five"></i></span>
+                <input type="text" name="EndTime" id="scheduleEndTime"
+                       class="form-control js-offcanvas-timepicker flatpickr-input"
+                       placeholder="00:00" required />
+            </div>
+        </div>
+
+        <div class="col-12">
+            <label class="form-label">@_localization["MaxPatientsPerDay"]</label>
+            <input type="number" name="MaxPatientsPerDay" class="form-control" min="1" value="10" required />
+        </div>
+
+        <div class="col-12">
+            <button type="submit" class="btn btn-success w-100">
+                <i class="bx bx-save me-1"></i>@_localization["AddSchedule"]
+            </button>
+        </div>
+    </div>
+</form>

@@ -1,0 +1,71 @@
+@model InvoiceFormViewModel
+
+<form asp-action="Create"
+      method="post"
+      data-ajax-method="post"
+      data-ajax="true"
+      data-ajax-begin="onModalBegin"
+      data-ajax-success="onModalSuccess"
+      data-ajax-failure="showErrorMessage"
+      data-ajax-complete="onModalComplete">
+
+    <div class="row g-3">
+        <!-- Patient selection -->
+        <div class="col-12">
+            <label asp-for="PatientId" class="form-label fw-semibold"></label>
+            <select asp-for="PatientId" asp-items="Model.Patients" class="form-select js-select2" data-placeholder="-- @_localization["SelectPatient"] --">
+                <option value="">-- @_localization["SelectPatient"] --</option>
+            </select>
+            <span asp-validation-for="PatientId" class="text-danger small"></span>
+        </div>
+
+        <!-- Appointment selection -->
+        <div class="col-12">
+            <label asp-for="AppointmentId" class="form-label fw-semibold"></label>
+            <select asp-for="AppointmentId" class="form-select js-select2" disabled data-placeholder="-- @_localization["SelectAppointment"] --">
+                <option value="">-- @_localization["SelectAppointment"] --</option>
+            </select>
+            <span asp-validation-for="AppointmentId" class="text-danger small"></span>
+        </div>
+
+        <!-- Total Amount -->
+        <div class="col-md-6">
+            <label asp-for="TotalAmount" class="form-label fw-semibold"></label>
+            <div class="input-group">
+                <span class="input-group-text">$</span>
+                <input asp-for="TotalAmount" type="number" step="0.01" class="form-control" placeholder="0.00" />
+            </div>
+            <span asp-validation-for="TotalAmount" class="text-danger small"></span>
+        </div>
+
+        <!-- Discount -->
+        <div class="col-md-6">
+            <label asp-for="Discount" class="form-label fw-semibold"></label>
+            <div class="input-group">
+                <span class="input-group-text">$</span>
+                <input asp-for="Discount" type="number" step="0.01" class="form-control" placeholder="0.00" />
+            </div>
+            <span asp-validation-for="Discount" class="text-danger small"></span>
+        </div>
+
+        <!-- Status -->
+        <div class="col-12">
+            <label asp-for="Status" class="form-label"></label>
+            <select class="form-select form-select-solid js-select2" data-placeholder="@_localization[DisplayNames.SelectStatus]" asp-for="Status" asp-items="@Model?.SelectStatus">
+                <option value="">@_localization[DisplayNames.SelectStatus]</option>
+            </select>
+            <span asp-validation-for="Status" class="text-danger d-block mb-3"></span>
+        </div>
+    </div>
+
+    <partial name="_PopUpModelFooter" />
+</form>
+
+<script src="~/js/invoice-form.js"></script>
+<script>
+    $(function () {
+        initInvoiceForm({
+            getAppointmentsUrl: '@Url.Action("GetPatientAppointments", "Invoices")'
+        });
+    });
+</script>

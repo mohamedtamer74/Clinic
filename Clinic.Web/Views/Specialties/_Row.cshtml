@@ -1,0 +1,36 @@
+﻿@model SpecialtyViewModel
+
+<tr>
+    <td>@Model.Name</td>
+    <td>
+        <partial name="_LastActionBadge" model="Model.LastAction" />
+    </td>
+
+    <td>
+        <a href="javascript:;" data-url="/Specialties/Edit/@Model.Id"
+           class="btn btn-sm btn-label-primary item-edit js-render-modal"
+           data-title="@_localization[DisplayNames.Edit]" data-update="true">
+            @_localization[DisplayNames.Edit]
+        </a>
+    </td>
+    @if (User.IsInRole(AppRoles.Admin))
+    {
+        <td>
+            @if (Model.LastAction != LastActionName.Delete)
+            {
+                <a href="javascript:;" data-url="/Specialties/Delete/@Model.Id"
+                   class="btn btn-sm btn-label-danger item-edit js-toggle-status">
+                    @_localization[DisplayNames.Delete]
+                </a>
+            }
+            else
+            {
+
+                <a href="javascript:;" data-url="/Specialties/Restore/@Model.Id"
+                   class="btn btn-sm btn-label-success item-edit js-restore">
+                    @_localization[DisplayNames.Restore]
+                </a>
+            }
+        </td>
+    }
+</tr>

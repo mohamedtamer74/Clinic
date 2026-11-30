@@ -1,0 +1,49 @@
+@model Invoice
+@{ ViewBag.Title = _localization["InvoiceHistory"]; }
+<div class="card">
+    <div class="card-body">
+        <h4>@_localization["InvoiceHistory"] #@Model.Id — @Model.Patient.Name</h4>
+        @if (TempData["WorkflowError"] is string error)
+        {
+            <div class="alert alert-danger">@error</div>
+        }
+        <dl class="row">
+            <dt class="col-sm-4">@_localization["InvoiceStatus"]</dt><dd class="col-sm-8"><span class="badge status-badge" data-status="@Model.Status">@_localization[Model.Status.ToString()]</span></dd>
+            <dt class="col-sm-4">@_localization["TotalAmount"]</dt><dd class="col-sm-8">@Model.TotalAmount.ToString("N2")</dd>
+            <dt class="col-sm-4">@_localization["Discount"]</dt><dd class="col-sm-8">@((Model.Discount ?? 0m).ToString("N2"))</dd>
+            <dt class="col-sm-4">@_localization["NetAmount"]</dt><dd class="col-sm-8">@Model.NetAmount.ToString("N2")</dd>
+            <dt class="col-sm-4">@_localization["PaidAmount"]</dt><dd class="col-sm-8">@Model.PaidAmount.ToString("N2")</dd>
+            <dt class="col-sm-4">@_localization["RefundedAmount"]</dt><dd class="col-sm-8">@Model.RefundedAmount.ToString("N2")</dd>
+            <dt class="col-sm-4">@_localization["CashHeld"]</dt><dd class="col-sm-8">@Model.CashHeld.ToString("N2")</dd>
+            <dt class="col-sm-4">@_localization["RefundDue"]</dt><dd class="col-sm-8 text-danger">@Model.RefundDue.ToString("N2")</dd>
+        </dl>
+        @if (Model.Status == InvoiceStatus.RefundPending && Model.RefundDue > 0)
+        {
+            <form asp-action="MarkAsRefunded" method="post" class="mb-4">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@Model.Id" />
+                <input type="hidden" name="version" value="@Model.Version" />
+                <input type="hidden" name="returnToHistory" value="true" />
+                <div class="alert alert-warning">@_localization["RefundConfirmationHint"]</div>
+                <button type="submit" class="btn btn-danger">@_localization["ConfirmRefundPaid"] (@Model.RefundDue.ToString("N2"))</button>
+            </form>
+        }
+        <div class="table-responsive">
+            <table class="table table-bordered">
+                <thead><tr><th>@_localization["Date"]</th><th>@_localization["TransactionType"]</th><th>@_localization["TotalAmount"]</th><th>@_localization["RecordedBy"]</th></tr></thead>
+                <tbody>
+                    @foreach (var entry in Model.Transactions.OrderBy(t => t.CreateDate).ThenBy(t => t.Id))
+                    {
+                        <tr>
+                            <td>@entry.CreateDate.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</td>
+                            <td>@_localization[entry.Type.ToString()] @(entry.IsOpeningBalance ? _localization["OpeningBalance"].Value : "")</td>
+                            <td>@entry.Amount.ToString("N2")</td>
+                            <td>@(entry.CreatedBy?.Name ?? "—")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <a asp-action="Index" class="btn btn-label-secondary mt-3">@_localization["Back"]</a>
+    </div>
+</div>

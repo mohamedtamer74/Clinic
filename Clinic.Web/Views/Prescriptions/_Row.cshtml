@@ -1,0 +1,19 @@
+@model PrescriptionViewModel
+
+<tr data-id="@Model.Id">
+    <td>@Model.PatientName</td>
+    <td>@Model.DoctorName</td>
+    <td>@Model.VisitDate.ToString("dd/MM/yyyy")</td>
+    <td>@Model.CreateDate.ToString("dd/MM/yyyy")</td>
+    <td>
+        <partial name="_LastActionBadge" model="Model.LastAction" />
+    </td>
+    <td>
+        <a href="@Url.Action("Print", "Prescriptions", new { id = Model.Id })"
+           target="_blank"
+           class="btn btn-sm btn-icon btn-label-info"
+           title="طباعة الروشتة">
+            <i class="bx bx-printer"></i>
+        </a>
+    </td>
+</tr>

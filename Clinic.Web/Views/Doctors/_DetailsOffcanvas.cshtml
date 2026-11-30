@@ -1,0 +1,78 @@
+@model DoctorDetailsViewModel
+
+<!-- Info Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-6">
+        <div class="p-3 rounded bg-label-primary text-center">
+            <i class="bx bx-money fs-4 mb-1 d-block"></i>
+            <div class="small text-muted">@_localization[DisplayNames.ExaminationPrice]</div>
+            <div class="fw-bold">@Model.ExaminationPrice</div>
+        </div>
+    </div>
+    <div class="col-6">
+        <div class="p-3 rounded bg-label-info text-center">
+            <i class="bx bx-revision fs-4 mb-1 d-block"></i>
+            <div class="small text-muted">@_localization[DisplayNames.FollowUpPrice]</div>
+            <div class="fw-bold">@Model.FollowUpPrice</div>
+        </div>
+    </div>
+</div>
+
+<!-- Doctor Info -->
+<ul class="list-group list-group-flush mb-4">
+    <li class="list-group-item d-flex justify-content-between px-0">
+        <span class="text-muted"><i class="bx bx-user me-2"></i>@_localization[DisplayNames.UserName]</span>
+        <span class="fw-medium">@Model.UserName</span>
+    </li>
+    <li class="list-group-item d-flex justify-content-between px-0">
+        <span class="text-muted"><i class="bx bx-phone me-2"></i>@_localization[DisplayNames.PhoneNumber]</span>
+        <span class="fw-medium">@Model.PhoneNumber</span>
+    </li>
+    <li class="list-group-item d-flex justify-content-between px-0">
+        <span class="text-muted"><i class="bx bx-plus-medical me-2"></i>@_localization[DisplayNames.Specialty]</span>
+        <span class="fw-medium">@Model.SpecialtyName</span>
+    </li>
+</ul>
+
+<!-- Schedules -->
+<h6 class="mb-3">
+    <i class="bx bx-calendar me-1 text-primary"></i>
+    @_localization["DoctorSchedules"]
+</h6>
+
+@if (!Model.DoctorSchedules.Any())
+{
+    <p class="text-muted small">@_localization["NotExist"]</p>
+}
+else
+{
+    <div class="d-flex flex-column gap-2">
+        @foreach (var s in Model.DoctorSchedules)
+        {
+            <div class="d-flex align-items-center justify-content-between border rounded px-3 py-2">
+                <span class="badge bg-label-primary">
+                    @_localization[((DayOfWeek)s.WeekDay).ToString()]
+                </span>
+                <span class="small">
+                    <i class="bx bx-time-five me-1"></i>
+                    @s.StartTime.ToString(@"hh\:mm") – @s.EndTime.ToString(@"hh\:mm")
+                </span>
+                <span class="small text-muted">
+                    <i class="bx bx-group me-1"></i>@s.MaxPatientsPerDay
+                </span>
+            </div>
+        }
+    </div>
+}
+
+<!-- Actions -->
+<div class="d-flex gap-2 mt-4 pt-3 border-top">
+    <a asp-action="Edit" asp-controller="Doctors" asp-route-id="@Model.Id"
+       class="btn btn-primary btn-sm flex-grow-1">
+        <i class="bx bx-edit me-1"></i>@_localization[DisplayNames.Edit]
+    </a>
+    <button type="button" class="btn btn-outline-secondary btn-sm flex-grow-1"
+            data-bs-dismiss="offcanvas">
+        @_localization["Cancel"]
+    </button>
+</div>

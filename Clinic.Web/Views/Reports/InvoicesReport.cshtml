@@ -1,0 +1,146 @@
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery antiforgery
+
+@{
+    ViewBag.Title = _localization["InvoicesReport"];
+
+    var currency = _localization["Currency"].Value;
+    var totalCount = ViewBag.TotalCount;
+    var paidCount = ViewBag.PaidCount;
+    var totalAmount = ViewBag.TotalAmount;
+    var netAmount = ViewBag.NetAmount;
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/reports.css" asp-append-version="true" />
+}
+
+<div class="rp-page-head">
+    <div class="d-flex align-items-center gap-3">
+        <div class="rp-page-icon bg-label-success"><i class="bx bx-receipt"></i></div>
+        <div>
+            <h4 class="rp-page-title">@_localization["InvoicesReport"]</h4>
+            <span class="rp-page-sub">@_localization["InvoicesReportDescription"]</span>
+        </div>
+    </div>
+    <a href="@Url.Action("Index")" class="btn btn-label-secondary d-flex align-items-center gap-2">
+        <i class="bx bx-undo"></i><span>@_localization["BackToReports"]</span>
+    </a>
+</div>
+
+<div class="card rp-filter-card mb-4">
+    <div class="card-body">
+        <div class="rp-filter-head">
+            <i class="bx bx-filter-alt text-primary"></i>
+            <h6 class="mb-0 fw-bold">@_localization["FilterOptions"]</h6>
+        </div>
+        <form method="get" asp-action="InvoicesReport" class="row g-3">
+            <div class="col-md-3">
+                <label class="form-label" for="startDate">@_localization["FromDate"]</label>
+                <input type="text" id="startDate" name="startDate" class="form-control js-datepicker" value="@ViewBag.StartDate" placeholder="yyyy-mm-dd">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label" for="endDate">@_localization["ToDate"]</label>
+                <input type="text" id="endDate" name="endDate" class="form-control js-datepicker" value="@ViewBag.EndDate" placeholder="yyyy-mm-dd">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label" for="doctorId">@_localization["FilterByDoctor"]</label>
+                <select id="doctorId" name="doctorId" class="form-select js-select2"><option value="">@_localization["AllDoctors"]</option></select>
+            </div>
+            <div class="col-md-3 d-flex align-items-end">
+                <button type="submit" class="btn btn-success w-100 d-flex align-items-center justify-content-center gap-2">
+                    <i class="bx bx-filter-alt"></i><span>@_localization["Filter"]</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="rp-stat">
+            <div class="rp-stat-icon bg-label-primary"><i class="bx bx-receipt"></i></div>
+            <div>
+                <p class="rp-stat-label">@_localization["Invoices"]</p>
+                <p class="rp-stat-value">@totalCount</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="rp-stat">
+            <div class="rp-stat-icon bg-label-info"><i class="bx bx-money"></i></div>
+            <div>
+                <p class="rp-stat-label">@_localization["TotalAmount"]</p>
+                <p class="rp-stat-value">@totalAmount.ToString("N2") <small class="fs-6 fw-normal">@currency</small></p>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="rp-stat">
+            <div class="rp-stat-icon bg-label-success"><i class="bx bx-wallet"></i></div>
+            <div>
+                <p class="rp-stat-label">@_localization["NetAmount"]</p>
+                <p class="rp-stat-value">@netAmount.ToString("N2") <small class="fs-6 fw-normal">@currency</small></p>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="rp-stat">
+            <div class="rp-stat-icon bg-label-warning"><i class="bx bx-check-circle"></i></div>
+            <div>
+                <p class="rp-stat-label">@_localization["Paid"]</p>
+                <p class="rp-stat-value">@paidCount</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card rp-table-card">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table id="reportsTable" class="datatables-server table table-hover align-middle mb-0 js-hide-create rp-table"
+                   data-list-url="@Url.Action("InvoicesList", "Reports")"
+                   data-default-order="1,desc">
+                <thead>
+                    <tr>
+                        <th data-name="Id">@_localization["InvoiceNo"]</th>
+                        <th data-name="CreateDate">@_localization["CreatedDate"]</th>
+                        <th data-name="PatientName">@_localization["Patient"]</th>
+                        <th data-name="DoctorName">@_localization["Doctor"]</th>
+                        <th data-name="TotalAmount">@_localization["TotalAmount"]</th>
+                        <th data-name="Discount">@_localization["Discount"]</th>
+                        <th data-name="NetAmount">@_localization["NetAmount"]</th>
+                        <th data-name="PaidAmount">@_localization["PaidAmount"]</th>
+                        <th data-name="RefundedAmount">@_localization["RefundedAmount"]</th>
+                        <th data-name="CashHeld">@_localization["CashHeld"]</th>
+                        <th data-name="Status">@_localization["InvoiceStatus"]</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div id="create-button-data"
+     data-address="@_localization["InvoicesReport"]"
+     data-title=""
+     data-url=""
+     data-label=""
+     data-mode=""></div>
+
+<input type="hidden" id="reportsAntiforgeryToken" value="@antiforgery.GetAndStoreTokens(Context).RequestToken" />
+
+@section Scripts
+{
+    <script src="~/js/server-datatable.js" asp-append-version="true"></script>
+    <script src="~/js/reports-index.js" asp-append-version="true"></script>
+    <script>
+        $(function () {
+            initReportsIndex({
+                getDoctorsUrl: '@Url.Action("GetDoctorsForFilter", "Invoices")',
+                doctorId: '@ViewBag.DoctorId',
+                tableTitle: '@_localization["InvoicesReport"]'
+            });
+        });
+    </script>
+}

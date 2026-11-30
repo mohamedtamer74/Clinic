@@ -1,0 +1,12 @@
+@model Clinic.Application.ViewModels.Reports.PatientVisitReportViewModel
+@{
+    var currency = _localization["Currency"].Value;
+}
+
+<tr>
+    <td>@Model.PatientId</td>
+    <td>@Model.PatientName</td>
+    <td>@Model.TotalVisits</td>
+    <td>@Model.TotalSpent.ToString("N2") @currency</td>
+    <td>@Model.LastVisitDate?.ToString("yyyy-MM-dd")</td>
+</tr>

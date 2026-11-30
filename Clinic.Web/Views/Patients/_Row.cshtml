@@ -1,0 +1,47 @@
+﻿@model PatientViewModel
+
+<tr data-id="@Model.Id">
+    <td>
+        <a asp-action="Details" asp-controller="Patients" asp-route-id="@Model.Id"
+           class="fw-semibold text-body text-decoration-none">
+            @Model.Name
+        </a>
+    </td>
+    <td>@Model.PhoneNumber</td>
+    <td>@Model.Age</td>
+    <td>@_localization[Model.Gender.ToString()]</td>
+    <td>
+        <partial name="_LastActionBadge" model="Model.LastAction" />
+    </td>
+
+    <td>
+        <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-sm btn-label-info">
+            @_localization["Details"]
+        </a>
+    </td>
+    <td>
+        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-sm btn-label-primary">
+            @_localization[DisplayNames.Edit]
+        </a>
+    </td>
+    <td>
+        @if (User.IsInRole(AppRoles.Admin))
+        {
+            @if (Model.LastAction != LastActionName.Delete)
+            {
+                <a href="javascript:;" data-url="/Patients/Delete/@Model.Id"
+                   class="btn btn-sm btn-label-danger item-edit js-toggle-status">
+                    @_localization[DisplayNames.Delete]
+                </a>
+            }
+            else
+            {
+
+                <a href="javascript:;" data-url="/Patients/Restore/@Model.Id"
+                   class="btn btn-sm btn-label-success item-edit js-restore">
+                    @_localization[DisplayNames.Restore]
+                </a>
+            }
+        }
+    </td>
+</tr>

@@ -1,0 +1,212 @@
+/* ══════════════════════════════════════════════════════════════════════
+   Reports pages styles — Sneat theme consistent (no external UI libs)
+   All classes are prefixed with `rp-` to avoid collisions.
+══════════════════════════════════════════════════════════════════════ */
+
+/* ── Page header ───────────────────────────────────────────────────── */
+.rp-page-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.rp-page-icon {
+    width: 52px;
+    height: 52px;
+    border-radius: .9rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.6rem;
+    flex-shrink: 0;
+}
+
+.rp-page-title {
+    font-weight: 700;
+    margin-bottom: 0;
+    line-height: 1.3;
+}
+
+.rp-page-sub {
+    font-size: .82rem;
+    color: var(--bs-secondary-color);
+}
+
+/* ── Report tiles (index page) ─────────────────────────────────────── */
+.rp-tile {
+    color: inherit;
+    border: 1px solid var(--bs-border-color);
+    border-radius: 1rem;
+    transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+}
+
+.rp-tile:hover {
+    color: inherit;
+    transform: translateY(-4px);
+    border-color: var(--bs-primary);
+    box-shadow: 0 .75rem 1.75rem rgba(105, 108, 255, .16);
+}
+
+.rp-tile-icon {
+    width: 52px;
+    height: 52px;
+    border-radius: .9rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.6rem;
+}
+
+.rp-tile-link {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    font-weight: 600;
+    font-size: .85rem;
+    color: var(--bs-primary);
+}
+
+.rp-tile-link i {
+    transition: transform .2s ease;
+}
+
+.rp-tile:hover .rp-tile-link i {
+    transform: translateX(4px);
+}
+
+[dir="rtl"] .rp-tile:hover .rp-tile-link i {
+    transform: translateX(-4px);
+}
+
+/* ── Summary tiles ─────────────────────────────────────────────────── */
+.rp-stat {
+    display: flex;
+    align-items: center;
+    gap: .9rem;
+    padding: 1.05rem 1.15rem;
+    height: 100%;
+    border: 1px solid var(--bs-border-color);
+    border-radius: 1rem;
+    background: var(--bs-card-bg);
+}
+
+.rp-stat-icon {
+    width: 46px;
+    height: 46px;
+    border-radius: .8rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.35rem;
+    flex-shrink: 0;
+}
+
+.rp-stat-label {
+    font-size: .78rem;
+    color: var(--bs-secondary-color);
+    margin-bottom: .1rem;
+}
+
+.rp-stat-value {
+    font-weight: 700;
+    font-size: 1.25rem;
+    line-height: 1.2;
+    margin-bottom: 0;
+}
+
+/* ── Highlight banner (e.g. total earnings) ────────────────────────── */
+.rp-highlight {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem;
+    padding: 1.25rem 1.5rem;
+    border-radius: 1rem;
+    color: #fff;
+    background: linear-gradient(135deg, #696cff 0%, #8b8ef8 100%);
+    box-shadow: 0 .5rem 1.5rem rgba(105, 108, 255, .3);
+}
+
+.rp-highlight .rp-highlight-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: .85rem;
+    background: rgba(255, 255, 255, .2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    flex-shrink: 0;
+}
+
+.rp-highlight .rp-highlight-value {
+    font-size: 1.7rem;
+    font-weight: 700;
+    margin-bottom: 0;
+    line-height: 1.2;
+}
+
+/* ── Filter card ───────────────────────────────────────────────────── */
+.rp-filter-head {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    margin-bottom: 1.25rem;
+    padding-bottom: .85rem;
+    border-bottom: 1px dashed var(--bs-border-color);
+}
+
+.rp-filter-head i {
+    font-size: 1.2rem;
+}
+
+/* ── Table card ────────────────────────────────────────────────────── */
+.rp-table-card {
+    border-radius: 1rem;
+}
+
+.rp-table {
+    margin-bottom: 0;
+    --bs-table-hover-bg: rgba(105, 108, 255, .045);
+}
+
+.rp-table > thead > tr > th {
+    background: var(--bs-secondary-bg);
+    color: var(--bs-heading-color);
+    font-size: .78rem;
+    font-weight: 700;
+    letter-spacing: .02em;
+    white-space: nowrap;
+    padding: .9rem 1.1rem;
+    border-bottom: 1px solid var(--bs-border-color);
+}
+
+.rp-table > thead > tr > th:first-child {
+    border-start-start-radius: .95rem;
+}
+
+.rp-table > thead > tr > th:last-child {
+    border-start-end-radius: .95rem;
+}
+
+.rp-table > tbody > tr > td {
+    padding: .85rem 1.1rem;
+    border-bottom: 1px solid var(--bs-border-color);
+}
+
+.rp-table > tbody > tr:last-child > td {
+    border-bottom: 0;
+}
+
+/* ── DataTables wrapper tweaks inside report cards ─────────────────── */
+.rp-table-card .dt-container > .row:first-child {
+    margin-inline: 0;
+}
+
+.rp-table-card .dt-buttons {
+    gap: .35rem;
+}

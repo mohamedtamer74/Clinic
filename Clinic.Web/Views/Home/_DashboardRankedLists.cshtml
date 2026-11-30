@@ -1,0 +1,107 @@
+@model Clinic.Application.ViewModels.DashboardViewModel
+@{
+    var rankColors = new[] { "bg-label-danger", "bg-label-warning", "bg-label-primary", "bg-label-info", "bg-label-secondary" };
+
+    var hours = (Model.TopBusiestHours ?? new List<Clinic.Application.ViewModels.HourlyDataViewModel>())
+        .Where(h => h.Count > 0)
+        .Take(5)
+        .ToList();
+    var hoursMax = hours.Any() ? hours.Max(h => h.Count) : 0;
+
+    var doctors = Model.TopDoctors ?? new List<Clinic.Application.ViewModels.TopDoctorViewModel>();
+    var doctorsMax = doctors.Any() ? doctors.Max(d => d.AppointmentsCount) : 0;
+
+    var hideTopDoctors = Model.DoctorId.HasValue;
+}
+
+<!-- Busiest hours + top doctors -->
+<div class="row g-4 mb-4">
+    <!-- Busiest hours -->
+    <div class="col-xl-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="db-chart-head mb-2">
+                    <div>
+                        <h5 class="card-title mb-1 fw-bold"><i class="bx bx-flame text-danger me-1"></i>@_localization["BusiestHours"]</h5>
+                        <span class="db-chart-sub">@_localization["BusiestHoursSubtitle"]</span>
+                    </div>
+                </div>
+                <div id="busiestHoursList">
+                    @if (hours.Any())
+                    {
+                        for (var i = 0; i < hours.Count; i++)
+                        {
+                            var pct = hoursMax > 0 ? (int)Math.Round(hours[i].Count * 100.0 / hoursMax) : 0;
+                            <div class="db-list-row">
+                                <div class="db-rank @rankColors[Math.Min(i, rankColors.Length - 1)]">@(i + 1)</div>
+                                <div class="flex-grow-1">
+                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                        <span class="fw-semibold">@hours[i].Hour:00</span>
+                                        <span class="badge bg-label-primary">@hours[i].Count @_localization["PatientUnit"]</span>
+                                    </div>
+                                    <div class="progress db-cmp-progress">
+                                        <div class="progress-bar bg-primary" style="width:@(pct)%"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <div class="db-empty">
+                            <i class="bx bx-bar-chart"></i>
+                            <p class="mb-0 mt-2">@_localization["NoDataInPeriod"]</p>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top doctors -->
+    <div class="col-xl-6 @(hideTopDoctors ? "d-none" : "")" id="topDoctorsCard">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="db-chart-head mb-2">
+                    <div>
+                        <h5 class="card-title mb-1 fw-bold"><i class="bx bx-crown text-warning me-1"></i>@_localization["TopDoctors"]</h5>
+                        <span class="db-chart-sub">@_localization["TopDoctorsSubtitle"]</span>
+                    </div>
+                </div>
+                <div id="topDoctorsList">
+                    @if (doctors.Any())
+                    {
+                        for (var i = 0; i < doctors.Count; i++)
+                        {
+                            var pct = doctorsMax > 0 ? (int)Math.Round(doctors[i].AppointmentsCount * 100.0 / doctorsMax) : 0;
+                            var parts = (doctors[i].DoctorName ?? "").Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).ToArray();
+                            var initials = parts.Length > 0 ? string.Concat(parts.Select(p => p.Substring(0, 1))) : "—";
+                            <div class="db-list-row">
+                                <div class="db-rank @rankColors[Math.Min(i, rankColors.Length - 1)]">@(i + 1)</div>
+                                <div class="avatar avatar-sm flex-shrink-0">
+                                    <span class="avatar-initial rounded-circle bg-label-primary">@initials</span>
+                                </div>
+                                <div class="flex-grow-1">
+                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                        <span class="fw-semibold">@doctors[i].DoctorName</span>
+                                        <span class="badge bg-label-primary">@doctors[i].AppointmentsCount @_localization["BookingUnit"]</span>
+                                    </div>
+                                    <div class="progress db-cmp-progress">
+                                        <div class="progress-bar bg-primary" style="width:@(pct)%"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <div class="db-empty">
+                            <i class="bx bx-user-voice"></i>
+                            <p class="mb-0 mt-2">@_localization["NoDataInPeriod"]</p>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

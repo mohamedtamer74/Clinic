@@ -1,0 +1,137 @@
+@{
+    ViewBag.Title = _localization["Reports"];
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/reports.css" asp-append-version="true" />
+}
+
+<div class="rp-page-head">
+    <div class="d-flex align-items-center gap-3">
+        <div class="rp-page-icon bg-label-primary"><i class="bx bx-bar-chart-alt-2"></i></div>
+        <div>
+            <h4 class="rp-page-title">@_localization["Reports"]</h4>
+            <span class="rp-page-sub">@_localization["ReportsSubtitle"]</span>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-md-6 col-lg-4">
+        <a href="@Url.Action("AppointmentsReport")" class="card rp-tile h-100 text-decoration-none">
+            <div class="card-body d-flex flex-column">
+                <div class="rp-tile-icon bg-label-primary mb-3"><i class="bx bx-calendar-check"></i></div>
+                <h5 class="card-title mb-2">@_localization["AppointmentsReport"]</h5>
+                <p class="text-muted small flex-grow-1 mb-3">@_localization["AppointmentsReportDescription"]</p>
+                <span class="rp-tile-link">@_localization["ViewReport"]<i class="bx bx-right-arrow-alt"></i></span>
+            </div>
+        </a>
+    </div>
+    <div class="col-md-6 col-lg-4">
+        <a href="@Url.Action("InvoicesReport")" class="card rp-tile h-100 text-decoration-none">
+            <div class="card-body d-flex flex-column">
+                <div class="rp-tile-icon bg-label-success mb-3"><i class="bx bx-receipt"></i></div>
+                <h5 class="card-title mb-2">@_localization["InvoicesReport"]</h5>
+                <p class="text-muted small flex-grow-1 mb-3">@_localization["InvoicesReportDescription"]</p>
+                <span class="rp-tile-link">@_localization["ViewReport"]<i class="bx bx-right-arrow-alt"></i></span>
+            </div>
+        </a>
+    </div>
+    <div class="col-md-6 col-lg-4">
+        <a href="@Url.Action("PatientVisitsReport")" class="card rp-tile h-100 text-decoration-none">
+            <div class="card-body d-flex flex-column">
+                <div class="rp-tile-icon bg-label-info mb-3"><i class="bx bx-user-check"></i></div>
+                <h5 class="card-title mb-2">@_localization["PatientVisitsReport"]</h5>
+                <p class="text-muted small flex-grow-1 mb-3">@_localization["PatientVisitsReportDescription"]</p>
+                <span class="rp-tile-link">@_localization["ViewReport"]<i class="bx bx-right-arrow-alt"></i></span>
+            </div>
+        </a>
+    </div>
+    <div class="col-md-6 col-lg-4">
+        <a href="#" id="doctorEarningsBtn" class="card rp-tile h-100 text-decoration-none">
+            <div class="card-body d-flex flex-column">
+                <div class="rp-tile-icon bg-label-warning mb-3"><i class="bx bx-wallet"></i></div>
+                <h5 class="card-title mb-2">@_localization["DoctorShiftEarnings"]</h5>
+                <p class="text-muted small flex-grow-1 mb-3">@_localization["DoctorShiftEarningsDescription"]</p>
+                <span class="rp-tile-link">@_localization["ViewReport"]<i class="bx bx-right-arrow-alt"></i></span>
+            </div>
+        </a>
+    </div>
+</div>
+
+<div class="modal fade" id="doctorEarningsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">@_localization["DoctorShiftEarnings"]</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="doctorEarningsForm" method="get" asp-action="DoctorShiftEarnings">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label" for="doctorSelect">@_localization["SelectDoctor"]</label>
+                        <select id="doctorSelect" name="doctorId" class="form-select js-select2 js-doctors-select" required></select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="dateInput">@_localization["Date"]</label>
+                        <input type="text" id="dateInput" name="date" class="form-control js-datepicker" value="@DateTime.Today.ToString("yyyy-MM-dd")" placeholder="yyyy-mm-dd">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@_localization["Cancel"]</button>
+                    <button type="submit" class="btn btn-primary">@_localization["ViewReport"]</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts
+{
+    <script>
+        $(function () {
+            $('#doctorEarningsBtn').on('click', function () {
+                $('#doctorEarningsModal').modal('show');
+                loadDoctors();
+            });
+
+            function loadDoctors() {
+                fetch('/api/Dashboard/doctors')
+                    .then(response => response.json())
+                    .then(doctors => {
+                        const select = $('#doctorSelect');
+
+                        // destroy select2 before re-init to avoid duplicates
+                        if (select.hasClass('select2-hidden-accessible')) {
+                            select.select2('destroy');
+                        }
+
+                        select.empty();
+                        doctors.forEach(doc => {
+                            select.append(`<option value="${doc.id}">${doc.name}</option>`);
+                        });
+
+                        // init select2 with dropdownParent pointing to this modal
+                        select.select2({
+                            width: '100%',
+                            dropdownParent: $('#doctorEarningsModal')
+                        });
+
+                        // init flatpickr on the date input inside this modal
+                        const dateInput = document.getElementById('dateInput');
+                        if (dateInput._flatpickr) {
+                            dateInput._flatpickr.destroy();
+                        }
+                        flatpickr(dateInput, {
+                            dateFormat: 'Y-m-d',
+                            maxDate: 'today',
+                            allowInput: true,
+                            disableMobile: true,
+                            static: true
+                        });
+                    })
+                    .catch(error => console.error('Error loading doctors:', error));
+            }
+        });
+    </script>
+}

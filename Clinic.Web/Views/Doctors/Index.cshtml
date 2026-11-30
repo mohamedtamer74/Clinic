@@ -1,0 +1,96 @@
+@model IEnumerable<DoctorViewModel>
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery antiforgery
+@{
+    ViewBag.Title = _localization["Doctors"];
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/assets/vendor/libs/flatpickr/flatpickr.css" />
+    <style>
+        .js-show-details:hover .patient-name {
+            color: var(--bs-primary) !important;
+        }
+    </style>
+}
+
+<div class="card">
+    <div class="card-datatable text-nowrap" id="">
+        <table class="js-table datatables-basic table table-bordered table-responsive" data-order='[[3, "desc"]]'>
+            <thead>
+                <tr>
+                    <th>@_localization[@DisplayNames.Name]</th>
+                    <th class="js-no-export" data-dt-order="disable">@_localization["DoctorLeaves"]</th>
+                    <th>@_localization[@DisplayNames.Specialty]</th>
+                    <th>@_localization[@DisplayNames.ExaminationPrice]</th>
+                    <th>@_localization[@DisplayNames.FollowUpPrice]</th>
+                    <th>@_localization[@DisplayNames.Status]</th>
+                    <th class="js-no-export">@_localization[DisplayNames.Edit]</th>
+                    <th class="js-no-export">@_localization["DoctorSchedules"]</th>
+                    <th class="js-no-export">@_localization[DisplayNames.Delete]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var doctor in Model)
+                {
+                    <partial name="_Row" model="@doctor" />
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Doctor Details Offcanvas — offcanvas-start = right side in RTL -->
+<div class="offcanvas offcanvas-start" tabindex="-1" id="doctorDetailsOffcanvas"
+     style="width: 480px;">
+    <div class="offcanvas-header border-bottom">
+        <h5 class="offcanvas-title">
+            <i class="bx bx-user me-2 text-primary"></i>
+            <span id="doctorDetailsName"></span>
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+    </div>
+    <div class="offcanvas-body" id="doctorDetailsBody">
+        <div class="text-center py-5">
+            <div class="spinner-border text-primary" role="status"></div>
+        </div>
+    </div>
+</div>
+
+<div class="offcanvas offcanvas-end" tabindex="-1" id="schedulesOffcanvas" aria-labelledby="doctorCalendarTitle" style="width: 520px;">
+    <div class="offcanvas-header border-bottom">
+        <h5 class="offcanvas-title" id="doctorCalendarTitle">
+            <i class="bx bx-calendar me-2 text-info"></i>
+            <span id="doctorCalendarSection"></span> — <span id="scheduleDoctorName"></span>
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+    </div>
+    <div class="offcanvas-body d-flex flex-column gap-3" id="schedulesBody">
+        <div class="text-center py-5">
+            <div class="spinner-border text-info" role="status"></div>
+        </div>
+    </div>
+</div>
+
+<div id="create-button-data"
+     data-address=@_localization["Doctors"]
+     data-title=@_localization["AddNew"]
+     data-url="@Url.Action("Create", "Doctors")"
+     data-label="@_localization["AddDoctor"]"
+     data-mode="page">
+</div>
+
+<input type="hidden" name="__RequestVerificationToken" value="@antiforgery.GetAndStoreTokens(Context).RequestToken" />
+
+@section Scripts
+{
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/assets/vendor/libs/flatpickr/flatpickr.js"></script>
+    <script src="~/js/doctors-index.js" asp-append-version="true"></script>
+    <script>
+        $(function () {
+            initDoctorsIndex({
+                errorMessage: '@_localization["ErrorMessage"]'
+            });
+        });
+    </script>
+}

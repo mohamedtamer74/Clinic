@@ -1,0 +1,239 @@
+@model AppointmentDetailsViewModel
+@{
+    ViewBag.Title = _localization["AppointmentDetails"];
+}
+
+<!-- Page Header -->
+<div class="d-flex align-items-center justify-content-between mb-4">
+    <div>
+        <h4 class="fw-bold mb-1">
+            <a asp-action="Index" asp-controller="Appointments" class="btn btn-secondary btn-sm me-2">
+                <i class="bx bx-arrow-back"></i>
+            </a>
+            @_localization["AppointmentDetails"]
+        </h4>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb breadcrumb-style1 mb-0">
+                <li class="breadcrumb-item">
+                    <a asp-action="Index" asp-controller="Appointments">@_localization["Appointments"]</a>
+                </li>
+                <li class="breadcrumb-item active">@_localization["Details"]</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="card mb-4"><div class="card-body d-flex gap-3 flex-wrap">
+    <span>@_localization["NetAmount"]: @Model.NetAmount.ToString("N2")</span>
+    <span>@_localization["PaidAmount"]: @Model.PaidAmount.ToString("N2")</span>
+    <span>@_localization["RefundedAmount"]: @Model.RefundedAmount.ToString("N2")</span>
+    <span class="text-danger">@_localization["RefundDue"]: @Model.RefundDue.ToString("N2")</span>
+    @if (Model.InvoiceId.HasValue && Model.HasFinancialActivity && (User.IsInRole(AppRoles.Admin) || User.IsInRole(AppRoles.Assistant)))
+    {
+        <a asp-action="History" asp-controller="Invoices" asp-route-id="@Model.InvoiceId">@_localization["InvoiceHistory"]</a>
+    }
+    @if ((Model.Status == AppointmentStatus.Booked || Model.Status == AppointmentStatus.Waiting || Model.Status == AppointmentStatus.Skipped || Model.Status == AppointmentStatus.AttendedNotSeen) && Model.InvoiceStatus != InvoiceStatus.RefundPending)
+    {
+        <a asp-action="Reschedule" asp-route-id="@Model.Id">@_localization["Reschedule"]</a>
+    }
+</div></div>
+
+<!-- Row 1: Appointment Info + Patient Info -->
+<div class="row mb-4">
+
+    <!-- Appointment Info -->
+    <div class="col-md-6 mb-4 mb-md-0">
+        <div class="card h-100">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="bx bx-calendar me-2"></i>@_localization["AppointmentInfo"]
+                </h5>
+            </div>
+            <div class="card-body">
+
+                <div class="d-flex justify-content-between border-bottom py-2">
+                    <span class="text-muted">@_localization[DisplayNames.AppointmentDate]</span>
+                    <span class="fw-medium">@Model.AppointmentDate.ToString("dd/MM/yyyy")</span>
+                </div>
+
+                <div class="d-flex justify-content-between border-bottom py-2">
+                    <span class="text-muted">@_localization[DisplayNames.QueueNumber]</span>
+                    <span class="fw-medium">
+                        @if (Model.QueueNumber == 0)
+                        {
+                            <span>-</span>
+                        }
+                        else
+                        {
+                            @Model.QueueNumber
+                        }
+                    </span>
+                </div>
+
+                <div class="d-flex justify-content-between border-bottom py-2">
+                    <span class="text-muted">@_localization[DisplayNames.CheckInTime]</span>
+                    <span class="fw-medium">
+                        @if (Model.CheckInTime == null)
+                        {
+                            <span>-</span>
+                        }
+                        else
+                        {
+                            @Model.CheckInTime.Value.ToString("hh:mm tt")
+                        }
+                    </span>
+                </div>
+
+                <div class="d-flex justify-content-between border-bottom py-2">
+                    <span class="text-muted">@_localization[DisplayNames.AppointmentType]</span>
+                    <span class="fw-medium">@_localization[Model.Type.ToString()]</span>
+                </div>
+
+                <div class="d-flex justify-content-between py-2">
+                    <span class="text-muted">@_localization[DisplayNames.AppointmentStatus]</span>
+                    <span>
+                        <span class="badge status-badge" data-status="@Model.Status">@_localization[Model.Status.ToString()]</span>
+                    </span>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- Patient Info -->
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="bx bx-user me-2"></i>@_localization["PatientInfo"]
+                </h5>
+            </div>
+            <div class="card-body">
+
+                <div class="d-flex justify-content-between border-bottom py-2">
+                    <span class="text-muted">@_localization[DisplayNames.Name]</span>
+                    <span class="fw-medium">@Model.PatientName</span>
+                </div>
+
+                <div class="d-flex justify-content-between border-bottom py-2">
+                    <span class="text-muted">@_localization[DisplayNames.Age]</span>
+                    <span class="fw-medium">@Model.PatientAge</span>
+                </div>
+
+                <div class="d-flex justify-content-between border-bottom py-2">
+                    <span class="text-muted">@_localization[DisplayNames.Gender]</span>
+                    <span class="fw-medium">@_localization[Model.PatientGender.ToString()]</span>
+                </div>
+
+                <div class="d-flex justify-content-between border-bottom py-2">
+                    <span class="text-muted">@_localization[DisplayNames.PhoneNumber]</span>
+                    <span class="fw-medium">@Model.PatientPhoneNumber</span>
+                </div>
+
+                <div class="pt-3">
+                    <a asp-action="Details"
+                       asp-controller="Patients"
+                       asp-route-id="@Model.PatientId"
+                       class="btn btn-sm btn-label-primary">
+                        <i class="bx bx-show me-1"></i>@_localization["ViewPatient"]
+                    </a>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- Row 2: Doctor Info + Invoice Info -->
+<div class="row mb-4">
+
+    <!-- Doctor Info -->
+    <div class="col-md-6 mb-4 mb-md-0">
+        <div class="card h-100">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="bx bx-plus-medical me-2"></i>@_localization["DoctorInfo"]
+                </h5>
+            </div>
+            <div class="card-body">
+
+                <div class="d-flex justify-content-between border-bottom py-2">
+                    <span class="text-muted">@_localization[DisplayNames.Doctor]</span>
+                    <span class="fw-medium">@Model.DoctorName</span>
+                </div>
+
+                <div class="d-flex justify-content-between py-2">
+                    <span class="text-muted">@_localization["Specialty"]</span>
+                    <span class="fw-medium">@(Model.DoctorSpecialty ?? "-")</span>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- Invoice Info -->
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="bx bx-receipt me-2"></i>@_localization["InvoiceInfo"]
+                </h5>
+            </div>
+            <div class="card-body">
+
+                <div class="d-flex justify-content-between border-bottom py-2">
+                    <span class="text-muted">@_localization["TotalAmount"]</span>
+                    <span class="fw-medium">@Model.TotalAmount.ToString("N2")</span>
+                </div>
+
+                @if (Model.Discount != null && Model.Discount > 0)
+                {
+                    <div class="d-flex justify-content-between border-bottom py-2">
+                        <span class="text-muted">@_localization["Discount"]</span>
+                        <span class="fw-medium">@Model.Discount.Value.ToString("N2")</span>
+                    </div>
+                }
+
+                <div class="d-flex justify-content-between py-2">
+                    <span class="text-muted">@_localization["InvoiceStatus"]</span>
+                    <span>
+                        @if (Model.InvoiceStatus.HasValue)
+                        {
+                            <span class="badge status-badge" data-status="@Model.InvoiceStatus.Value">@_localization[Model.InvoiceStatus.Value.ToString()]</span>
+                        }
+                        else
+                        {
+                            <span class="text-muted">-</span>
+                        }
+                    </span>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- Visit Link (conditional) -->
+@if (Model.VisitId != null)
+{
+    <div class="row">
+        <div class="col-12">
+            <div class="card border-success">
+                <div class="card-body d-flex align-items-center justify-content-between">
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="bx bx-link-alt text-success fs-4"></i>
+                        <span class="fw-medium">@_localization["HasVisit"]</span>
+                    </div>
+                    <a asp-action="Details"
+                       asp-controller="Visits"
+                       asp-route-id="@Model.VisitId"
+                       class="btn btn-sm btn-label-success">
+                        <i class="bx bx-show me-1"></i>@_localization["ViewVisit"]
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+}

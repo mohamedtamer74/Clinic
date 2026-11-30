@@ -1,0 +1,89 @@
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery antiforgery
+@{
+    ViewBag.Title = _localization["Visits"];
+}
+
+<link rel="stylesheet" href="~/assets/vendor/libs/flatpickr/flatpickr.css" />
+
+<!-- Tabs -->
+<ul class="nav nav-pills mb-4" id="visitsTabs" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button class="nav-link active" id="today-tab" data-bs-toggle="pill" data-type="today" type="button" role="tab" aria-controls="today" aria-selected="true">
+            @_localization[DisplayNames.TodayVisits]
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="all-tab" data-bs-toggle="pill" data-type="all" type="button" role="tab" aria-controls="all" aria-selected="false">
+            @_localization[DisplayNames.AllVisits]
+        </button>
+    </li>
+</ul>
+
+<!-- Filters -->
+<div class="card mb-4">
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-3 mb-3 mb-md-0" id="dateRangeFromDiv" style="display: none;">
+                <label class="form-label" for="filterFromDate">@_localization[DisplayNames.FromDate]</label>
+                <input type="text" id="filterFromDate" class="form-control" placeholder="@_localization[DisplayNames.FromDate]" />
+            </div>
+            <div class="col-md-3 mb-3 mb-md-0" id="dateRangeToDiv" style="display: none;">
+                <label class="form-label" for="filterToDate">@_localization[DisplayNames.ToDate]</label>
+                <input type="text" id="filterToDate" class="form-control" placeholder="@_localization[DisplayNames.ToDate]" />
+            </div>
+            @if (User.IsInRole(AppRoles.Admin) || User.IsInRole(AppRoles.Assistant))
+            {
+                <div class="col-md-3 mb-3 mb-md-0">
+                    <label class="form-label" for="filterDoctor">@_localization[DisplayNames.FilterByDoctor]</label>
+                    <select id="filterDoctor" class="form-select js-select2">
+                        <option value="0">@_localization[DisplayNames.All]</option>
+                    </select>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- DataTable -->
+<div class="card">
+    <div class="card-datatable text-nowrap p-2">
+        <table id="visitsTable"
+               class="datatables-server table table-bordered table-responsive js-hide-create"
+               data-list-url="@Url.Action("List", "Visits")"
+               data-default-order="0,desc">
+            <thead>
+                <tr>
+                    <th data-name="@nameof(VisitViewModel.VisitDate)">@_localization[DisplayNames.VisitDate]</th>
+                    <th data-name="@nameof(VisitViewModel.PatientName)">@_localization[DisplayNames.Name]</th>
+                    <th data-name="@nameof(VisitViewModel.Diagnosis)">@_localization[DisplayNames.Diagnosis]</th>
+                    <th data-name="@nameof(VisitViewModel.DoctorName)">@_localization[DisplayNames.Doctor]</th>
+                    <th class="js-no-export" data-i18n="Details"></th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+</div>
+
+<div id="create-button-data"
+     data-address="@_localization["Visits"]"
+     data-mode="none">
+</div>
+
+<input type="hidden" id="visitsAntiforgeryToken" value="@antiforgery.GetAndStoreTokens(Context).RequestToken" />
+<input type="hidden" name="__RequestVerificationToken" value="@antiforgery.GetAndStoreTokens(Context).RequestToken" />
+
+@section Scripts
+{
+    <script src="~/assets/vendor/libs/flatpickr/flatpickr.js" asp-append-version="true"></script>
+    <script src="~/js/server-datatable.js" asp-append-version="true"></script>
+    <script src="~/js/visits-index.js" asp-append-version="true"></script>
+    <script>
+        $(function () {
+            visitsIndex.init({
+                getDoctorsUrl: '@Url.Action("GetDoctorsForFilter", "Visits")',
+                errorMessage: '@_localization["ErrorMessage"]'
+            });
+        });
+    </script>
+}

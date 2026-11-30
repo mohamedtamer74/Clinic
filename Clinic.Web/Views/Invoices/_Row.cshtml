@@ -1,0 +1,32 @@
+@model InvoiceViewModel
+@{ var reception = User.IsInRole(AppRoles.Admin) || User.IsInRole(AppRoles.Assistant); }
+<tr>
+    <td>@Model.PatientName</td>
+    @if (reception) { <td>@Model.DoctorName</td> }
+    <td>
+        @Model.NetAmount.ToString("N2")
+        @if (Model.RefundDue > 0)
+        {
+            <div class="text-danger small">@_localization["RefundDue"]: @Model.RefundDue.ToString("N2")</div>
+        }
+    </td>
+    <td><span class="badge status-badge" data-status="@Model.Status">@_localization[Model.Status.ToString()]</span></td>
+    <td>@Model.CreatedOn.ToString("dd/MM/yyyy")</td>
+    @if (reception)
+    {
+        <td>
+            @if (Model.HasFinancialActivity)
+            {
+                <a asp-action="History" asp-route-id="@Model.Id" class="btn btn-sm btn-label-info">@_localization["InvoiceHistory"]</a>
+            }
+            @if (Model.CanCheckIn)
+            {
+                <a href="javascript:;" data-url="/Invoices/MarkAsPaid/@Model.Id"
+                   data-confirm-message="@_localization["ConfirmCollectAndCheckIn"]"
+                   data-success-message="@_localization["PatientCheckedIn"]"
+                   data-error-message="@_localization["CannotMarkAsPaid"]"
+                   class="btn btn-sm btn-label-success js-toggle-status">@_localization[Model.Status == InvoiceStatus.Unpaid ? "CollectAndCheckIn" : "CheckIn"]</a>
+            }
+        </td>
+    }
+</tr>

@@ -1,0 +1,50 @@
+@model Clinic.Application.ViewModels.DashboardViewModel
+
+<!-- Patients chart + status distribution -->
+<div class="row g-4 mb-4">
+    <div class="col-xl-8">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="db-chart-head mb-3">
+                    <div>
+                        <h5 class="card-title mb-1 fw-bold"><i class="bx bx-line-chart text-primary me-1"></i>@_localization["PatientsFlow"]</h5>
+                        <span class="db-chart-sub">@_localization["PatientsFlowSubtitle"]</span>
+                    </div>
+                    <span class="badge bg-label-primary" id="chartPatientsTotal">0 @_localization["AppointmentUnit"]</span>
+                </div>
+                <div id="patientsPerHourChart"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="db-chart-head mb-3">
+                    <div>
+                        <h5 class="card-title mb-1 fw-bold"><i class="bx bx-pie-chart-alt-2 text-primary me-1"></i>@_localization["StatusDistribution"]</h5>
+                        <span class="db-chart-sub">@_localization["StatusDistributionSubtitle"]</span>
+                    </div>
+                </div>
+                <div id="statusDistributionChart"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Revenue chart -->
+<div class="row g-4 mb-4">
+    <div class="col-xl-12">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="db-chart-head mb-3">
+                    <div>
+                        <h5 class="card-title mb-1 fw-bold"><i class="bx bx-bar-chart-alt-2 text-success me-1"></i>@_localization["RevenueDuringDay"]</h5>
+                        <span class="db-chart-sub">@_localization["RevenueDuringDaySubtitle"]</span>
+                    </div>
+                </div>
+                <div id="revenuePerHourChart"></div>
+            </div>
+        </div>
+    </div>
+</div>

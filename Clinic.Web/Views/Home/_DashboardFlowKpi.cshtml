@@ -1,0 +1,84 @@
+@model Clinic.Application.ViewModels.DashboardViewModel
+
+<!-- Patient flow KPIs -->
+<div class="row g-4 mb-4">
+    <!-- Total Patients -->
+    <div class="col-xl-2 col-lg-4 col-md-4 col-sm-6">
+        <div class="card border-0 shadow-sm h-100 db-stat">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <div class="db-icon bg-label-primary"><i class="bx bx-group"></i></div>
+                    <span class="db-trend bg-label-secondary" id="trendPatients">—</span>
+                </div>
+                <p class="text-muted mb-1 small">@_localization["TotalPatients"]</p>
+                <h3 class="fw-bold mb-0" id="kpiTotalPatients">@Model.TotalPatientsToday</h3>
+            </div>
+        </div>
+    </div>
+
+    <!-- Completed -->
+    <div class="col-xl-2 col-lg-4 col-md-4 col-sm-6">
+        <div class="card border-0 shadow-sm h-100 db-stat">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <div class="db-icon bg-label-success"><i class="bx bx-check-circle"></i></div>
+                    <span class="db-trend bg-label-secondary" id="trendCompleted">—</span>
+                </div>
+                <p class="text-muted mb-1 small">@_localization["CompletedCheckups"]</p>
+                <h3 class="fw-bold mb-0 text-success" id="kpiCompleted">@Model.CompletedToday</h3>
+            </div>
+        </div>
+    </div>
+
+    <!-- Waiting -->
+    <div class="col-xl-2 col-lg-4 col-md-4 col-sm-6">
+        <div class="card border-0 shadow-sm h-100 db-stat">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <div class="db-icon bg-label-warning"><i class="bx bx-time"></i></div>
+                </div>
+                <p class="text-muted mb-1 small">@_localization["Waiting"]</p>
+                <h3 class="fw-bold mb-0 text-warning" id="kpiWaiting">@Model.WaitingToday</h3>
+            </div>
+        </div>
+    </div>
+
+    <!-- In Progress -->
+    <div class="col-xl-2 col-lg-4 col-md-4 col-sm-6">
+        <div class="card border-0 shadow-sm h-100 db-stat">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <div class="db-icon bg-label-info"><i class="bx bx-loader-circle"></i></div>
+                </div>
+                <p class="text-muted mb-1 small">@_localization["InCheckup"]</p>
+                <h3 class="fw-bold mb-0 text-info" id="kpiInProgress">@Model.InProgressToday</h3>
+            </div>
+        </div>
+    </div>
+
+    <!-- No Show -->
+    <div class="col-xl-2 col-lg-4 col-md-4 col-sm-6">
+        <div class="card border-0 shadow-sm h-100 db-stat">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <div class="db-icon bg-label-danger"><i class="bx bx-user-x"></i></div>
+                </div>
+                <p class="text-muted mb-1 small">@_localization["NoShow"]</p>
+                <h3 class="fw-bold mb-0 text-danger" id="kpiNoShow">@Model.NoShowToday</h3>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cancelled -->
+    <div class="col-xl-2 col-lg-4 col-md-4 col-sm-6">
+        <div class="card border-0 shadow-sm h-100 db-stat">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <div class="db-icon bg-label-secondary"><i class="bx bx-x-circle"></i></div>
+                </div>
+                <p class="text-muted mb-1 small">@_localization["Cancelled"]</p>
+                <h3 class="fw-bold mb-0 text-secondary" id="kpiCancelled">@Model.CancellationCount</h3>
+            </div>
+        </div>
+    </div>
+</div>

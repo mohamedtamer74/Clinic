@@ -1,0 +1,185 @@
+@model DoctorFormViewModel
+@{
+    var isEdit = Model?.Id > 0;
+    ViewBag.Title = isEdit ? _localization["EditDoctor"] : _localization["AddDoctor"];
+
+    var schedules = Model?.DoctorSchedules ?? new List<DoctorScheduleFormViewModel>();
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/assets/vendor/libs/jquery-timepicker/jquery-timepicker.css" />
+}
+
+<div class="card">
+    <div class="card-body">
+
+        <form asp-action="@(isEdit ? "Edit" : "Create")"
+              asp-controller="Doctors"
+              method="post">
+
+            @Html.AntiForgeryToken()
+
+            @if (isEdit)
+            {
+                <input type="hidden" asp-for="Id" />
+                <input type="hidden" asp-for="UserId" />
+            }
+
+            @if (!ViewData.ModelState.IsValid)
+            {
+                <div class="alert alert-danger mb-5">
+                    <ul class="mb-0">
+                        @foreach (var error in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                        {
+                            <li>@error.ErrorMessage</li>
+                        }
+                    </ul>
+                </div>
+            }
+
+            <!-- USER INFO -->
+            <h5 class="mb-4 text-primary">@_localization["UserAccount"]</h5>
+
+            <div class="row">
+
+                <div class="col-md-6 mb-5">
+                    <label asp-for="Name" class="form-label"></label>
+                    <input asp-for="Name" class="form-control"
+                           placeholder="@_localization[DisplayNames.Name]" />
+                    <span asp-validation-for="Name" class="text-danger"></span>
+                </div>
+
+                <div class="col-md-6 mb-5">
+                    <label asp-for="UserName" class="form-label"></label>
+                    <input asp-for="UserName" class="form-control"
+                           placeholder="@_localization[DisplayNames.UserName]" />
+                    <span asp-validation-for="UserName" class="text-danger"></span>
+                </div>
+
+                <div class="col-md-6 mb-5">
+                    <label asp-for="PhoneNumber" class="form-label"></label>
+                    <input asp-for="PhoneNumber" class="form-control"
+                           placeholder="@_localization[DisplayNames.PhoneNumber]" />
+                    <span asp-validation-for="PhoneNumber" class="text-danger"></span>
+                </div>
+
+                <div class="col-md-6 mb-5">
+                    <label asp-for="Password" class="form-label"></label>
+                    <input asp-for="Password" type="password"
+                           placeholder="@_localization[DisplayNames.Password]"
+                           class="form-control" />
+                    @if (isEdit)
+                    {
+                        <small class="text-muted">@_localization["LeaveBlankToKeepPassword"]</small>
+                    }
+                    <span asp-validation-for="Password" class="text-danger"></span>
+                </div>
+
+            </div>
+
+            <hr />
+
+            <!-- DOCTOR INFO -->
+            <h5 class="mb-4 text-primary">@_localization["Doctor"]</h5>
+
+            <div class="row">
+
+                <div class="col-md-6 mb-5">
+                    <label asp-for="SelectSpecialty" class="form-label"></label>
+                    <select asp-for="SelectSpecialty"
+                            class="form-select form-select-solid js-select2"
+                            data-placeholder="@_localization[DisplayNames.SelectSpecialty]"
+                            asp-items="Model?.Specialties">
+                        <option value=""></option>
+                    </select>
+                    <span asp-validation-for="SelectSpecialty" class="text-danger"></span>
+                </div>
+
+                <div class="col-md-6 mb-5">
+                    <label asp-for="ExaminationPrice" class="form-label"></label>
+                    <input asp-for="ExaminationPrice"
+                           placeholder="@_localization[DisplayNames.ExaminationPrice]"
+                           class="form-control" />
+                    <span asp-validation-for="ExaminationPrice" class="text-danger"></span>
+                </div>
+
+                <div class="col-md-6 mb-5">
+                    <label asp-for="FollowUpPrice" class="form-label"></label>
+                    <input asp-for="FollowUpPrice"
+                           placeholder="@_localization[DisplayNames.FollowUpPrice]"
+                           class="form-control" />
+                    <span asp-validation-for="FollowUpPrice" class="text-danger"></span>
+                </div>
+
+            </div>
+
+            <hr />
+
+            <!-- SCHEDULES -->
+            <h5 class="mb-4">@_localization["DoctorSchedules"]</h5>
+
+            <div id="schedules-container">
+                @* Rows are injected by doctors-form.js *@
+            </div>
+
+            <button type="button"
+                    id="btn-add-schedule"
+                    class="btn btn-outline-primary btn-sm mt-2">
+                <i class="bx bx-plus me-1"></i>@_localization["AddSchedule"]
+            </button>
+
+            <hr class="mt-4" />
+
+            <!-- BUTTONS -->
+            <div class="mt-4 d-flex gap-2">
+                <button type="submit" class="btn btn-primary">
+                    @_localization["save"]
+                </button>
+                <a asp-action="Index" asp-controller="Doctors" class="btn btn-secondary px-5">
+                    @_localization["Cancel"]
+                </a>
+            </div>
+
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/assets/vendor/libs/jquery-timepicker/jquery-timepicker.js"></script>
+
+    @* Pass server-side data to JS cleanly *@
+    <script>
+        var doctorFormConfig = {
+            scheduleCount: @schedules.Count,
+            selectDayPlaceholder: '@_localization[DisplayNames.SelectDayOfWeek]',
+            atLeastOneSchedule: '@_localization["AtLeastOneScheduleRequired"]',
+            labels: {
+                day:        '@_localization[DisplayNames.SelectDayOfWeek]',
+                startTime:  '@_localization[DisplayNames.StartTime]',
+                endTime:    '@_localization[DisplayNames.EndTime]',
+                maxPatients:'@_localization[DisplayNames.MaxPatientsPerDay]',
+                remove:     '@_localization[DisplayNames.Remove]'
+            },
+            days: [
+                @foreach (var day in Enum.GetValues<DayOfWeek>())
+                {
+                    <text>{ value: @((int)day), text: '@_localization[day.ToString()]' },</text>
+                }
+            ],
+            existing: [
+                @for (int i = 0; i < schedules.Count; i++)
+                {
+                    <text>{
+                        day:        @schedules[i].WeekDay,
+                        startTime:  '@schedules[i].StartTime.ToString(@"hh\:mm")',
+                        endTime:    '@schedules[i].EndTime.ToString(@"hh\:mm")',
+                        maxPatients: @schedules[i].MaxPatientsPerDay
+                    },</text>
+                }
+            ]
+        };
+    </script>
+
+    <script src="~/js/doctors-form.js"></script>
+}

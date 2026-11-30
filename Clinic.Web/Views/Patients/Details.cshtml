@@ -1,0 +1,273 @@
+@model PatientDetailsViewModel
+@{
+    ViewBag.Title = Model.Name;
+}
+
+<!-- Breadcrumb -->
+<nav aria-label="breadcrumb" class="mb-4">
+    <ol class="breadcrumb breadcrumb-style1">
+        <li class="breadcrumb-item">
+            <a asp-action="Index" asp-controller="Patients">@_localization["Patients"]</a>
+        </li>
+        <li class="breadcrumb-item active" aria-current="page">@Model.Name</li>
+    </ol>
+</nav>
+
+<!-- Back button -->
+<div class="mb-4">
+    <a asp-action="Index" asp-controller="Patients" class="btn btn-label-secondary btn-sm">
+        <i class="bx bx-arrow-back me-1"></i>@_localization["Back"]
+    </a>
+</div>
+
+<!-- Stats cards -->
+<div class="row g-3 mb-4">
+    <div class="col-md-6 col-sm-6">
+        <div class="card">
+            <div class="card-body d-flex align-items-center gap-3">
+                <div class="avatar flex-shrink-0">
+                    <span class="avatar-initial rounded bg-label-info">
+                        <i class="bx bx-calendar bx-sm"></i>
+                    </span>
+                </div>
+                <div>
+                    <div class="small text-muted">@_localization["Appointments"]</div>
+                    <div class="fw-bold fs-4">@Model.Appointments.Count</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-sm-6">
+        <div class="card">
+            <div class="card-body d-flex align-items-center gap-3">
+                <div class="avatar flex-shrink-0">
+                    <span class="avatar-initial rounded bg-label-success">
+                        <i class="bx bx-clinic bx-sm"></i>
+                    </span>
+                </div>
+                <div>
+                    <div class="small text-muted">@_localization["Visits"]</div>
+                    <div class="fw-bold fs-4">@Model.Visits.Count</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Main row: patient info (col-8) + related patients (col-4) -->
+<div class="row g-4 mb-4">
+
+    <!-- Patient Info Card -->
+    <div class="col-md-8">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">
+                    <i class="bx bx-user me-2 text-primary"></i>@Model.Name
+                </h5>
+                <partial name="_LastActionBadge" model="Model.LastAction" />
+            </div>
+            <div class="card-body">
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item d-flex justify-content-between px-0">
+                        <span class="text-muted">
+                            <i class="bx bx-user-circle me-2"></i>@_localization[DisplayNames.Age]
+                        </span>
+                        <span class="fw-medium">@Model.Age</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between px-0">
+                        <span class="text-muted">
+                            <i class="bx bx-male-female me-2"></i>@_localization[DisplayNames.Gender]
+                        </span>
+                        <span class="fw-medium">@_localization[Model.Gender.ToString()]</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between px-0">
+                        <span class="text-muted">
+                            <i class="bx bx-phone me-2"></i>@_localization[DisplayNames.PhoneNumber]
+                        </span>
+                        <span class="fw-medium">@Model.PhoneNumber</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between px-0">
+                        <span class="text-muted">
+                            <i class="bx bx-calendar-check me-2"></i>@_localization["RegisteredOn"]
+                        </span>
+                        <span class="fw-medium">@Model.CreateDate.ToString("dd/MM/yyyy")</span>
+                    </li>
+                    @if (!string.IsNullOrWhiteSpace(Model.Notes))
+                    {
+                        <li class="list-group-item px-0">
+                            <span class="text-muted d-block mb-1">
+                                <i class="bx bx-note me-2"></i>@_localization[DisplayNames.Notes]
+                            </span>
+                            <span>@Model.Notes</span>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Related Patients Card -->
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="bx bx-group me-2 text-primary"></i>@_localization["RelatedPatientsOnPhone"]
+                </h5>
+            </div>
+            <div class="card-body">
+                @if (Model.RelatedPatients.Count <= 1)
+                {
+                    <p class="text-muted small mb-0">
+                        <i class="bx bx-info-circle me-1"></i>@_localization["NoRelatedPatients"]
+                    </p>
+                }
+                else
+                {
+                    <div class="d-flex flex-column gap-2">
+                        @foreach (var sibling in Model.RelatedPatients)
+                        {
+                            <div class="d-flex align-items-center justify-content-between border rounded px-3 py-2 @(sibling.IsCurrent ? "border-primary bg-label-primary" : "")">
+                                @if (sibling.IsCurrent)
+                                {
+                                    <div>
+                                        <div class="fw-semibold">@sibling.Name</div>
+                                        <div class="small text-muted">
+                                            @sibling.Age @_localization[DisplayNames.Age] · @_localization[sibling.Gender.ToString()]
+                                        </div>
+                                    </div>
+                                    <span class="badge bg-primary ms-2">@_localization["CurrentPatient"]</span>
+                                }
+                                else
+                                {
+                                    <div>
+                                        <a asp-action="Details" asp-controller="Patients" asp-route-id="@sibling.Id"
+                                           class="fw-medium text-body text-decoration-none">
+                                            @sibling.Name
+                                        </a>
+                                        <div class="small text-muted">
+                                            @sibling.Age @_localization[DisplayNames.Age] · @_localization[sibling.Gender.ToString()]
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- Appointments Table -->
+<div class="card mb-4">
+    <div class="card-header">
+        <h5 class="mb-0">
+            <i class="bx bx-calendar me-2 text-info"></i>@_localization["Appointments"]
+        </h5>
+    </div>
+    <div class="card-body">
+        @if (!Model.Appointments.Any())
+        {
+            <p class="text-muted mb-0">@_localization["NotExist"]</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-bordered">
+                    <thead>
+                        <tr>
+                            <th>@_localization[DisplayNames.AppointmentDate]</th>
+                            <th>@_localization[DisplayNames.Doctor]</th>
+                            <th>@_localization[DisplayNames.AppointmentType]</th>
+                            <th>@_localization[DisplayNames.QueueNumber]</th>
+                            <th>@_localization[DisplayNames.AppointmentStatus]</th>
+                            <th>@_localization["Details"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var appt in Model.Appointments)
+                        {
+                            <tr>
+                                <td>@appt.AppointmentDate.ToString("dd/MM/yyyy")</td>
+                                <td>@appt.DoctorName</td>
+                                <td>@_localization[appt.Type.ToString()]</td>
+                                <td>@appt.QueueNumber</td>
+                                <td>
+                                    <span class="badge status-badge" data-status="@appt.Status">
+                                        @_localization[appt.Status.ToString()]
+                                    </span>
+                                </td>
+                                <td>
+                                    <a asp-action="Details" asp-controller="Appointments" asp-route-id="@appt.Id"
+                                       class="btn btn-sm btn-label-primary">
+                                        <i class="bx bx-show me-1"></i>@_localization["Details"]
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Visits Table -->
+<div class="card mb-4">
+    <div class="card-header">
+        <h5 class="mb-0">
+            <i class="bx bx-clinic me-2 text-success"></i>@_localization["Visits"]
+        </h5>
+    </div>
+    <div class="card-body">
+        @if (!Model.Visits.Any())
+        {
+            <p class="text-muted mb-0">@_localization["NotExist"]</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-bordered">
+                    <thead>
+                        <tr>
+                            <th>@_localization[DisplayNames.VisitDate]</th>
+                            <th>@_localization[DisplayNames.Doctor]</th>
+                            <th>@_localization["Diagnosis"]</th>
+                            <th>@_localization["Details"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var visit in Model.Visits)
+                        {
+                            <tr>
+                                <td>@visit.VisitDate.ToString("dd/MM/yyyy")</td>
+                                <td>@visit.DoctorName</td>
+                                <td>@(visit.Diagnosis ?? "—")</td>
+                                <td>
+                                    <a asp-action="Details" asp-controller="Visits" asp-route-id="@visit.Id"
+                                       class="btn btn-sm btn-label-success">
+                                        <i class="bx bx-show me-1"></i>@_localization["Details"]
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Action buttons -->
+<div class="d-flex gap-2 flex-wrap">
+    <a asp-action="Edit" asp-controller="Patients" asp-route-id="@Model.Id"
+       class="btn btn-primary">
+        <i class="bx bx-edit me-1"></i>@_localization[DisplayNames.Edit]
+    </a>
+    <a asp-action="Create" asp-controller="Appointments"
+       asp-route-patientId="@Model.Id" asp-route-contactId="@Model.ContactId"
+       class="btn btn-label-info">
+        <i class="bx bx-calendar-plus me-1"></i>@_localization["BookAppointment"]
+    </a>
+</div>

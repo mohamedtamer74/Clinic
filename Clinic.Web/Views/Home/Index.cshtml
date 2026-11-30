@@ -1,0 +1,66 @@
+@model Clinic.Application.ViewModels.DashboardViewModel
+@using Clinic.Domain.Models
+@using System.Globalization
+@using System.Text.Json
+
+@{
+    ViewData["Title"] = _localization["Dashboard"];
+
+    var isDoctor = User.IsInRole(AppRoles.Doctor);
+    var culture = CultureInfo.CurrentCulture.Name;
+
+    var dashboardI18n = new Dictionary<string, object>
+    {
+        ["allPeriods"] = _localization["AllPeriods"].Value,
+        ["rangeFrom"] = _localization["RangeFrom"].Value,
+        ["rangeTo"] = _localization["RangeTo"].Value,
+        ["lastUpdated"] = _localization["LastUpdated"].Value,
+        ["appointmentsUnit"] = _localization["AppointmentUnit"].Value,
+        ["revenueUnit"] = _localization["RevenueUnit"].Value,
+        ["patientsUnit"] = _localization["PatientUnit"].Value,
+        ["bookingsUnit"] = _localization["BookingUnit"].Value,
+        ["casesUnit"] = _localization["CaseUnit"].Value,
+        ["currency"] = _localization["Currency"].Value,
+        ["minutes"] = _localization["Minutes"].Value,
+        ["total"] = _localization["TotalLabel"].Value,
+        ["noData"] = _localization["NoData"].Value,
+        ["noDataInPeriod"] = _localization["NoDataInPeriod"].Value,
+        ["statuses"] = new Dictionary<string, string>
+        {
+            ["1"] = _localization["Booked"].Value,
+            ["2"] = _localization["Cancelled"].Value,
+            ["3"] = _localization["Completed"].Value,
+            ["4"] = _localization["NoShow"].Value,
+            ["5"] = _localization["Waiting"].Value,
+            ["6"] = _localization["InProgress"].Value,
+            ["7"] = _localization["Skipped"].Value,
+            ["8"] = _localization["AttendedNotSeen"].Value
+        }
+    };
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/dashboard.css" asp-append-version="true" />
+}
+
+<div id="dashboard-root"
+     data-is-doctor="@(isDoctor ? "true" : "false")"
+     data-doctor-id="@(Model.DoctorId?.ToString() ?? "")"
+     data-culture="@culture">
+
+    <partial name="_DashboardHero" />
+    <partial name="_DashboardToolbar" />
+    <partial name="_DashboardFlowKpi" />
+    <partial name="_DashboardFinanceKpi" />
+    <partial name="_DashboardCharts" />
+    <partial name="_DashboardRankedLists" />
+    <partial name="_DashboardInsights" />
+</div>
+
+@section Scripts {
+    <script src="~/assets/vendor/libs/apex-charts/apexcharts.js"></script>
+    <script>
+        window.dashboardI18n = @Html.Raw(JsonSerializer.Serialize(dashboardI18n));
+    </script>
+    <script src="~/js/dashboard.js" asp-append-version="true"></script>
+}
