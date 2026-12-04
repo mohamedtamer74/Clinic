@@ -1,0 +1,71 @@
+@model DeviceCompletionModel
+@{
+    ViewBag.Title = _localization["DeviceMarkCompleted"];
+    var booking = Model.Booking!;
+    const string templateKey = "__index__";
+}
+
+<div class="card">
+    <div class="card-body">
+        <h4>@ViewBag.Title</h4>
+        <p class="text-muted mb-4">@booking.Patient.Name · @booking.Device.Name · <bdi dir="ltr">@booking.StartsAt.ToString("dd/MM/yyyy h:mm tt") – @booking.EndsAt.ToString("h:mm tt")</bdi></p>
+        <form asp-action="Complete" method="post" id="device-completion">
+            <input asp-for="Id" type="hidden" />
+            <input asp-for="Version" type="hidden" />
+            <div asp-validation-summary="All" class="text-danger" role="alert"></div>
+            <div class="mb-4">
+                <label asp-for="ActualMinutes" class="form-label">@_localization["DeviceActualMinutes"]</label>
+                <input asp-for="ActualMinutes" class="form-control w-auto" min="1" max="1440" />
+            </div>
+
+            @if (booking.Invoice is null)
+            {
+                <h5>@_localization["DeviceServicesPerformed"]</h5>
+                @if (Model.Catalog.Count == 0)
+                {
+                    <p class="alert alert-info">@_localization["BillableServicesEmpty"]</p>
+                    @if (User.IsInRole(AppRoles.Admin))
+                    {
+                        <a asp-controller="BillableServices" asp-action="Index" class="btn btn-label-primary">@_localization["BillableServices"]</a>
+                    }
+                }
+                else
+                {
+                    <div id="device-service-lines" data-next-index="@Model.Services.Count" data-max-lines="@Clinic.Application.Services.DeviceBookingService.MaxServiceLines">
+                        @for (var index = 0; index < Model.Services.Count; index++)
+                        {
+                            <partial name="_ServiceLine" model="new DeviceServiceLineEditor(index.ToString(CultureInfo.InvariantCulture), Model.Services[index], Model.Catalog)" />
+                        }
+                    </div>
+                    <template id="device-service-template">
+                        <partial name="_ServiceLine" model="new DeviceServiceLineEditor(templateKey, new DeviceServiceLineModel(), Model.Catalog)" />
+                    </template>
+                    <button type="button" id="device-add-service" class="btn btn-outline-primary mb-3">@_localization["DeviceAddService"]</button>
+                }
+            }
+            else
+            {
+                <p class="alert alert-info">@_localization["DeviceBookingExistingInvoice"]</p>
+            }
+
+            <div class="d-flex flex-wrap gap-2">
+                <button type="submit" disabled="@(booking.Invoice is null && Model.Catalog.Count == 0)" class="btn btn-primary">
+                    @_localization[booking.Invoice is null ? "DeviceCompleteAndInvoice" : "DeviceMarkCompleted"]
+                </button>
+                @if (booking.VisitId is { } visitId)
+                {
+                    <a asp-controller="Visits" asp-action="Details" asp-route-id="@visitId" class="btn btn-label-secondary">@_localization["Back"]</a>
+                }
+                else
+                {
+                    <a asp-action="Index" asp-route-date="@booking.StartsAt.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" class="btn btn-label-secondary">@_localization["Back"]</a>
+                }
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/device-booking.js" asp-append-version="true"></script>
+}

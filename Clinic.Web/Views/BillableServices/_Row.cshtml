@@ -1,0 +1,14 @@
+@model BillableServiceViewModel
+
+<tr>
+    <td>@Model.Name</td>
+    <td>@Model.UnitPrice.ToString("N2") @_localization["Currency"]</td>
+    <td><partial name="_LastActionBadge" model="Model.LastAction" /></td>
+    <td>
+        <button type="button" class="btn btn-sm btn-label-primary item-edit js-render-modal"
+                data-url="@Url.Action("Edit", "BillableServices", new { id = Model.Id })"
+                data-title="@_localization["BillableServiceEdit"]" data-update="true">
+            @_localization[DisplayNames.Edit]
+        </button>
+    </td>
+</tr>

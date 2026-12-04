@@ -81,6 +81,12 @@ public class VisitsController : BaseController<Visit, VisitViewModel, VisitFormV
         if (viewModel is null)
             return NotFound();
 
+        if (!User.IsInRole(AppRoles.Admin) && !User.IsInRole(AppRoles.Assistant))
+        {
+            var doctorId = await _doctorService.GetDoctorIdByUserIdAsync(User.GetUserId() ?? 0, HttpContext.RequestAborted);
+            if (doctorId != viewModel.DoctorId)
+                return Forbid();
+        }
         return View(viewModel);
     }
 
@@ -118,7 +124,7 @@ public class VisitsController : BaseController<Visit, VisitViewModel, VisitFormV
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize(Roles = AppRoles.Doctor)]
-    public async Task<IActionResult> Checkup(VisitFormViewModel viewModel, int appointmentId)
+    public async Task<IActionResult> Checkup(VisitFormViewModel viewModel, int appointmentId, bool bookDevice = false)
     {
         await using var transaction = await _unitOfWork.BeginTransactionAsync();
         var appointment = await _appointmentsRepository.AsQueryable()
@@ -198,6 +204,9 @@ public class VisitsController : BaseController<Visit, VisitViewModel, VisitFormV
         await _unitOfWork.Complete();
         await transaction.CommitAsync();
         await _hubContext.Clients.Group($"doctor-{appointment.DoctorId}").SendAsync("RefreshQueue");
+
+        if (bookDevice)
+            return RedirectToAction(nameof(DevicesController.Reserve), "Devices", new { visitId = visit.Id });
 
         return RedirectToAction(nameof(Create), ControllerName.Prescriptions, new { visitId = visit.Id });
     }

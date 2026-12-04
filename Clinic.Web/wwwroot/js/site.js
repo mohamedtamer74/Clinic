@@ -36,14 +36,14 @@ function showErrorMessage(response = localization.errorMessage) {
         },
     });
 }
-function showUserFormErrors(xhr) {
+function showModalFormErrors(xhr) {
     if (xhr.status !== 400 || !xhr.responseJSON?.errors) {
         showErrorMessage(xhr);
         return;
     }
 
     const form = $(this);
-    const summary = form.find('[data-user-form-errors]').empty().addClass('d-none');
+    const summary = form.find('[data-modal-form-errors]').empty().addClass('d-none');
     const messages = form.find('[data-valmsg-for]');
     messages.empty().removeClass('field-validation-error').addClass('field-validation-valid');
     for (const [field, errors] of Object.entries(xhr.responseJSON.errors)) {
@@ -302,6 +302,10 @@ function applyFlatpickr() {
             delete options.maxDate;
         }
 
+        const { minDate, maxDate } = $input[0].dataset;
+        if (minDate) options.minDate = minDate;
+        if (maxDate) options.maxDate = maxDate;
+
         flatpickr($input[0], options);
     });
 }
@@ -530,9 +534,7 @@ $(document).ready(function () {
 
         modal.find('#ModalLabel').text(btn.data('title'));
 
-        if (btn.data('update') !== undefined) {
-            updatedRow = btn.parents('tr');
-        }
+        updatedRow = btn.data('update') !== undefined ? btn.closest('tr') : undefined;
 
         $.get({
             url: btn.data('url'),

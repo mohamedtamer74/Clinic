@@ -7,12 +7,25 @@ public class InvoiceService(IUnitOfWork unitOfWork, IClinicBookingForceOperation
         await using var transaction = await unitOfWork.BeginTransactionAsync();
         var pendingChange = await forceOperations.GetPendingAsync(CancellationToken.None);
         var invoice = await unitOfWork.Repository<Invoice>().AsQueryable()
-            .Include(i => i.Appointment).ThenInclude(a => a.Doctor).ThenInclude(d => d.Schedules)
+            .Include(i => i.Appointment).ThenInclude(a => a!.Doctor).ThenInclude(d => d.Schedules)
+            .Include(i => i.DeviceBooking)
             .FirstOrDefaultAsync(i => i.Id == invoiceId);
         if (invoice is null)
             return new(false, Errors.NotFound);
 
-        var appointment = invoice.Appointment;
+        if (invoice.DeviceBooking is { } deviceBooking)
+        {
+            if (deviceBooking.Status is not (DeviceBookingStatus.Confirmed or DeviceBookingStatus.Completed) ||
+                invoice.Status != InvoiceStatus.Unpaid)
+                return new(false, "CannotMarkAsPaid");
+            invoice.RecordPayment(userId);
+            await unitOfWork.Complete();
+            await transaction.CommitAsync();
+            return new(true);
+        }
+
+        if (invoice.Appointment is not { } appointment)
+            return new(false, Errors.NotFound);
         if (pendingChange is not null && DateOnly.FromDateTime(appointment.AppointmentDate) >= pendingChange.EffectiveDate)
             return new(false, "ClinicBookingForceLocked");
         var now = ClinicBookingCalendar.Now;
@@ -53,10 +66,11 @@ public class InvoiceService(IUnitOfWork unitOfWork, IClinicBookingForceOperation
         await using var transaction = await unitOfWork.BeginTransactionAsync();
         var pendingChange = await forceOperations.GetPendingAsync(CancellationToken.None);
         var invoice = await unitOfWork.Repository<Invoice>().AsQueryable()
-            .Include(i => i.Appointment).FirstOrDefaultAsync(i => i.Id == invoiceId);
+            .Include(i => i.Appointment).Include(i => i.DeviceBooking).FirstOrDefaultAsync(i => i.Id == invoiceId);
         if (invoice is null)
             return new(false, Errors.NotFound);
-        if (pendingChange is not null && DateOnly.FromDateTime(invoice.Appointment.AppointmentDate) >= pendingChange.EffectiveDate)
+        if (pendingChange is not null && invoice.Appointment is { } appointment &&
+            DateOnly.FromDateTime(appointment.AppointmentDate) >= pendingChange.EffectiveDate)
             return new(false, "ClinicBookingForceLocked");
         if (invoice.Version != version)
             return new(false, "WorkflowChanged");
@@ -66,6 +80,6 @@ public class InvoiceService(IUnitOfWork unitOfWork, IClinicBookingForceOperation
         invoice.RecordRefund(userId);
         await unitOfWork.Complete();
         await transaction.CommitAsync();
-        return new(true, DoctorId: invoice.Appointment.DoctorId);
+        return new(true, DoctorId: invoice.Appointment?.DoctorId ?? 0);
     }
 }

@@ -2,7 +2,7 @@
 @{ var reception = User.IsInRole(AppRoles.Admin) || User.IsInRole(AppRoles.Assistant); }
 <tr>
     <td>@Model.PatientName</td>
-    @if (reception) { <td>@Model.DoctorName</td> }
+    @if (reception) { <td>@(Model.DeviceName ?? Model.DoctorName)</td> }
     <td>
         @Model.NetAmount.ToString("N2")
         @if (Model.RefundDue > 0)

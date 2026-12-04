@@ -99,16 +99,18 @@ public class VisitService : IVisitService
             .Include(v => v.Appointment).ThenInclude(a => a.Invoice)
             .FirstOrDefaultAsync(v => v.Id == id, cancellationToken);
 
+        if (visit is null)
+            return null;
+
         var prescription = await _unitOfWork.Repository<Prescription>()
             .AsQueryable().AsNoTracking()
             .Include(p => p.Items)
             .FirstOrDefaultAsync(p => p.VisitId == id, cancellationToken);
 
-        if (prescription == null)
-            return null;
-
-        if (visit is null)
-            return null;
+        var deviceSessions = await _unitOfWork.Repository<DeviceBooking>().AsQueryable().AsNoTracking()
+            .Where(booking => booking.VisitId == id).OrderBy(booking => booking.StartsAt)
+            .Select(booking => new VisitDeviceSession(booking.Id, booking.Device.Name, booking.StartsAt, booking.EndsAt,
+                booking.Status, booking.Invoice == null ? null : booking.Invoice.Id)).ToListAsync(cancellationToken);
 
         return new VisitDetailsViewModel
         {
@@ -128,8 +130,8 @@ public class VisitService : IVisitService
 
             FollowUpAllowedDays = visit.FollowUp?.AllowedDays,
 
-            PrescriptionId = prescription.Id,
-            PrescriptionItems = visit.Prescription?.Items
+            PrescriptionId = prescription?.Id,
+            PrescriptionItems = prescription?.Items
                 .Select(i => new VisitPrescriptionItemViewModel
                 {
                     MedicineName = i.MedicineName,
@@ -142,7 +144,8 @@ public class VisitService : IVisitService
             InvoiceDiscount = visit.Appointment?.Invoice?.Discount,
             InvoiceStatus = visit.Appointment?.Invoice?.Status,
 
-            AppointmentId = visit.AppointmentId
+            AppointmentId = visit.AppointmentId,
+            DeviceSessions = deviceSessions
         };
     }
 }

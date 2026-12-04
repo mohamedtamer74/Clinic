@@ -82,6 +82,12 @@
 
 		@if (User.IsInRole(AppRoles.Admin) || User.IsInRole(AppRoles.Assistant))
 		{
+			<li class="menu-item" active-when="Devices">
+				<a asp-controller="Devices" asp-action="Index" class="menu-link">
+					<i class="menu-icon icon-base bx bx-timer"></i>
+					<div>@_localization["Devices"]</div>
+				</a>
+			</li>
 			<li class="menu-item" active-when="Invoices">
 				<a asp-controller="Invoices" asp-action="Index" class="menu-link">
 					<i class="menu-icon icon-base bx bx-receipt"></i>
@@ -104,6 +110,12 @@
 		{
 			<li class="menu-header small text-uppercase">
 				<span class="menu-header-text">@_localization["Administration"]</span>
+			</li>
+			<li class="menu-item" active-when="BillableServices">
+				<a asp-controller="BillableServices" asp-action="Index" class="menu-link">
+					<i class="menu-icon icon-base bx bx-list-check"></i>
+					<div>@_localization["BillableServices"]</div>
+				</a>
 			</li>
 
 			<li class="menu-item" active-when="ClinicSetup">

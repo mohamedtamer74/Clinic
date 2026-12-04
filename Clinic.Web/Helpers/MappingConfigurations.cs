@@ -24,6 +24,9 @@ namespace Clinic.Web.Helpers
                 .Map(dest => dest.Value, src => src.Id);
             #endregion
 
+            config.NewConfig<BillableService, BillableServiceViewModel>();
+            config.NewConfig<BillableService, BillableServiceFormViewModel>();
+
             #region Doctor
             config.NewConfig<Doctor, DoctorViewModel>()
                 .Map(dest => dest.SpecialtyName, src => src.Specialty.Name)
@@ -109,12 +112,15 @@ namespace Clinic.Web.Helpers
             #region Invoice
             config.NewConfig<Invoice, InvoiceViewModel>()
                 .Map(dest => dest.PatientName, src => src.Patient.Name)
-                .Map(dest => dest.DoctorName, src => src.Appointment.Doctor.User.Name)
+                .Map(dest => dest.DoctorName, src => src.Appointment != null ? src.Appointment.Doctor.User.Name :
+                    src.DeviceBooking!.Visit != null ? src.DeviceBooking.Visit.Doctor.User.Name : "")
+                .Map(dest => dest.DeviceName, src => src.DeviceBooking != null ? src.DeviceBooking.Device.Name : null)
+                .Map(dest => dest.DeviceStatus, src => src.DeviceBooking != null ? (DeviceBookingStatus?)src.DeviceBooking.Status : null)
                 .Map(dest => dest.CreatedOn, src => src.CreateDate)
-                .Map(dest => dest.AppointmentStatus, src => src.Appointment.Status)
-                .Map(dest => dest.AppointmentDate, src => src.Appointment.AppointmentDate)
-                .Map(dest => dest.DoctorId, src => src.Appointment.DoctorId)
-                .Map(dest => dest.CheckInTime, src => src.Appointment.CheckInTime)
+                .Map(dest => dest.AppointmentStatus, src => src.Appointment != null ? (AppointmentStatus?)src.Appointment.Status : null)
+                .Map(dest => dest.AppointmentDate, src => src.Appointment != null ? src.Appointment.AppointmentDate : src.DeviceBooking!.StartsAt)
+                .Map(dest => dest.DoctorId, src => src.Appointment != null ? src.Appointment.DoctorId : 0)
+                .Map(dest => dest.CheckInTime, src => src.Appointment != null ? src.Appointment.CheckInTime : null)
                 .Map(dest => dest.HasFinancialActivity, src => src.PaidAmount > 0 || src.RefundedAmount > 0 || src.Transactions.Any());
             #endregion
             

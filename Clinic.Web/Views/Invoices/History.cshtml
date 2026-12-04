@@ -3,6 +3,10 @@
 <div class="card">
     <div class="card-body">
         <h4>@_localization["InvoiceHistory"] #@Model.Id — @Model.Patient.Name</h4>
+        @if (Model.DeviceBooking is { } booking)
+        {
+            <p>@booking.Device.Name · <bdi dir="ltr">@booking.StartsAt.ToString("dd/MM/yyyy h:mm tt")</bdi></p>
+        }
         <div class="d-flex flex-wrap gap-2 mb-3">
             <a asp-action="Export" asp-route-id="@Model.Id" asp-route-format="xlsx" class="btn btn-outline-success">@_localization["ExportExcel"]</a>
             <a asp-action="Export" asp-route-id="@Model.Id" asp-route-format="pdf" class="btn btn-outline-primary">@_localization["PrintSavePdf"]</a>
@@ -21,6 +25,29 @@
             <dt class="col-sm-4">@_localization["CashHeld"]</dt><dd class="col-sm-8">@Model.CashHeld.ToString("N2")</dd>
             <dt class="col-sm-4">@_localization["RefundDue"]</dt><dd class="col-sm-8 text-danger">@Model.RefundDue.ToString("N2")</dd>
         </dl>
+        @if (Model.DeviceBooking is { ServiceLines.Count: > 0 } session)
+        {
+            <div class="table-responsive mb-4">
+                <table class="table table-bordered">
+                    <caption class="caption-top">@_localization["BillableServices"]</caption>
+                    <thead><tr><th>@_localization["BillableService"]</th><th>@_localization["ServiceQuantity"]</th><th>@_localization["ServiceUnitPrice"]</th><th>@_localization["TotalAmount"]</th></tr></thead>
+                    <tbody>
+                        @foreach (var line in session.ServiceLines.OrderBy(line => line.Id))
+                        {
+                            <tr><td>@line.ServiceName</td><td>@line.Quantity</td><td>@line.UnitPrice.ToString("N2")</td><td>@((line.UnitPrice * line.Quantity).ToString("N2"))</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        @if (Model.Status == InvoiceStatus.Unpaid && Model.DeviceBooking?.Status is DeviceBookingStatus.Confirmed or DeviceBookingStatus.Completed)
+        {
+            <form asp-action="MarkAsPaid" method="post" class="mb-4">
+                <input type="hidden" name="id" value="@Model.Id" />
+                <input type="hidden" name="returnToHistory" value="true" />
+                <button type="submit" class="btn btn-success">@_localization["DeviceCollectPayment"] (@Model.NetAmount.ToString("N2"))</button>
+            </form>
+        }
         @if (Model.Status == InvoiceStatus.RefundPending && Model.RefundDue > 0)
         {
             <form asp-action="MarkAsRefunded" method="post" class="mb-4">

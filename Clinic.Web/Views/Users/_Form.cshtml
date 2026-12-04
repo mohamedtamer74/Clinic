@@ -6,9 +6,9 @@
       data-ajax="true"
       data-ajax-begin="onModalBegin"
       data-ajax-success="onModalSuccess"
-      data-ajax-failure="showUserFormErrors"
+      data-ajax-failure="showModalFormErrors"
       data-ajax-complete="onModalComplete">
-    <div class="alert alert-danger d-none" data-user-form-errors role="alert"></div>
+    <div class="alert alert-danger d-none" data-modal-form-errors role="alert"></div>
     @if (Model?.UserId > 0)
     {
         <input type="hidden" asp-for="UserId" />

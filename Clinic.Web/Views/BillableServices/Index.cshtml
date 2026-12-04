@@ -1,0 +1,35 @@
+@model IEnumerable<BillableServiceViewModel>
+@{ ViewBag.Title = _localization["BillableServices"]; }
+
+<div class="card">
+    <div class="card-datatable text-nowrap">
+        <table class="js-table datatables-basic table table-bordered table-responsive">
+            <thead>
+                <tr>
+                    <th>@_localization[DisplayNames.Name]</th>
+                    <th>@_localization["ServiceUnitPrice"]</th>
+                    <th>@_localization[DisplayNames.Status]</th>
+                    <th class="js-no-export" data-i18n="Edit"></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var service in Model)
+                {
+                    <partial name="_Row" model="service" />
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div id="create-button-data"
+     data-address="@_localization["BillableServices"]"
+     data-title="@_localization["BillableServiceAdd"]"
+     data-url="@Url.Action("Create", "BillableServices")"
+     data-label="@_localization["BillableServiceAdd"]"
+     data-mode="modal">
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

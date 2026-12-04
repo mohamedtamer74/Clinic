@@ -1,0 +1,31 @@
+@model BillableServiceFormViewModel
+
+<form asp-action="@(Model.Id.HasValue ? "Edit" : "Create")"
+      method="post"
+      data-ajax-method="post"
+      data-ajax="true"
+      data-ajax-begin="onModalBegin"
+      data-ajax-success="onModalSuccess"
+      data-ajax-failure="showModalFormErrors"
+      data-ajax-complete="onModalComplete">
+    <div class="alert alert-danger d-none" data-modal-form-errors role="alert"></div>
+    @if (Model.Id.HasValue)
+    {
+        <input asp-for="Id" type="hidden" />
+        <input asp-for="Version" type="hidden" />
+    }
+    <div class="mb-5">
+        <label asp-for="Name"></label>
+        <input asp-for="Name" class="form-control" placeholder="@_localization[DisplayNames.Name]" />
+        <span asp-validation-for="Name" class="text-danger d-block"></span>
+    </div>
+    <div class="mb-5">
+        <label asp-for="UnitPrice"></label>
+        <div class="input-group">
+            <input asp-for="UnitPrice" class="form-control" inputmode="decimal" placeholder="@_localization["ServiceUnitPrice"]" />
+            <span class="input-group-text">@_localization["Currency"]</span>
+        </div>
+        <span asp-validation-for="UnitPrice" class="text-danger d-block"></span>
+    </div>
+    <partial name="_PopUpModelFooter" />
+</form>

@@ -20,6 +20,10 @@ public class ApplicationDbContext : IdentityDbContext<User, Role, int>
     // Clinic
     public DbSet<ClinicBookingSettings> ClinicBookingSettings { get; set; }
     public DbSet<ClinicBookingForceOperation> ClinicBookingForceOperations { get; set; }
+    public DbSet<ClinicDevice> ClinicDevices { get; set; }
+    public DbSet<DeviceBooking> DeviceBookings { get; set; }
+    public DbSet<BillableService> BillableServices { get; set; }
+    public DbSet<DeviceSessionLine> DeviceSessionLines { get; set; }
     public DbSet<Patient> Patients { get; set; }
     public DbSet<Specialty> Specialties { get; set; }
     public DbSet<Doctor> Doctors { get; set; }
@@ -39,6 +43,12 @@ public class ApplicationDbContext : IdentityDbContext<User, Role, int>
         foreach (var entry in ChangeTracker.Entries<Appointment>().Where(e => e.State == EntityState.Modified))
             entry.Entity.Version = Guid.NewGuid();
         foreach (var entry in ChangeTracker.Entries<Invoice>().Where(e => e.State == EntityState.Modified))
+            entry.Entity.Version = Guid.NewGuid();
+        foreach (var entry in ChangeTracker.Entries<ClinicDevice>().Where(e => e.State == EntityState.Modified))
+            entry.Entity.Version = Guid.NewGuid();
+        foreach (var entry in ChangeTracker.Entries<DeviceBooking>().Where(e => e.State == EntityState.Modified))
+            entry.Entity.Version = Guid.NewGuid();
+        foreach (var entry in ChangeTracker.Entries<BillableService>().Where(e => e.State == EntityState.Modified))
             entry.Entity.Version = Guid.NewGuid();
         return base.SaveChangesAsync(cancellationToken);
     }

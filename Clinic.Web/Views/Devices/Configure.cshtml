@@ -1,0 +1,9 @@
+@model DeviceFormModel
+@{ ViewBag.Title = _localization[Model.Id.HasValue ? "DeviceEdit" : "DeviceAdd"]; }
+
+<div class="card">
+    <div class="card-body">
+        <h4 class="mb-4">@ViewBag.Title</h4>
+        <partial name="_DeviceForm" model="Model" />
+    </div>
+</div>

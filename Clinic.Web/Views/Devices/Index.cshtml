@@ -1,0 +1,179 @@
+@model DeviceCalendarModel
+@{
+    ViewBag.Title = _localization["Devices"];
+    var now = Clinic.Application.Services.ClinicBookingCalendar.Now;
+    var date = Model.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <h4 class="mb-0">@_localization["DeviceBookings"]</h4>
+    <div class="d-flex flex-wrap gap-2">
+        @if (User.IsInRole(AppRoles.Admin))
+        {
+            <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#add-device-modal">@_localization["DeviceAdd"]</button>
+        }
+        <a asp-action="Reserve" asp-route-deviceId="@Model.DeviceId" asp-route-date="@date" class="btn btn-primary">@_localization["DeviceBook"]</a>
+    </div>
+</div>
+
+@if (User.IsInRole(AppRoles.Admin))
+{
+    <div class="modal fade" id="add-device-modal" tabindex="-1" aria-labelledby="add-device-title" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="add-device-title">@_localization["DeviceAdd"]</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@_localization["Close"]"></button>
+                </div>
+                <div class="modal-body"><partial name="_DeviceForm" model="new DeviceFormModel()" /></div>
+            </div>
+        </div>
+    </div>
+}
+
+@if (TempData["DeviceBookingSaved"] is true)
+{
+    <p class="alert alert-success" role="status">@_localization["DeviceBookingSaved"]</p>
+}
+@if (TempData["WorkflowError"] is string error)
+{
+    <p class="alert alert-danger" role="alert">@error</p>
+}
+
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="get" asp-action="Index" class="row align-items-end g-3">
+            <div class="col-sm-5">
+                <label for="device-filter" class="form-label">@_localization["Device"]</label>
+                <select id="device-filter" name="deviceId" class="form-select js-select2">
+                    <option value="">@_localization["All"]</option>
+                    @foreach (var device in Model.Devices)
+                    {
+                        <option value="@device.Id" selected="@(Model.DeviceId == device.Id)">@device.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="col-sm-4">
+                <label for="device-day" class="form-label">@_localization["Date"]</label>
+                <input type="text" id="device-day" name="date" class="form-control js-datepicker"
+                       value="@date" placeholder="yyyy-mm-dd" data-no-max required />
+            </div>
+            <div class="col-auto"><button type="submit" class="btn btn-outline-primary">@_localization["DeviceViewDay"]</button></div>
+        </form>
+    </div>
+    @if (Model.Bookings.Count == 0)
+    {
+        <p class="text-muted px-4 pb-3 mb-0">@_localization["DeviceNoBookings"]</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead>
+                    <tr>
+                        <th scope="col">@_localization["BookingScheduledTime"]</th>
+                        <th scope="col">@_localization["Device"]</th>
+                        <th scope="col">@_localization["Patient"]</th>
+                        <th scope="col">@_localization["AppointmentStatus"]</th>
+                        <th scope="col">@_localization["Invoice"]</th>
+                        <th scope="col">@_localization["Action"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var booking in Model.Bookings)
+                {
+                    var confirmed = booking.Status == DeviceBookingStatus.Confirmed;
+                    <tr>
+                        <td class="text-nowrap">
+                            <bdi dir="ltr">@booking.StartsAt.ToString("h:mm tt") – @booking.EndsAt.ToString("h:mm tt")</bdi>
+                            @if (booking.ActualMinutes is { } actualMinutes)
+                            {
+                                <div class="small text-muted">@_localization["DeviceUsageSummary", actualMinutes]</div>
+                            }
+                        </td>
+                        <td>@booking.Device.Name</td>
+                        <td>
+                            @booking.Patient.Name
+                            @if (booking.VisitId is { } visitId)
+                            {
+                                <div><a asp-controller="Visits" asp-action="Details" asp-route-id="@visitId">@_localization["VisitDetails"]</a></div>
+                            }
+                        </td>
+                        <td>
+                            <span class="badge @(confirmed ? "bg-label-primary" : "bg-label-secondary")">@_localization["DeviceStatus" + booking.Status]</span>
+                        </td>
+                        <td class="text-nowrap">
+                            @if (booking.Invoice is { } invoice)
+                            {
+                                <a asp-controller="Invoices" asp-action="History" asp-route-id="@invoice.Id">@invoice.NetAmount.ToString("N2") @_localization["Currency"]</a>
+                                <div class="small text-muted">@_localization[invoice.Status.ToString()]</div>
+                            }
+                            else
+                            {
+                                <span class="text-muted">—</span>
+                            }
+                        </td>
+                        <td>
+                            @if (confirmed)
+                            {
+                                <form asp-action="ChangeStatus" method="post" class="d-flex flex-wrap gap-2">
+                                    <input type="hidden" name="id" value="@booking.Id" />
+                                    <input type="hidden" name="version" value="@booking.Version" />
+                                    <input type="hidden" name="date" value="@date" />
+                                    <input type="hidden" name="deviceId" value="@Model.DeviceId" />
+                                    @if (now >= booking.StartsAt)
+                                    {
+                                        <a asp-action="Complete" asp-route-id="@booking.Id" class="btn btn-sm btn-outline-success">@_localization["DeviceMarkCompleted"]</a>
+                                    }
+                                    @if (now >= booking.EndsAt)
+                                    {
+                                        <button class="btn btn-sm btn-outline-secondary" name="status" value="@DeviceBookingStatus.NoShow">@_localization["DeviceMarkNoShow"]</button>
+                                    }
+                                    <button class="btn btn-sm btn-outline-danger" name="status" value="@DeviceBookingStatus.Cancelled"
+                                            data-confirm="@_localization["DeviceConfirmCancel"]" data-device-cancel>@_localization["Cancel"]</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+<h5>@_localization["Devices"]</h5>
+@if (Model.Devices.Count == 0)
+{
+    <p class="text-muted">@_localization["DeviceCatalogEmpty"]</p>
+}
+else
+{
+    <div class="row g-3">
+        @foreach (var device in Model.Devices)
+        {
+            <div class="col-md-6 col-xl-4">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between flex-wrap gap-2 mb-2">
+                            <h6 class="mb-0">@device.Name</h6>
+                            @if (!device.IsActive)
+                            {
+                                <span class="badge bg-label-secondary">@_localization["DeviceNotActive"]</span>
+                            }
+                        </div>
+                        @if (User.IsInRole(AppRoles.Admin))
+                        {
+                            <a asp-action="Configure" asp-route-id="@device.Id" class="btn btn-sm btn-label-primary">@_localization["Edit"]</a>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/device-booking.js" asp-append-version="true"></script>
+}

@@ -24,5 +24,10 @@ public class InvoiceConfiguration : IEntityTypeConfiguration<Invoice>
             .WithOne()
             .HasForeignKey(entry => entry.InvoiceId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne(invoice => invoice.DeviceBooking).WithOne(booking => booking.Invoice)
+            .HasForeignKey<Invoice>(invoice => invoice.DeviceBookingId).OnDelete(DeleteBehavior.Restrict);
+        builder.ToTable(table => table.HasCheckConstraint("CK_Invoices_SingleSource",
+            "([AppointmentId] IS NOT NULL AND [DeviceBookingId] IS NULL) OR ([AppointmentId] IS NULL AND [DeviceBookingId] IS NOT NULL)"));
     }
 }

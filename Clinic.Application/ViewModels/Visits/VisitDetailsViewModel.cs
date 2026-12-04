@@ -33,7 +33,11 @@ public class VisitDetailsViewModel
 
     // Navigation
     public int AppointmentId { get; set; }
+    public List<VisitDeviceSession> DeviceSessions { get; set; } = [];
 }
+
+public sealed record VisitDeviceSession(int Id, string DeviceName, DateTime StartsAt, DateTime EndsAt,
+    DeviceBookingStatus Status, int? InvoiceId);
 
 public class VisitPrescriptionItemViewModel
 {

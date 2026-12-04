@@ -94,7 +94,7 @@ public class BaseAjaxController<T, TView, TFormView> : Controller
 
 
     [HttpGet, ValidateAjaxOnly]
-    public async Task<IActionResult> Details(int id)
+    public virtual async Task<IActionResult> Details(int id)
     {
 
         var data = await _baseRepository.AsQueryable().AsNoTracking()

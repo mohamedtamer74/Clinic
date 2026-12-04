@@ -55,10 +55,10 @@ public class InvoicesController : BaseController<Invoice, InvoiceViewModel, Invo
         var query = _baseRepository.AsQueryable().AsNoTracking();
 
         if (doctorId.HasValue)
-            query = query.Where(i => i.Appointment.DoctorId == doctorId.Value);
+            query = query.ForDoctor(doctorId.Value);
 
         if (filterDoctorId.HasValue)
-            query = query.Where(i => i.Appointment.DoctorId == filterDoctorId.Value);
+            query = query.ForDoctor(filterDoctorId.Value);
 
         if (filterStatus > 0)
             query = query.Where(i => (int)i.Status == filterStatus);
@@ -69,7 +69,9 @@ public class InvoicesController : BaseController<Invoice, InvoiceViewModel, Invo
             filters.SearchValue,
             i => i.Id,
             i => i.Patient.Name,
-            i => i.Appointment.Doctor.User.Name);
+            i => i.Appointment != null ? i.Appointment.Doctor.User.Name :
+                i.DeviceBooking!.Visit != null ? i.DeviceBooking.Visit.Doctor.User.Name : "",
+            i => i.DeviceBooking != null ? i.DeviceBooking.Device.Name : "");
 
         var filteredCount = await query.CountAsync(cancellationToken);
 
@@ -82,7 +84,11 @@ public class InvoicesController : BaseController<Invoice, InvoiceViewModel, Invo
             [nameof(InvoiceViewModel.CreatedOn)] = nameof(Invoice.CreateDate)
         };
 
-        query = query.ApplySort(filters.SortColumn, filters.SortColumnDirection, sortColumns);
+        query = filters.SortColumn == nameof(InvoiceViewModel.DoctorName)
+            ? string.Equals(filters.SortColumnDirection, "desc", StringComparison.OrdinalIgnoreCase)
+                ? query.OrderByDescending(i => i.Appointment != null ? i.Appointment.Doctor.User.Name : i.DeviceBooking!.Device.Name)
+                : query.OrderBy(i => i.Appointment != null ? i.Appointment.Doctor.User.Name : i.DeviceBooking!.Device.Name)
+            : query.ApplySort(filters.SortColumn, filters.SortColumnDirection, sortColumns);
 
         var items = await query
             .Skip(filters.Skip)
@@ -189,13 +195,19 @@ public class InvoicesController : BaseController<Invoice, InvoiceViewModel, Invo
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize(Roles = $"{AppRoles.Admin},{AppRoles.Assistant}")]
-    public async Task<IActionResult> MarkAsPaid(int id)
+    public async Task<IActionResult> MarkAsPaid(int id, bool returnToHistory = false)
     {
         var result = await _invoiceService.PayAndCheckInAsync(id, User.GetUserId());
+        if (!result.Success && returnToHistory)
+        {
+            TempData["WorkflowError"] = _localization[result.Error!].Value;
+            return RedirectToAction(nameof(History), new { id });
+        }
         if (!result.Success)
             return BadRequest(_localization[result.Error!].Value);
-        await _hubContext.Clients.Group($"doctor-{result.DoctorId}").SendAsync("RefreshQueue");
-        return Ok();
+        if (result.DoctorId > 0)
+            await _hubContext.Clients.Group($"doctor-{result.DoctorId}").SendAsync("RefreshQueue");
+        return returnToHistory ? RedirectToAction(nameof(History), new { id }) : Ok();
     }
 
     [HttpPost]
@@ -211,7 +223,8 @@ public class InvoicesController : BaseController<Invoice, InvoiceViewModel, Invo
         }
         if (!result.Success)
             return BadRequest(_localization[result.Error!].Value);
-        await _hubContext.Clients.Group($"doctor-{result.DoctorId}").SendAsync("RefreshQueue");
+        if (result.DoctorId > 0)
+            await _hubContext.Clients.Group($"doctor-{result.DoctorId}").SendAsync("RefreshQueue");
         return returnToHistory ? RedirectToAction(nameof(History), new { id }) : Ok();
     }
 
@@ -223,18 +236,19 @@ public class InvoicesController : BaseController<Invoice, InvoiceViewModel, Invo
             return BadRequest();
 
         var invoice = await _baseRepository.AsQueryable().AsNoTracking().Where(i => i.Id == id)
-            .Select(i => new { i.Id, i.CreateDate, Patient = i.Patient.Name, Doctor = i.Appointment.Doctor.User.Name,
+            .Select(i => new { i.Id, i.CreateDate, Patient = i.Patient.Name,
+                Reference = i.Appointment != null ? i.Appointment.Doctor.User.Name : i.DeviceBooking!.Device.Name,
                 i.TotalAmount, i.Discount, i.PaidAmount, i.RefundedAmount, i.Status })
             .FirstOrDefaultAsync(cancellationToken);
         if (invoice is null)
             return NotFound();
 
-        string[] headings = ["RecordId", "Date", DisplayNames.Patient, DisplayNames.Doctor, "TotalAmount", "Discount", "NetAmount",
+        string[] headings = ["RecordId", "Date", DisplayNames.Patient, "DeviceOrDoctor", "TotalAmount", "Discount", "NetAmount",
             "PaidAmount", "RefundedAmount", "CashHeld", "InvoiceStatus"];
         var title = $"{_localization["Invoice"].Value} #{invoice.Id}";
         return this.ExportTable(format, new ExportTable(title, $"invoice-{invoice.Id}",
             headings.Select(key => _localization[key].Value).ToArray(),
-            [[invoice.Id, invoice.CreateDate, invoice.Patient, invoice.Doctor, invoice.TotalAmount, invoice.Discount ?? 0m,
+            [[invoice.Id, invoice.CreateDate, invoice.Patient, invoice.Reference, invoice.TotalAmount, invoice.Discount ?? 0m,
                 invoice.TotalAmount - (invoice.Discount ?? 0m), invoice.PaidAmount, invoice.RefundedAmount,
                 invoice.PaidAmount - invoice.RefundedAmount, _localization[invoice.Status.ToString()].Value]]));
     }
@@ -244,6 +258,8 @@ public class InvoicesController : BaseController<Invoice, InvoiceViewModel, Invo
     public async Task<IActionResult> History(int id)
     {
         var invoice = await _baseRepository.AsQueryable().AsNoTracking().AsSplitQuery().Include(i => i.Appointment)
+            .Include(i => i.DeviceBooking).ThenInclude(booking => booking!.Device)
+            .Include(i => i.DeviceBooking).ThenInclude(booking => booking!.ServiceLines)
             .Include(i => i.Patient).Include(i => i.Transactions).ThenInclude(t => t.CreatedBy)
             .Include(i => i.AuditEntries)
             .FirstOrDefaultAsync(i => i.Id == id, HttpContext.RequestAborted);

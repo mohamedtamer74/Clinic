@@ -1,0 +1,25 @@
+@model DeviceServiceLineEditor
+@{
+    var serviceId = $"device-service-{Model.Key}";
+    var quantityId = $"device-quantity-{Model.Key}";
+}
+<div class="row align-items-end g-2 mb-3" data-service-line>
+    <input type="hidden" name="Services.Index" value="@Model.Key" />
+    <div class="col-md-6">
+        <label for="@serviceId" class="form-label">@_localization["BillableService"]</label>
+        <select id="@serviceId" name="Services[@Model.Key].ServiceId" class="form-select js-select2" required>
+            <option value="">@_localization["BillableServiceSelect"]</option>
+            @foreach (var service in Model.Catalog)
+            {
+                <option value="@service.Id" selected="@(Model.Line.ServiceId == service.Id)">@service.Name · @service.UnitPrice.ToString("N2") @_localization["Currency"]</option>
+            }
+        </select>
+    </div>
+    <div class="col-6 col-md-3">
+        <label for="@quantityId" class="form-label">@_localization["ServiceQuantity"]</label>
+        <input id="@quantityId" name="Services[@Model.Key].Quantity" type="number" min="1" max="10000" value="@Model.Line.Quantity" class="form-control" required />
+    </div>
+    <div class="col-auto">
+        <button type="button" class="btn btn-label-danger" data-remove-service>@_localization["Remove"]</button>
+    </div>
+</div>

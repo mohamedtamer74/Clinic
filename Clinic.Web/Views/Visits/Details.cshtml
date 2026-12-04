@@ -19,7 +19,12 @@
     <a asp-action="Index" asp-controller="Visits" class="btn btn-label-secondary">
         <i class="bx bx-arrow-back me-1"></i>@_localization["BackToList"]
     </a>
+    <a asp-controller="Devices" asp-action="Reserve" asp-route-visitId="@Model.Id" class="btn btn-outline-primary">@_localization["DeviceBook"]</a>
 </div>
+@if (TempData["DeviceBookingSaved"] is true)
+{
+    <p class="alert alert-success" role="status">@_localization["DeviceBookingSaved"]</p>
+}
 
 <!-- Row 1: Visit Info + Patient Info -->
 <div class="row mb-4">
@@ -154,7 +159,34 @@
     </div>
 }
 
-<!-- Prescription -->
+@if (Model.DeviceSessions.Count > 0)
+{
+    <section class="card mb-4">
+        <div class="card-header"><h5 class="mb-0">@_localization["DeviceBookings"]</h5></div>
+        <ul class="list-group list-group-flush">
+            @foreach (var session in Model.DeviceSessions)
+            {
+                <li class="list-group-item d-flex flex-wrap align-items-center gap-2">
+                    <strong>@session.DeviceName</strong>
+                    <bdi dir="ltr">@session.StartsAt.ToString("dd/MM/yyyy h:mm tt") – @session.EndsAt.ToString("h:mm tt")</bdi>
+                    <span class="badge bg-label-primary">@_localization["DeviceStatus" + session.Status]</span>
+                    @if (session.Status == DeviceBookingStatus.Confirmed && session.StartsAt <= Clinic.Application.Services.ClinicBookingCalendar.Now)
+                    {
+                        <a asp-controller="Devices" asp-action="Complete" asp-route-id="@session.Id">@_localization["DeviceMarkCompleted"]</a>
+                    }
+                    @if (session.InvoiceId.HasValue && (User.IsInRole(AppRoles.Admin) || User.IsInRole(AppRoles.Assistant)))
+                    {
+                        <a asp-controller="Invoices" asp-action="History" asp-route-id="@session.InvoiceId">@_localization["Invoice"]</a>
+                    }
+                </li>
+            }
+        </ul>
+    </section>
+}
+@if (Model.PrescriptionId is null && User.IsInRole(AppRoles.Doctor))
+{
+    <a asp-controller="Prescriptions" asp-action="Create" asp-route-visitId="@Model.Id" class="btn btn-primary">@_localization["GoToPrescription"]</a>
+}
 @if (Model.PrescriptionId != null)
 {
     if (Model.PrescriptionItems.Any())

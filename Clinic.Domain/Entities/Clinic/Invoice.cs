@@ -21,7 +21,11 @@ public class Invoice : EntityBase
 
     [NotMapped]
     public decimal RefundDue => Math.Max(0m, CashHeld -
-        (Appointment?.Status == AppointmentStatus.Cancelled ? 0m : NetAmount));
+        (BookingCancelled ? 0m : NetAmount));
+
+    [NotMapped]
+    private bool BookingCancelled => Appointment?.Status == AppointmentStatus.Cancelled ||
+        DeviceBooking?.Status == DeviceBookingStatus.Cancelled;
 
     public void RecordIssue(int? userId) => AddAuditEntry(InvoiceAuditAction.InvoiceIssued, userId);
 
@@ -60,7 +64,12 @@ public class Invoice : EntityBase
 
     public void RequestCancellation(int? userId)
     {
-        Appointment.Status = AppointmentStatus.Cancelled;
+        if (Appointment is { } appointment)
+            appointment.Status = AppointmentStatus.Cancelled;
+        else if (DeviceBooking is { } booking)
+            booking.Status = DeviceBookingStatus.Cancelled;
+        else
+            throw new InvalidOperationException("Load the invoice booking before cancellation.");
         Status = CashHeld > 0 ? InvoiceStatus.RefundPending
             : PaidAmount > 0 || Status == InvoiceStatus.Paid ? InvoiceStatus.Refunded : InvoiceStatus.Unpaid;
         SetLastUpdatedOn(userId);
@@ -70,7 +79,7 @@ public class Invoice : EntityBase
     public void RefreshStatus()
     {
         Status = RefundDue > 0 ? InvoiceStatus.RefundPending
-            : Appointment?.Status == AppointmentStatus.Cancelled && PaidAmount > 0 ? InvoiceStatus.Refunded
+            : BookingCancelled && PaidAmount > 0 ? InvoiceStatus.Refunded
             : CashHeld >= NetAmount && (PaidAmount > 0 || NetAmount == 0) ? InvoiceStatus.Paid : InvoiceStatus.Unpaid;
     }
 
@@ -81,7 +90,7 @@ public class Invoice : EntityBase
             throw new InvalidOperationException("No refund is due.");
         RefundedAmount += amount;
         AddTransaction(InvoiceTransactionType.Refund, amount, userId);
-        Status = Appointment.Status == AppointmentStatus.Cancelled ? InvoiceStatus.Refunded : InvoiceStatus.Paid;
+        Status = BookingCancelled ? InvoiceStatus.Refunded : InvoiceStatus.Paid;
         SetLastUpdatedOn(userId);
         AddAuditEntry(InvoiceAuditAction.InvoiceRefundRecorded, userId);
     }
@@ -106,6 +115,8 @@ public class Invoice : EntityBase
     public int PatientId { get; set; }
     public Patient Patient { get; set; } = null!;
 
-    public int AppointmentId { get; set; }
-    public Appointment Appointment { get; set; } = null!;
+    public int? AppointmentId { get; set; }
+    public Appointment? Appointment { get; set; }
+    public int? DeviceBookingId { get; set; }
+    public DeviceBooking? DeviceBooking { get; set; }
 }

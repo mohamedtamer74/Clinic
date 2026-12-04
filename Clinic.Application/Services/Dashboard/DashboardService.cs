@@ -1,4 +1,6 @@
 
+using Clinic.Application.Extensions;
+
 namespace Clinic.Application.Services;
 
 public class DashboardService : IDashboardService
@@ -40,10 +42,14 @@ public class DashboardService : IDashboardService
             appointments = appointments.Where(a => a.DoctorId == doctorId.Value);
 
         var appointmentsQuery = appointments.Where(a => a.AppointmentDate >= start);
-        var invoicesQuery = invoiceRepo.AsQueryable().AsNoTracking()
-            .Where(i => i.Appointment.AppointmentDate >= start && i.Appointment.AppointmentDate < periodEndExclusive);
+        var invoices = invoiceRepo.AsQueryable().AsNoTracking();
         if (doctorId.HasValue)
-            invoicesQuery = invoicesQuery.Where(i => i.Appointment.DoctorId == doctorId.Value);
+            invoices = invoices.ForDoctor(doctorId.Value);
+        var datedInvoices = invoices.Select(invoice => new
+        {
+            Date = invoice.Appointment != null ? invoice.Appointment.AppointmentDate : invoice.DeviceBooking!.StartsAt,
+            invoice.Status, invoice.PaidAmount, invoice.RefundedAmount
+        }).Where(invoice => invoice.Date >= previousStart && invoice.Date < periodEndExclusive);
 
         var periods = await appointments
             .GroupBy(a => a.AppointmentDate >= start)
@@ -55,17 +61,23 @@ public class DashboardService : IDashboardService
                 Waiting = g.Count(a => a.Status == AppointmentStatus.Waiting),
                 InProgress = g.Count(a => a.Status == AppointmentStatus.InProgress),
                 NoShow = g.Count(a => a.Status == AppointmentStatus.NoShow),
-                Cancelled = g.Count(a => a.Status == AppointmentStatus.Cancelled),
-                Paid = g.Count(a => a.Invoice != null &&
-                    (a.Invoice.Status == InvoiceStatus.Paid || a.Invoice.Status == InvoiceStatus.RefundPending)),
-                Unpaid = g.Count(a => a.Invoice != null && a.Invoice.Status == InvoiceStatus.Unpaid),
-                Refunded = g.Count(a => a.Invoice != null && a.Invoice.Status == InvoiceStatus.Refunded),
-                Revenue = g.Sum(a => a.Invoice == null ? 0m : a.Invoice.PaidAmount),
-                NetRevenue = g.Sum(a => a.Invoice == null ? 0m : a.Invoice.PaidAmount - a.Invoice.RefundedAmount)
+                Cancelled = g.Count(a => a.Status == AppointmentStatus.Cancelled)
             })
             .ToDictionaryAsync(period => period.Current, cancellationToken);
         var current = periods.GetValueOrDefault(true);
         var previous = periods.GetValueOrDefault(false);
+        var financialPeriods = await datedInvoices.GroupBy(i => i.Date >= start)
+            .Select(group => new
+            {
+                Current = group.Key,
+                Paid = group.Count(i => i.Status == InvoiceStatus.Paid || i.Status == InvoiceStatus.RefundPending),
+                Unpaid = group.Count(i => i.Status == InvoiceStatus.Unpaid),
+                Refunded = group.Count(i => i.Status == InvoiceStatus.Refunded),
+                Revenue = group.Sum(i => i.PaidAmount),
+                NetRevenue = group.Sum(i => i.PaidAmount - i.RefundedAmount)
+            }).ToDictionaryAsync(period => period.Current, cancellationToken);
+        var currentMoney = financialPeriods.GetValueOrDefault(true);
+        var previousMoney = financialPeriods.GetValueOrDefault(false);
         // ── Average Waiting Time (completed visits that checked in) ──────────
         var completedAppointments = await appointmentsQuery
             .Where(a => a.Status == AppointmentStatus.Completed && a.CheckInTime.HasValue && a.Visit != null)
@@ -85,8 +97,8 @@ public class DashboardService : IDashboardService
             .OrderBy(h => h.Hour)
             .ToListAsync(cancellationToken);
 
-        var hourlyRevenue = await invoicesQuery
-            .GroupBy(i => i.Appointment.AppointmentDate.Hour)
+        var hourlyRevenue = await datedInvoices.Where(invoice => invoice.Date >= start)
+            .GroupBy(i => i.Date.Hour)
             .Select(g => new HourlyRevenueViewModel
             {
                 Hour = g.Key,
@@ -141,12 +153,12 @@ public class DashboardService : IDashboardService
             InProgressToday = current?.InProgress ?? 0,
             NoShowToday = current?.NoShow ?? 0,
             CancellationCount = current?.Cancelled ?? 0,
-            TotalRevenueToday = current?.Revenue ?? 0m,
+            TotalRevenueToday = currentMoney?.Revenue ?? 0m,
             AverageWaitingTimeMinutes = (decimal)averageWaitingTimeMinutes,
-            PaidInvoicesToday = current?.Paid ?? 0,
-            UnpaidInvoicesToday = current?.Unpaid ?? 0,
-            RefundedInvoicesToday = current?.Refunded ?? 0,
-            NetRevenueToday = current?.NetRevenue ?? 0m,
+            PaidInvoicesToday = currentMoney?.Paid ?? 0,
+            UnpaidInvoicesToday = currentMoney?.Unpaid ?? 0,
+            RefundedInvoicesToday = currentMoney?.Refunded ?? 0,
+            NetRevenueToday = currentMoney?.NetRevenue ?? 0m,
             HourlyPatients = hourlyPatients,
             HourlyRevenue = hourlyRevenue,
             StatusDistribution = statusDistribution,
@@ -156,8 +168,8 @@ public class DashboardService : IDashboardService
             {
                 TotalPatientsToday = current?.Total ?? 0,
                 TotalPatientsYesterday = previous?.Total ?? 0,
-                RevenueToday = current?.Revenue ?? 0m,
-                RevenueYesterday = previous?.Revenue ?? 0m,
+                RevenueToday = currentMoney?.Revenue ?? 0m,
+                RevenueYesterday = previousMoney?.Revenue ?? 0m,
                 CompletedToday = current?.Completed ?? 0,
                 CompletedYesterday = previous?.Completed ?? 0
             }

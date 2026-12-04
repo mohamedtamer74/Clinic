@@ -4,6 +4,8 @@ using Clinic.Domain.Entities;
 using Clinic.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 
+using Clinic.Application.Extensions;
+
 namespace Clinic.Application.Services.Reports;
 
 public class ReportsService : IReportsService
@@ -57,7 +59,7 @@ public class ReportsService : IReportsService
         }
         if (doctorId.HasValue)
         {
-            query = query.Where(i => i.Appointment.DoctorId == doctorId.Value);
+            query = query.ForDoctor(doctorId.Value);
         }
 
         return query;
@@ -78,7 +80,7 @@ public class ReportsService : IReportsService
         TimeSpan? endTime = todaySchedule?.EndTime;
 
         var shiftInvoices = GetInvoicesReportQuery(doctorId: doctorId)
-            .Where(i => i.Appointment.AppointmentDate.Date == reportDate.Date);
+            .Where(i => (i.Appointment != null ? i.Appointment.AppointmentDate : i.DeviceBooking!.StartsAt).Date == reportDate.Date);
         var shiftAppointments = GetAppointmentsReportQuery(reportDate, reportDate, doctorId);
         var totalAppointments = await shiftAppointments.CountAsync(cancellationToken);
         var completedAppointments = await shiftAppointments.CountAsync(a => a.Status == AppointmentStatus.Completed, cancellationToken);

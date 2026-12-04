@@ -23,6 +23,7 @@ public static class InfrastractureServiceExtensions
         services.AddScoped<IDoctorService, DoctorService>();
         services.AddScoped<IAppointmentService, AppointmentService>();
         services.AddScoped<AppointmentAvailabilityService>();
+        services.AddScoped<DeviceBookingService>();
         services.AddScoped<IInvoiceService, InvoiceService>();
         services.AddScoped<IPatientService, PatientService>();
         services.AddScoped<IPrescriptionService, PrescriptionService>();

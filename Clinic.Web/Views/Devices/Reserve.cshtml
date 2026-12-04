@@ -1,0 +1,78 @@
+@model DeviceReservationModel
+@{
+    ViewBag.Title = _localization["DeviceBook"];
+    var today = Clinic.Application.Services.ClinicBookingCalendar.Today;
+    var lastDay = today.AddDays(Clinic.Application.Services.DeviceBookingService.BookingWindowDays - 1);
+}
+
+<div class="card">
+    <div class="card-body">
+        <h4 class="mb-4">@ViewBag.Title</h4>
+        @if (Model.Devices.Count == 0)
+        {
+            <p class="alert alert-info">@_localization["DeviceCatalogEmpty"]</p>
+        }
+        <form asp-action="Reserve" method="post" id="device-reservation"
+              data-slots-url="@Url.Action("Availability")" data-loading="@_localization["BookingLoading"]"
+              data-error="@_localization["BookingAvailabilityError"]" data-empty="@_localization["BookingNoTimes"]"
+              data-initial-start="@Model.Start" data-initial-end="@Model.End">
+            <input asp-for="VisitId" type="hidden" />
+            <div asp-validation-summary="All" class="text-danger mb-3" role="alert"></div>
+            <div class="row g-3 mb-4">
+                <div class="col-sm-6">
+                    <label asp-for="PatientId" class="form-label">@_localization["Patient"]</label>
+                    @if (Model.VisitId.HasValue)
+                    {
+                        <input asp-for="PatientId" type="hidden" />
+                        <div class="form-control-plaintext">@Model.PatientName</div>
+                    }
+                    else
+                    {
+                        <select asp-for="PatientId" asp-items="Model.Patients" class="form-select js-select2" required>
+                            <option value="">@_localization["SelectPatient"]</option>
+                        </select>
+                    }
+                </div>
+                <div class="col-sm-6">
+                    <label asp-for="DeviceId" class="form-label">@_localization["Device"]</label>
+                    <select asp-for="DeviceId" asp-items="Model.Devices" class="form-select js-select2" required>
+                        <option value="">@_localization["DeviceSelect"]</option>
+                    </select>
+                </div>
+                <div class="col-sm-6">
+                    <label asp-for="Date" class="form-label">@_localization["Date"]</label>
+                    <input asp-for="Date" asp-format="{0:yyyy-MM-dd}" type="text" class="form-control js-datepicker"
+                           placeholder="yyyy-mm-dd" data-min-date="@today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)"
+                           data-max-date="@lastDay.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" required />
+                </div>
+                <div class="col-sm-6">
+                    <label for="device-start" class="form-label">@_localization["DeviceBookingStart"]</label>
+                    <select id="device-start" name="Start" class="form-select js-select2" aria-describedby="device-slot-status" required disabled>
+                        <option value="">@_localization["DeviceBookingStart"]</option>
+                    </select>
+                    <div id="device-slot-status" class="form-text" role="status">@_localization["BookingCairoTime"]</div>
+                </div>
+                <div class="col-sm-6">
+                    <label for="device-end" class="form-label">@_localization["DeviceBookingEnd"]</label>
+                    <select id="device-end" name="End" class="form-select js-select2" required disabled>
+                        <option value="">@_localization["DeviceBookingEnd"]</option>
+                    </select>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary" disabled>@_localization["DeviceConfirmBooking"]</button>
+            @if (Model.VisitId.HasValue)
+            {
+                <a asp-controller="Visits" asp-action="Details" asp-route-id="@Model.VisitId" class="btn btn-label-secondary">@_localization["Back"]</a>
+            }
+            else
+            {
+                <a asp-action="Index" class="btn btn-label-secondary">@_localization["Back"]</a>
+            }
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/device-booking.js" asp-append-version="true"></script>
+}

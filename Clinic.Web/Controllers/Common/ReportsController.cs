@@ -84,12 +84,13 @@ public class ReportsController : Controller
         {
             if (!IsValidExportFormat(format)) return BadRequest();
             var invoices = await query.OrderBy(i => i.CreateDate).ThenBy(i => i.Id)
-                .Select(i => new { i.Id, i.CreateDate, Patient = i.Patient.Name, Doctor = i.Appointment.Doctor.User.Name,
+                .Select(i => new { i.Id, i.CreateDate, Patient = i.Patient.Name,
+                    Reference = i.Appointment != null ? i.Appointment.Doctor.User.Name : i.DeviceBooking!.Device.Name,
                     i.TotalAmount, i.Discount, i.PaidAmount, i.RefundedAmount, i.Status })
                 .ToListAsync(HttpContext.RequestAborted);
             return ExportReport(format, "InvoicesReport", "invoices-report",
-                ["RecordId", "Date", DisplayNames.Patient, DisplayNames.Doctor, "TotalAmount", "Discount", "PaidAmount", "RefundedAmount", "CashHeld", "InvoiceStatus"],
-                invoices.Select(i => new object?[] { i.Id, i.CreateDate, i.Patient, i.Doctor, i.TotalAmount, i.Discount ?? 0m,
+                ["RecordId", "Date", DisplayNames.Patient, "DeviceOrDoctor", "TotalAmount", "Discount", "PaidAmount", "RefundedAmount", "CashHeld", "InvoiceStatus"],
+                invoices.Select(i => new object?[] { i.Id, i.CreateDate, i.Patient, i.Reference, i.TotalAmount, i.Discount ?? 0m,
                     i.PaidAmount, i.RefundedAmount, i.PaidAmount - i.RefundedAmount, _localizer[i.Status.ToString()].Value }));
         }
         var summary = await query.GroupBy(i => 1).Select(g => new
@@ -232,7 +233,7 @@ public class ReportsController : Controller
         }
         var reportDate = (date ?? DateTime.UtcNow.Date).Date;
         var query = _reportsService.GetInvoicesReportQuery(doctorId: doctorId)
-            .Where(i => i.Appointment.AppointmentDate.Date == reportDate);
+            .Where(i => (i.Appointment != null ? i.Appointment.AppointmentDate : i.DeviceBooking!.StartsAt).Date == reportDate);
         return await InvoiceRows(form, query, "_ShiftInvoiceRow");
     }
 
@@ -240,7 +241,8 @@ public class ReportsController : Controller
     {
         var filters = form.GetFilters();
         var totalCount = await query.CountAsync(HttpContext.RequestAborted);
-        query = query.ApplySearchWithInt(filters.SearchValue, i => i.Id, i => i.Patient.Name, i => i.Appointment.Doctor.User.Name);
+        query = query.ApplySearchWithInt(filters.SearchValue, i => i.Id, i => i.Patient.Name,
+            i => i.Appointment != null ? i.Appointment.Doctor.User.Name : i.DeviceBooking!.Device.Name);
         var filteredCount = await query.CountAsync(HttpContext.RequestAborted);
         var sortColumns = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
@@ -257,6 +259,9 @@ public class ReportsController : Controller
         var descending = string.Equals(filters.SortColumnDirection, "desc", StringComparison.OrdinalIgnoreCase);
         query = filters.SortColumn switch
         {
+            nameof(InvoiceReportViewModel.DoctorName) => descending
+                ? query.OrderByDescending(i => i.Appointment != null ? i.Appointment.Doctor.User.Name : i.DeviceBooking!.Device.Name)
+                : query.OrderBy(i => i.Appointment != null ? i.Appointment.Doctor.User.Name : i.DeviceBooking!.Device.Name),
             nameof(InvoiceReportViewModel.NetAmount) => descending
                 ? query.OrderByDescending(i => i.TotalAmount - (i.Discount ?? 0))
                 : query.OrderBy(i => i.TotalAmount - (i.Discount ?? 0)),
@@ -271,7 +276,7 @@ public class ReportsController : Controller
                 Id = i.Id,
                 CreateDate = i.CreateDate,
                 PatientName = i.Patient.Name,
-                DoctorName = i.Appointment.Doctor.User.Name,
+                DoctorName = i.Appointment != null ? i.Appointment.Doctor.User.Name : i.DeviceBooking!.Device.Name,
                 TotalAmount = i.TotalAmount,
                 Discount = i.Discount,
                 PaidAmount = i.PaidAmount,
