@@ -17,6 +17,7 @@ body {
 .clinic-setup {
     box-sizing: border-box;
     inline-size: min(100%, 47rem);
+    min-inline-size: 0;
     padding: clamp(1.25rem, 5vw, 2.75rem);
     background: #fff;
     border: 1px solid #dbe2ec;
@@ -24,7 +25,19 @@ body {
 }
 
 .clinic-setup h1 { margin: 0; font-size: clamp(1.5rem, 5vw, 2rem); }
+.clinic-setup > a:first-child { display: inline-block; margin-block-end: .75rem; }
+.clinic-setup h2 { margin-block-start: 1.75rem; font-size: 1.2rem; }
 .clinic-setup p { line-height: 1.65; }
+.clinic-setup-wide { inline-size: min(100%, 70rem); }
+.clinic-setup-actions { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; }
+.clinic-setup-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: .75rem; }
+.clinic-setup-summary > div { padding: .85rem; background: #f4f6fa; border-radius: .5rem; }
+.clinic-setup-summary dd { margin: .3rem 0 0; font-weight: 700; }
+.clinic-setup-warning { padding: .75rem; border-inline-start: 3px solid #8b5800; background: #fff6de; }
+.clinic-setup-table-wrap { overflow-x: auto; margin-block-start: .75rem; }
+.clinic-setup-table { width: 100%; border-collapse: collapse; }
+.clinic-setup-table th, .clinic-setup-table td { padding: .55rem .65rem; border-block-end: 1px solid #dbe2ec; text-align: start; }
+.clinic-setup-table th { background: #f4f6fa; }
 .clinic-setup fieldset { border: 0; min-inline-size: 0; padding: 0; margin: 1.5rem 0 .5rem; }
 .clinic-setup-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .875rem; }
 
@@ -62,10 +75,153 @@ body {
 }
 
 .clinic-setup-primary:disabled { background: #e1e4ed; color: #505a6e; cursor: default; }
+.clinic-setup-danger { background: #a32939; color: #fff; border: 0; border-radius: .5rem; padding: .65rem 1rem; font: inherit; font-weight: 600; cursor: pointer; }
+.clinic-setup-dialog { color: inherit; width: min(30rem, calc(100% - 4rem)); border: 1px solid #dbe2ec; border-radius: .75rem; padding: 1.4rem; }
+.clinic-setup-dialog::backdrop { background: #1b2738aa; }
+.clinic-setup-dialog h2 { margin-block-start: 0; }
+.clinic-setup-force-form label, .clinic-setup-force-form textarea { display: block; }
+.clinic-setup-force-form textarea { box-sizing: border-box; font: inherit; width: 100%; margin-block: .45rem .85rem; border: 1px solid #7c899c; border-radius: .5rem; padding: .65rem; }
 .clinic-setup-logout { margin-block-start: 1.25rem; }
 .clinic-setup-link { border: 0; background: transparent; color: #4943a6; text-decoration: underline; font: inherit; padding: 0; cursor: pointer; }
 .clinic-setup-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 @media (max-width: 36rem) {
     .clinic-setup-options { grid-template-columns: 1fr; }
+}
+
+.clinic-setup-wide {
+    inline-size: min(100%, 72rem);
+    align-self: start;
+    margin-block: clamp(.5rem, 4vw, 3rem);
+}
+
+.clinic-setup-heading,
+.clinic-setup-status-panel {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: .75rem 1.25rem;
+}
+
+.clinic-setup-heading { margin-block-end: 1.5rem; }
+.clinic-setup-heading p { margin-block: .4rem 0; color: #52617a; }
+.clinic-setup-back {
+    color: #4943a6;
+    font-weight: 600;
+    text-underline-offset: .3em;
+}
+
+.clinic-setup-grid,
+.clinic-setup-change-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.clinic-setup-mode,
+.clinic-setup-panel,
+.clinic-setup-transition {
+    min-inline-size: 0;
+    padding: clamp(1rem, 3vw, 1.5rem);
+    border: 1px solid #dbe2ec;
+    border-radius: .85rem;
+}
+
+.clinic-setup-mode-current,
+.clinic-setup-transition {
+    background: #272449;
+    border-color: #272449;
+    color: #fff;
+}
+
+.clinic-setup-mode-target { background: #f5f3ff; border-color: #ddd7f5; }
+.clinic-setup-mode h2 { margin: .65rem 0 0; font-size: clamp(1.35rem, 3vw, 1.65rem); }
+.clinic-setup-mode p { margin-block: .5rem 1rem; }
+.clinic-setup-mode-current .clinic-setup-mode-example { margin: 0; color: #dedbf0; font-size: .9rem; }
+.clinic-setup-mode .clinic-setup-chip {
+    display: inline-block;
+    background: #e9e4fc;
+    color: #403682;
+    border-radius: 2rem;
+    padding: .15rem .65rem;
+    margin: 0;
+    font-size: .85rem;
+    font-weight: 650;
+}
+
+.clinic-setup-mode-current .clinic-setup-chip { background: #444171; color: #f5f2ff; }
+.clinic-setup-transition {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: clamp(.5rem, 2vw, 1rem);
+}
+
+.clinic-setup-transition span { color: #dedbf0; font-size: .9rem; }
+.clinic-setup-transition strong { display: block; margin-block-start: .2rem; font-size: clamp(1.05rem, 2.5vw, 1.3rem); }
+.clinic-setup-transition .clinic-setup-transition-arrow { color: #c6bcff; font-size: 1.4rem; }
+[dir="rtl"] .clinic-setup-transition-arrow { transform: scaleX(-1); }
+.clinic-setup-date-picker label { display: block; margin-block-end: .55rem; font-weight: 650; }
+.clinic-setup-date-controls { display: flex; flex-wrap: wrap; gap: .5rem; }
+.clinic-setup-date-controls input {
+    flex: 1 1 9rem;
+    min-inline-size: 0;
+    padding: .6rem;
+    border: 1px solid #8993a6;
+    border-radius: .5rem;
+    font: inherit;
+    color: inherit;
+}
+.clinic-setup-date-picker .clinic-setup-error { margin-block-start: .5rem; }
+.clinic-setup-status-panel { margin-block: 1rem; }
+.clinic-setup-status-panel p { margin: 0; }
+.clinic-setup-status-panel h3,
+.clinic-setup-safe h3 { margin: 0; font-size: 1.05rem; }
+.clinic-setup-safe { border-color: #c3e2d3; background: #f1faf5; }
+.clinic-setup-risk { border-color: #edd0d6; background: #fff5f6; color: #812536; }
+.clinic-setup-success { padding: .75rem 1rem; background: #e8f6ee; color: #1b5a3e; border-radius: .5rem; }
+.clinic-setup-confirmation { display: flex; align-items: baseline; gap: .5rem; margin-block: .85rem; }
+.clinic-setup-confirmation input { accent-color: #4943a6; flex: none; }
+
+.clinic-setup-summary > div { background: #f5f6fc; border: 1px solid #e5e6f0; padding: 1rem; }
+.clinic-setup-impact-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .35rem 1rem; margin-block-start: 1.75rem; }
+.clinic-setup-impact-heading h2 { margin: 0; }
+.clinic-setup-impact-heading time { color: #52617a; font-size: .9rem; }
+.clinic-setup-summary dt { color: #52617a; font-size: .88rem; }
+.clinic-setup-summary dd { font-size: clamp(1.1rem, 3vw, 1.45rem); line-height: 1.25; font-variant-numeric: tabular-nums; }
+.clinic-setup-table-wrap { border: 1px solid #dbe2ec; border-radius: .7rem; margin-block: .65rem; }
+.clinic-setup-table { min-inline-size: 47rem; }
+.clinic-setup-table th { color: #43516c; font-size: .87rem; }
+.clinic-setup-table tbody tr:last-child td { border-block-end: 0; }
+.clinic-setup-table-status { display: inline-block; padding: .2rem .55rem; border-radius: 2rem; background: #edf1fa; color: #354468; font-size: .85rem; }
+.clinic-setup-table-protected { color: #704a0c; background: #fff1d4; }
+
+.clinic-setup-secondary {
+    display: inline-block;
+    border: 1px solid #c7c7dc;
+    border-radius: .5rem;
+    padding: .6rem .95rem;
+    background: #fff;
+    color: #433b94;
+    font: inherit;
+    font-weight: 650;
+    text-decoration: none;
+    cursor: pointer;
+}
+.clinic-setup-primary:hover:not(:disabled) { background: #393382; }
+.clinic-setup-secondary:hover { background: #f5f3ff; }
+.clinic-setup-danger:hover { background: #84202e; }
+.clinic-setup :focus-visible { outline: 2px solid #564bc1; outline-offset: 3px; }
+.clinic-setup-force-form { margin-block-start: 1rem; }
+.clinic-setup-force-form > label { font-weight: 650; }
+.clinic-setup-logout { border-block-start: 1px solid #e5e9f2; padding-block-start: 1rem; }
+
+@media (max-width: 47rem) {
+    .clinic-setup-grid, .clinic-setup-change-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 36rem) {
+    .clinic-setup-impact .clinic-setup-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+    .clinic-setup-impact .clinic-setup-summary > div { padding: .65rem; }
 }

@@ -11,7 +11,7 @@
     <link rel="stylesheet" href="~/css/clinic-setup.css" asp-append-version="true" />
 </head>
 <body>
-    <main class="clinic-setup">
+    <main class="clinic-setup @(ViewData["ClinicSetupWide"] is true ? "clinic-setup-wide" : null)">
         @RenderBody()
         <form asp-controller="Authentication" asp-action="Logout" method="post" class="clinic-setup-logout">
             <button type="submit" class="clinic-setup-link">@_localization["LogOut"]</button>

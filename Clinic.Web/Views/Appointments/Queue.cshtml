@@ -30,7 +30,7 @@
                             <div>
                                 <h6 class="mb-1">@appointment.PatientName</h6>
                                 <div class="d-flex gap-2 align-items-center">
-                                    <span class="badge bg-label-secondary">#@appointment.QueueNumber</span>
+                                    <span class="badge bg-label-secondary" dir="ltr">@AppointmentDisplay.BookingReference(appointment.BookingMode, appointment.AppointmentDate, appointment.QueueNumber, prefixQueueNumber: true)</span>
                                     <span class="badge status-badge" data-status="@appointment.Status">@_localization[appointment.Status.ToString()]</span>
                                 </div>
                             </div>
@@ -117,7 +117,7 @@
                                 <div>
                                     <h6 class="mb-1">${$('<div>').text(appointment.patientName).html()}</h6>
                                     <div class="d-flex gap-2 align-items-center">
-                                        <span class="badge bg-label-secondary">#${appointment.queueNumber}</span>
+                                        <span class="badge bg-label-secondary" dir="ltr">${$('<div>').text(appointment.bookingReference).html()}</span>
                                         ${statusBadge}
                                     </div>
                                 </div>

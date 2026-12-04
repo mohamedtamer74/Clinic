@@ -8,7 +8,7 @@
         <td>@Model.DoctorName</td>
     }
     <td>@Model.AppointmentDate.ToString("dd/MM/yyyy")</td>
-    <td><span class="badge bg-label-primary">@(Model.QueueNumber == 0 ? "-" : Model.QueueNumber.ToString())</span></td>
+    <td><span class="badge bg-label-primary js-booking-reference" data-mode="@((int)Model.BookingMode)" dir="ltr">@AppointmentDisplay.BookingReference(Model.BookingMode, Model.AppointmentDate, Model.QueueNumber)</span></td>
     <td>@Model.CheckInTime?.ToString("hh:mm tt")</td>
     <td><span class="badge status-badge" data-status="@Model.Status">@_localization[Model.Status.ToString()]</span></td>
     <td>@_localization[Model.Type.ToString()]</td>

@@ -9,7 +9,9 @@ public class AppointmentViewModel : IEntityDto
     public int DoctorId { get; set; }
     public bool CanCheckIn { get; set; }
     public DateTime AppointmentDate { get; set; }
+    public ClinicBookingMode BookingMode { get; set; }
     public int QueueNumber { get; set; }
+    public string? BookingReference { get; set; }
     public DateTime? CheckInTime { get; set; }
     public AppointmentStatus Status { get; set; }
     public AppointmentType Type { get; set; }

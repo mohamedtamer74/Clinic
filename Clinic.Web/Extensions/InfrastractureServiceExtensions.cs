@@ -10,6 +10,7 @@ public static class InfrastractureServiceExtensions
     {
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<IClinicBookingConfiguration, ClinicBookingConfiguration>();
+        services.AddScoped<IClinicBookingForceOperations, ClinicBookingForceOperations>();
         services.AddScoped(typeof(IBaseRepository<>), typeof(BaseRepository<>));
         services.AddScoped(typeof(IImageServices), typeof(ImageServices));
 
@@ -18,8 +19,10 @@ public static class InfrastractureServiceExtensions
     public static IServiceCollection AddServiceDependencies(this IServiceCollection services)
     {
         services.AddScoped<ICurrentUserService, CurrentUserService>();
+        services.AddScoped<ClinicBookingChangePreviewService>();
         services.AddScoped<IDoctorService, DoctorService>();
         services.AddScoped<IAppointmentService, AppointmentService>();
+        services.AddScoped<AppointmentAvailabilityService>();
         services.AddScoped<IInvoiceService, InvoiceService>();
         services.AddScoped<IPatientService, PatientService>();
         services.AddScoped<IPrescriptionService, PrescriptionService>();

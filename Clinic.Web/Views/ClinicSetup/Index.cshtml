@@ -2,20 +2,64 @@
 @{
     Layout = "_ClinicSetupLayout";
     ViewData["Title"] = _localization[Model.IsConfigured ? "ClinicSetupSettings" : "ClinicSetupChooseTitle"].Value;
+    ViewData["ClinicSetupWide"] = Model.IsConfigured;
 }
 
-<h1>@ViewData["Title"]</h1>
 @if (Model.IsConfigured)
 {
-    <p>@_localization["ClinicSetupSavedMode"] <strong>@_localization[Model.Mode == ClinicBookingMode.Queue ? "ClinicSetupQueue" : "ClinicSetupTimed"]</strong></p>
-    @if (Model.Mode == ClinicBookingMode.Timed)
+    var currentIsQueue = Model.Mode == ClinicBookingMode.Queue;
+    var currentLabel = currentIsQueue ? "ClinicSetupQueue" : "ClinicSetupTimed";
+    var targetLabel = currentIsQueue ? "ClinicSetupTimed" : "ClinicSetupQueue";
+    var canStartChange = Model.ScheduledEffectiveDate is null && Model.LatestForceOperation?.Status != ClinicBookingForceStatus.Pending;
+
+    <header class="clinic-setup-heading">
+        <h1>@ViewData["Title"]</h1>
+        <a class="clinic-setup-secondary" asp-controller="Home" asp-action="Index">@_localization["ClinicSetupOpen"]</a>
+    </header>
+
+    @if (TempData["ClinicBookingChangeSaved"] is true)
     {
-        <p class="clinic-setup-note">@_localization["ClinicSetupTimedAvailability"]</p>
+        <p class="clinic-setup-success" role="status">@_localization["ClinicBookingChangeSaved"]</p>
     }
-    <a class="clinic-setup-primary" asp-controller="Home" asp-action="Index">@_localization["ClinicSetupOpen"]</a>
+    <div class="clinic-setup-grid">
+        <section class="clinic-setup-mode clinic-setup-mode-current" aria-labelledby="active-booking-mode">
+            <p class="clinic-setup-chip">@_localization["ClinicBookingChangeCurrent"]</p>
+            <h2 id="active-booking-mode">@_localization[currentLabel]</h2>
+            <p>@_localization[currentIsQueue ? "ClinicSetupQueueDescription" : "ClinicSetupTimedDescription"]</p>
+            <p class="clinic-setup-mode-example">@_localization[currentIsQueue ? "ClinicSetupQueueExample" : "ClinicSetupTimedExample"]</p>
+        </section>
+        <section class="clinic-setup-mode clinic-setup-mode-target" aria-labelledby="proposed-booking-mode">
+            <p class="clinic-setup-chip">@_localization["ClinicBookingChangeTarget"]</p>
+            <h2 id="proposed-booking-mode">@_localization[targetLabel]</h2>
+            <p>@_localization[currentIsQueue ? "ClinicSetupTimedDescription" : "ClinicSetupQueueDescription"]</p>
+            @if (canStartChange)
+            {
+                <a class="clinic-setup-primary" asp-action="PreviewChange">@_localization["ClinicBookingChangePreview"]</a>
+            }
+        </section>
+    </div>
+    @if (Model.ScheduledMode is { } scheduledMode && Model.ScheduledEffectiveDate is { } effectiveDate)
+    {
+        var modeLabel = _localization[scheduledMode == ClinicBookingMode.Queue ? "ClinicSetupQueue" : "ClinicSetupTimed"].Value;
+        <section class="clinic-setup-panel clinic-setup-status-panel" aria-label="@_localization["ClinicBookingChangeTarget"]">
+            <strong>@_localization["ClinicBookingChangeScheduled", modeLabel, effectiveDate.ToString("dd/MM/yyyy")]</strong>
+            @if (scheduledMode == ClinicBookingMode.Timed)
+            {
+                <p class="clinic-setup-note">@_localization["ClinicBookingChangeTimedNotice"]</p>
+            }
+        </section>
+    }
+    @if (Model.LatestForceOperation is { } operation)
+    {
+        <section class="clinic-setup-panel clinic-setup-status-panel" aria-label="@_localization["ClinicBookingForceTrack"]">
+            <p>@_localization[$"ClinicBookingForceStatus{operation.Status}"]</p>
+            <a class="clinic-setup-secondary" asp-action="ChangeOperation" asp-route-id="@operation.Id">@_localization["ClinicBookingForceTrack"]</a>
+        </section>
+    }
 }
 else
 {
+    <h1>@ViewData["Title"]</h1>
     <p id="clinic-setup-impact">@_localization["ClinicSetupImpact"]</p>
     <form asp-action="Save" method="post" id="clinic-setup-form">
         <fieldset aria-describedby="clinic-setup-impact clinic-setup-error">

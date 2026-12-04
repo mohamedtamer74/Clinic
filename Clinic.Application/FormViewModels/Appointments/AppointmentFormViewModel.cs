@@ -24,6 +24,7 @@ public class AppointmentFormViewModel : IEntityDto
     [Required(ErrorMessage = Errors.RequiredField)]
     [Display(Name = DisplayNames.AppointmentDate)]
     public DateTime AppointmentDate { get; set; }
+    public TimeOnly? AppointmentTime { get; set; }
 
     public IEnumerable<SelectListItem>? Doctors { get; set; }
     public IEnumerable<SelectListItem>? AppointmentTypes { get; set; }

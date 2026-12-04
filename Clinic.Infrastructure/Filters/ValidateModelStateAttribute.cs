@@ -6,9 +6,11 @@ namespace Clinic.Infrastructure.Filters;
 
 public class ValidateModelStateAttribute : ActionFilterAttribute
 {
+    public bool ReturnBadRequest { get; set; } = true;
+
     public override void OnActionExecuting(ActionExecutingContext context)
     {
-        if (!context.ModelState.IsValid)
+        if (ReturnBadRequest && !context.ModelState.IsValid)
         {
             StringBuilder sb = new StringBuilder();
 

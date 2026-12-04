@@ -180,7 +180,7 @@
                             <th>@_localization[DisplayNames.AppointmentDate]</th>
                             <th>@_localization[DisplayNames.Doctor]</th>
                             <th>@_localization[DisplayNames.AppointmentType]</th>
-                            <th>@_localization[DisplayNames.QueueNumber]</th>
+                            <th>@_localization["BookingQueueOrTime"]</th>
                             <th>@_localization[DisplayNames.AppointmentStatus]</th>
                             <th>@_localization["Details"]</th>
                         </tr>
@@ -192,7 +192,7 @@
                                 <td>@appt.AppointmentDate.ToString("dd/MM/yyyy")</td>
                                 <td>@appt.DoctorName</td>
                                 <td>@_localization[appt.Type.ToString()]</td>
-                                <td>@appt.QueueNumber</td>
+                                <td><bdi dir="ltr">@AppointmentDisplay.BookingReference(appt.BookingMode, appt.AppointmentDate, appt.QueueNumber)</bdi></td>
                                 <td>
                                     <span class="badge status-badge" data-status="@appt.Status">
                                         @_localization[appt.Status.ToString()]

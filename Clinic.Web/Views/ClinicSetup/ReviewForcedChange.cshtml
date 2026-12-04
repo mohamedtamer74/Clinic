@@ -1,0 +1,43 @@
+@model ClinicBookingForceReviewViewModel
+@{
+    Layout = "_ClinicSetupLayout";
+    ViewData["Title"] = _localization["ClinicBookingForceFinalTitle"].Value;
+    var date = Model.Preview.EffectiveDate;
+    var targetMode = _localization[Model.TargetMode == ClinicBookingMode.Queue ? "ClinicSetupQueue" : "ClinicSetupTimed"].Value;
+}
+
+<a class="clinic-setup-back" asp-action="PreviewChange" asp-route-effectiveDate="@date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">@_localization["ClinicBookingChangePreview"]</a>
+<header class="clinic-setup-heading">
+    <div>
+        <h1>@ViewData["Title"]</h1>
+        <p>@_localization["ClinicBookingChangeTarget"] <strong>@targetMode</strong></p>
+    </div>
+</header>
+<p class="clinic-setup-panel clinic-setup-risk">@_localization["ClinicBookingForceFirstImpact", Model.Preview.CancellableCount, date.ToString("dd/MM/yyyy")]</p>
+<dl class="clinic-setup-summary">
+    <div><dt>@_localization["ClinicBookingChangeRefundCount"]</dt><dd>@Model.Preview.RefundCount</dd></div>
+    <div><dt>@_localization["ClinicBookingChangeRefundTotal"]</dt><dd>@Model.Preview.ExpectedRefundTotal.ToString("N2") @_localization["Currency"]</dd></div>
+</dl>
+<p class="clinic-setup-warning">@_localization["ClinicBookingForceRefundsPending"]</p>
+@if (Model.TargetMode == ClinicBookingMode.Timed)
+{
+    <p class="clinic-setup-warning">@_localization["ClinicBookingChangeTimedNotice"]</p>
+}
+<form asp-action="ForceChange" method="post" class="clinic-setup-force-form clinic-setup-panel">
+    <input type="hidden" asp-for="Proof" />
+    <label for="reason">@_localization["ClinicBookingForceReason"]</label>
+    <textarea id="reason" name="reason" rows="4" maxlength="500" required></textarea>
+    <button type="button" class="clinic-setup-danger" data-dialog-open="final-force-review" data-check-form>@_localization["ClinicBookingForceFinalCheck"]</button>
+    <dialog id="final-force-review" class="clinic-setup-dialog" aria-labelledby="final-force-title">
+        <h2 id="final-force-title">@_localization["ClinicBookingForceFinalCheck"]</h2>
+        <p>@_localization["ClinicBookingForceFirstImpact", Model.Preview.CancellableCount, date.ToString("dd/MM/yyyy")]</p>
+        <div class="clinic-setup-actions">
+            <button type="button" class="clinic-setup-secondary" data-dialog-close autofocus>@_localization["ClinicBookingForceBack"]</button>
+            <button type="submit" name="confirmed" value="true" class="clinic-setup-danger">@_localization["ClinicBookingForceExecute"]</button>
+        </div>
+    </dialog>
+</form>
+
+@section Scripts {
+    <script src="~/js/clinic-booking-change.js" asp-append-version="true"></script>
+}

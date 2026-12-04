@@ -3,6 +3,9 @@
     ViewBag.Title = _localization["Appointments"];
     var canViewAffectedAppointments = User.IsInRole(AppRoles.Admin) || User.IsInRole(AppRoles.Assistant);
     var showAffectedAppointments = canViewAffectedAppointments && Context.Request.Query["affectedByDoctorLeave"] == "true";
+    var todayMode = (ClinicBookingMode?)ViewBag.TodayBookingMode ?? ClinicBookingMode.Queue;
+    var todayLabel = _localization[todayMode == ClinicBookingMode.Timed ? "BookingScheduledTime" : DisplayNames.QueueNumber];
+    var historyLabel = _localization["BookingQueueOrTime"];
 }
 
 <link rel="stylesheet" href="~/assets/vendor/libs/flatpickr/flatpickr.css" />
@@ -84,7 +87,8 @@
                             <th data-name="@nameof(AppointmentViewModel.DoctorName)">@_localization[DisplayNames.Doctor]</th>
                         }
                         <th data-name="@nameof(AppointmentViewModel.AppointmentDate)">@_localization[DisplayNames.AppointmentDate]</th>
-                        <th data-name="@nameof(AppointmentViewModel.QueueNumber)">@_localization[DisplayNames.QueueNumber]</th>
+                        <th class="js-no-sort"><span id="booking-reference-heading" data-today-label="@todayLabel" data-today-mode="@((int)todayMode)"
+                            data-history-label="@historyLabel">@(showAffectedAppointments ? historyLabel : todayLabel)</span></th>
                         <th data-name="@nameof(AppointmentViewModel.CheckInTime)">@_localization[DisplayNames.CheckInTime]</th>
                         <th data-name="@nameof(AppointmentViewModel.Status)">@_localization[DisplayNames.AppointmentStatus]</th>
                         <th data-name="@nameof(AppointmentViewModel.Type)">@_localization[DisplayNames.AppointmentType]</th>

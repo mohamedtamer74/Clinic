@@ -101,7 +101,7 @@ public class VisitsController : BaseController<Visit, VisitViewModel, VisitFormV
         var doctorId = await _doctorService.GetDoctorIdByUserIdAsync(User.GetUserId() ?? 0, cancellationToken: HttpContext.RequestAborted);
         if (appointment.DoctorId != doctorId)
             return Forbid();
-        if (appointment.AppointmentDate.Date != DateTime.UtcNow.Date || appointment.Status != AppointmentStatus.InProgress)
+        if (appointment.AppointmentDate.Date != ClinicBookingCalendar.Now.Date || appointment.Status != AppointmentStatus.InProgress)
             return RedirectToAction("Queue", "Appointments");
 
         var viewModel = new VisitFormViewModel
@@ -142,7 +142,7 @@ public class VisitsController : BaseController<Visit, VisitViewModel, VisitFormV
             return View(viewModel);
 
         if (appointment.Status != AppointmentStatus.InProgress || appointment.VisitId.HasValue ||
-            appointment.AppointmentDate.Date != DateTime.UtcNow.Date)
+            appointment.AppointmentDate.Date != ClinicBookingCalendar.Now.Date)
         {
             ModelState.AddModelError(string.Empty, _localization[Errors.MustBeInProgress]);
             return View(viewModel);

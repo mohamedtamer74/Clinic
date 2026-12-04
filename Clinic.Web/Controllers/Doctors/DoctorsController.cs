@@ -1,4 +1,5 @@
 using Clinic.Application.Services;
+using Clinic.Infrastructure.Filters;
 
 namespace Clinic.Web.Controllers;
 
@@ -37,6 +38,7 @@ public class DoctorsController : BaseAjaxController<Doctor, DoctorViewModel, Doc
         return View("Form", viewModel);
     }
 
+    [ValidateModelState(ReturnBadRequest = false)]
     public override async Task<IActionResult> Create(DoctorFormViewModel viewModel)
     {
         var success = await _doctorService.CreateDoctorAsync(viewModel, User.GetUserId(), ModelState);
@@ -63,6 +65,7 @@ public class DoctorsController : BaseAjaxController<Doctor, DoctorViewModel, Doc
         return View("Form", viewModel);
     }
 
+    [ValidateModelState(ReturnBadRequest = false)]
     public override async Task<IActionResult> Edit(DoctorFormViewModel viewModel)
     {
         var result = await _doctorService.EditDoctorAsync(viewModel, User.GetUserId(), ModelState);

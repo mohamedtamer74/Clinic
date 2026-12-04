@@ -9,7 +9,9 @@ public class WorkflowConcurrencyFilter(IStringLocalizer<Appointment> localizer) 
     {
         if (context.Exception is DbUpdateConcurrencyException ||
             context.Exception is SqlException { Number: 1205 } ||
-            context.Exception is DbUpdateException { InnerException: SqlException { Number: 1205 } })
+            context.Exception is DbUpdateException { InnerException: SqlException { Number: 1205 } } ||
+            context.Exception is DbUpdateException { InnerException: SqlException { Number: 2601 or 2627 } duplicate } &&
+            duplicate.Message.Contains("IX_Appointments_ActiveTimedSlot", StringComparison.Ordinal))
         {
             context.Result = new ConflictObjectResult(localizer["WorkflowChanged"].Value);
             context.ExceptionHandled = true;

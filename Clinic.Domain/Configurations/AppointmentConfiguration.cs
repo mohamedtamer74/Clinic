@@ -8,6 +8,12 @@ public class AppointmentConfiguration : IEntityTypeConfiguration<Appointment>
     public void Configure(EntityTypeBuilder<Appointment> builder)
     {
         builder.HasIndex(a => new { a.DoctorId, a.AppointmentDate });
+        builder.Property(a => a.BookingMode).HasDefaultValue(ClinicBookingMode.Queue);
+        builder.HasIndex(a => new { a.DoctorId, a.AppointmentDate }, "IX_Appointments_ActiveTimedSlot")
+            .IsUnique().HasFilter($"[BookingMode] = {(int)ClinicBookingMode.Timed} AND [Status] <> {(int)AppointmentStatus.Cancelled} AND [LastAction] <> N'D'");
+        builder.ToTable(table => table.HasCheckConstraint("CK_Appointments_BookingSlot",
+            $"([BookingMode] = {(int)ClinicBookingMode.Queue} AND [SlotDurationMinutes] IS NULL) OR " +
+            $"([BookingMode] = {(int)ClinicBookingMode.Timed} AND [SlotDurationMinutes] IS NOT NULL AND [SlotDurationMinutes] > 0 AND [SlotDurationMinutes] <= 1440)"));
         // One Patient → Many Appointments
         builder.HasOne(a => a.Patient)
             .WithMany(p => p.Appointments)

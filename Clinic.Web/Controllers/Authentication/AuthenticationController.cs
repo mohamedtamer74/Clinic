@@ -9,11 +9,14 @@ public class AuthenticationController : Controller
     private readonly SignInManager<User> _signInManager;
     private readonly UserManager<User> _userManager;
     private readonly IStringLocalizer<AuthenticationController> _localization;
-    public AuthenticationController(SignInManager<User> signInManager, IStringLocalizer<AuthenticationController> localization, UserManager<User> userManager)
+    private readonly IClinicBookingConfiguration _bookingConfiguration;
+    public AuthenticationController(SignInManager<User> signInManager, IStringLocalizer<AuthenticationController> localization,
+        UserManager<User> userManager, IClinicBookingConfiguration bookingConfiguration)
     {
         _signInManager = signInManager;
         _localization = localization;
         _userManager = userManager;
+        _bookingConfiguration = bookingConfiguration;
     }
     [HttpGet]
     public IActionResult SignIn(string returnUrl = null!)
@@ -49,7 +52,15 @@ public class AuthenticationController : Controller
         {
             var result = await _signInManager.PasswordSignInAsync(user, model.Password, isPersistent: true, lockoutOnFailure: true);
             if (result.Succeeded)
+            {
+                if (await _userManager.IsInRoleAsync(user, AppRoles.Admin) &&
+                    await _bookingConfiguration.GetModeAsync(HttpContext.RequestAborted) is null)
+                {
+                    return RedirectToAction(nameof(ClinicSetupController.Index), "ClinicSetup");
+                }
+
                 return LocalRedirect(returnUrl);
+            }
         }
         else
         {

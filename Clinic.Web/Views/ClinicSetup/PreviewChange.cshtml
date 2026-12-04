@@ -1,0 +1,170 @@
+@model ClinicBookingChangeViewModel
+@{
+    Layout = "_ClinicSetupLayout";
+    ViewData["Title"] = _localization["ClinicBookingChangePreview"].Value;
+    ViewData["ClinicSetupWide"] = true;
+    var currentModeLabel = Model.CurrentMode == ClinicBookingMode.Queue ? "ClinicSetupQueue" : "ClinicSetupTimed";
+    var targetModeLabel = Model.TargetMode == ClinicBookingMode.Queue ? "ClinicSetupQueue" : "ClinicSetupTimed";
+    var preview = Model.Preview;
+    var effectiveDate = Model.EffectiveDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+}
+
+<a class="clinic-setup-back" asp-action="Index">@_localization["ClinicSetupSettings"]</a>
+<header class="clinic-setup-heading">
+    <div>
+        <h1>@ViewData["Title"]</h1>
+        <p>@_localization["ClinicBookingChangePreviewOnly"]</p>
+    </div>
+</header>
+<div asp-validation-summary="ModelOnly" class="clinic-setup-error" role="alert"></div>
+@if (TempData["ClinicBookingForceStale"] is true)
+{
+    <p class="clinic-setup-warning" role="alert">@_localization["ClinicBookingForceStale"]</p>
+}
+
+<div class="clinic-setup-change-grid">
+    <div class="clinic-setup-transition">
+        <div>
+            <span>@_localization["ClinicBookingChangeCurrent"]</span>
+            <strong>@_localization[currentModeLabel]</strong>
+        </div>
+        <span class="clinic-setup-transition-arrow" aria-hidden="true">→</span>
+        <div>
+            <span>@_localization["ClinicBookingChangeTarget"]</span>
+            <strong>@_localization[targetModeLabel]</strong>
+        </div>
+    </div>
+    <form method="get" asp-action="PreviewChange" class="clinic-setup-panel clinic-setup-date-picker">
+        <label for="effectiveDate">@_localization["ClinicBookingChangeEffectiveDate"]</label>
+        <div class="clinic-setup-date-controls">
+            <input type="date" id="effectiveDate" name="effectiveDate" value="@effectiveDate"
+                   min="@Model.MinimumDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" required
+                   aria-describedby="clinic-change-date-error" />
+            <button type="submit" class="clinic-setup-primary">@_localization["ClinicBookingChangeReview"]</button>
+        </div>
+        <span asp-validation-for="EffectiveDate" id="clinic-change-date-error" class="clinic-setup-error" role="alert"></span>
+    </form>
+</div>
+<p id="clinic-change-date-edited" class="clinic-setup-note" role="status" hidden>@_localization["ClinicBookingChangeRefreshDate"]</p>
+
+@if (preview is not null)
+{
+    <section id="clinic-change-impact" class="clinic-setup-impact" aria-labelledby="clinic-change-summary">
+        <div class="clinic-setup-impact-heading">
+            <h2 id="clinic-change-summary">@_localization["ClinicBookingChangeSummary"]</h2>
+            <time datetime="@effectiveDate">@Model.EffectiveDate.ToString("d MMMM yyyy", CultureInfo.CurrentUICulture)</time>
+        </div>
+        <dl class="clinic-setup-summary">
+            <div><dt>@_localization["ClinicBookingChangeCancellableCount"]</dt><dd>@preview.CancellableCount</dd></div>
+            <div><dt>@_localization["ClinicBookingChangeWithoutRefund"]</dt><dd>@preview.WithoutRefundCount</dd></div>
+            <div><dt>@_localization["ClinicBookingChangeRefundCount"]</dt><dd>@preview.RefundCount</dd></div>
+            <div><dt>@_localization["ClinicBookingChangeRefundTotal"]</dt><dd>@preview.ExpectedRefundTotal.ToString("N2") @_localization["Currency"]</dd></div>
+        </dl>
+        @if (preview.ProtectedCount > 0)
+        {
+            <p class="clinic-setup-warning">@_localization["ClinicBookingChangeProtectedCount", preview.ProtectedCount]</p>
+        }
+
+        @if (Model.HasPendingChange)
+        {
+            <p class="clinic-setup-warning">@_localization["ClinicBookingChangeAlreadyPending"]</p>
+        }
+        else if (preview.EarliestDateKeepingBookings is { } suggestedDate && suggestedDate > Model.EffectiveDate)
+        {
+            <div class="clinic-setup-panel clinic-setup-status-panel clinic-setup-safe">
+                <div>
+                    <h3>@_localization["ClinicBookingChangeSuggestedDate"]</h3>
+                    <p><strong><time datetime="@suggestedDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">@suggestedDate.ToString("d MMMM yyyy", CultureInfo.CurrentUICulture)</time></strong></p>
+                </div>
+                <a class="clinic-setup-primary" asp-action="PreviewChange"
+                   asp-route-effectiveDate="@suggestedDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">@_localization["ClinicBookingChangeUseSuggestedDate"]</a>
+            </div>
+        }
+
+        @if (preview.Rows.Count == 0)
+        {
+            <div class="clinic-setup-panel clinic-setup-safe">
+                <h3>@_localization["ClinicBookingChangeEmpty"]</h3>
+                @if (!Model.HasPendingChange)
+                {
+                    if (Model.TargetMode == ClinicBookingMode.Timed)
+                    {
+                        <p>@_localization["ClinicBookingChangeTimedNotice"]</p>
+                    }
+                    <form asp-action="SaveChange" method="post">
+                        <input type="hidden" name="effectiveDate" value="@effectiveDate" />
+                        <input type="hidden" name="targetMode" value="@Model.TargetMode" />
+                        <label class="clinic-setup-confirmation">
+                            <input type="checkbox" name="confirmed" value="true" required />
+                            <span>@_localization["ClinicBookingChangeConfirm", _localization[targetModeLabel].Value, Model.EffectiveDate.ToString("dd/MM/yyyy")]</span>
+                        </label>
+                        <button type="submit" class="clinic-setup-primary">@_localization["ClinicBookingChangeSaveDate"]</button>
+                    </form>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="clinic-setup-panel clinic-setup-status-panel">
+                <h3 id="affected-bookings-title">@_localization["ClinicBookingChangeAffectedBookings"]</h3>
+                <a class="clinic-setup-secondary" asp-action="ExportChangePreview" asp-route-effectiveDate="@effectiveDate">@_localization["ExportExcel"]</a>
+            </div>
+            <div class="clinic-setup-table-wrap" tabindex="0" role="region" aria-labelledby="affected-bookings-title">
+                <table class="clinic-setup-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">@_localization["ClinicBookingChangeBookingId"]</th>
+                            <th scope="col">@_localization["AppointmentDate"]</th>
+                            <th scope="col">@_localization["Doctor"]</th>
+                            <th scope="col">@_localization["Patient"]</th>
+                            <th scope="col">@_localization["AppointmentStatus"]</th>
+                            <th scope="col">@_localization["InvoiceStatus"]</th>
+                            <th scope="col">@_localization["ClinicBookingChangeEligibility"]</th>
+                            <th scope="col">@_localization["RefundDue"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in preview.Rows.Take(ClinicBookingChangeViewModel.VisibleRowLimit))
+                        {
+                            <tr>
+                                <td>@row.AppointmentId</td>
+                                <td><bdi dir="ltr">@row.AppointmentDate.ToString("dd/MM/yyyy")</bdi></td>
+                                <td>@row.DoctorName</td>
+                                <td>@row.PatientName</td>
+                                <td>@_localization[row.AppointmentStatus.ToString()]</td>
+                                <td>@_localization[row.InvoiceStatus?.ToString() ?? "ClinicBookingChangeNoInvoice"]</td>
+                                <td><span class="clinic-setup-table-status @(!row.CanCancel ? "clinic-setup-table-protected" : null)">@_localization[row.CanCancel ? "ClinicBookingChangeEligible" : "ClinicBookingChangeProtected"]</span></td>
+                                <td>@row.ExpectedRefund.ToString("N2")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            @if (preview.Rows.Count > ClinicBookingChangeViewModel.VisibleRowLimit)
+            {
+                <p class="clinic-setup-note">@_localization["ClinicBookingChangeVisibleRows", ClinicBookingChangeViewModel.VisibleRowLimit, preview.Rows.Count]</p>
+            }
+            @if (!Model.HasPendingChange && preview.ProtectedCount == 0)
+            {
+                <div class="clinic-setup-panel clinic-setup-status-panel clinic-setup-risk">
+                    <p>@_localization["ClinicBookingForceFirstImpact", preview.CancellableCount, Model.EffectiveDate.ToString("dd/MM/yyyy")]</p>
+                    <button type="button" class="clinic-setup-danger" data-dialog-open="first-force-review">@_localization["ClinicBookingForceStart"]</button>
+                </div>
+                <dialog id="first-force-review" class="clinic-setup-dialog" aria-labelledby="first-force-title">
+                    <h2 id="first-force-title">@_localization["ClinicBookingForceFirstTitle"]</h2>
+                    <p>@_localization["ClinicBookingForceFirstImpact", preview.CancellableCount, Model.EffectiveDate.ToString("dd/MM/yyyy")]</p>
+                    <form asp-action="ReviewForcedChange" method="post" class="clinic-setup-actions">
+                        <input type="hidden" name="effectiveDate" value="@effectiveDate" />
+                        <input type="hidden" name="reviewed" value="true" />
+                        <button type="button" class="clinic-setup-secondary" data-dialog-close autofocus>@_localization["ClinicBookingForceBack"]</button>
+                        <button type="submit" class="clinic-setup-danger">@_localization["ClinicBookingForceContinue"]</button>
+                    </form>
+                </dialog>
+            }
+        }
+    </section>
+}
+
+@section Scripts {
+    <script src="~/js/clinic-booking-change.js" asp-append-version="true"></script>
+}

@@ -5,7 +5,14 @@
 
 <div class="card">
     <div class="card-body">
-        <form id="appointment-form" asp-action="@(Model.Id.HasValue ? "Reschedule" : "Create")" asp-controller="Appointments" method="post">
+        <form id="appointment-form" asp-action="@(Model.Id.HasValue ? "Reschedule" : "Create")" asp-controller="Appointments" method="post"
+              data-days-url="@Url.Action("GetAvailableDays")" data-times-url="@Url.Action("GetAvailableTimes")"
+              data-initial-date="@Model.AppointmentDate.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)"
+              data-initial-time="@(Model.AppointmentTime?.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture))"
+              data-select-doctor="@_localization["SelectDoctor"]" data-loading="@_localization["BookingLoading"]"
+              data-load-error="@_localization["BookingAvailabilityError"]"
+              data-no-days="@_localization["NoAvailableDays"]" data-no-times="@_localization["BookingNoTimes"]"
+              data-am="@_localization["BookingTimeAm"]" data-pm="@_localization["BookingTimePm"]">
             @Html.AntiForgeryToken()
             <input type="hidden" asp-for="Id" />
             <input type="hidden" asp-for="Version" />
@@ -63,21 +70,29 @@
                 </div>
             </div>
 
-            <div class="mb-4" id="available-days-section" style="display: none;">
+            <section class="mb-4" id="available-days-section" aria-labelledby="available-days-title" hidden>
                 <div class="d-flex align-items-center gap-2 mb-3">
                     <div class="bg-primary bg-opacity-10 rounded-circle p-2">
                         <i class="bx bx-calendar text-primary fs-5"></i>
                     </div>
                     <div>
-                        <h6 class="mb-0 fw-semibold">@_localization["SelectDay"]</h6>
-                        <small class="text-muted" id="available-days-count"></small>
+                        <h6 class="mb-0 fw-semibold" id="available-days-title">@_localization["SelectDay"]</h6>
                     </div>
                 </div>
                 <div id="available-days-container" class="row g-2">
                 </div>
-            </div>
+                <p class="text-muted mt-2 mb-0" id="available-days-status" role="status"></p>
+            </section>
 
             <input type="hidden" id="appointment-date-input" asp-for="AppointmentDate" />
+            <input type="hidden" id="appointment-time-input" asp-for="AppointmentTime" />
+
+            <section class="mb-4" id="available-times-section" aria-labelledby="available-times-title" hidden>
+                <h6 id="available-times-title" class="fw-semibold mb-1">@_localization["BookingSelectTime"]</h6>
+                <p class="text-muted small mb-3">@_localization["BookingCairoTime"]</p>
+                <div id="available-times-container" class="d-flex flex-wrap gap-2"></div>
+                <p class="text-muted mt-2 mb-0" id="available-times-status" role="status"></p>
+            </section>
 
             <div class="d-flex gap-2">
                 <button type="submit" class="btn btn-primary" id="submit-btn" disabled>
@@ -149,78 +164,5 @@
 @section Scripts
 {
     <partial name="_ValidationScriptsPartial" />
-    <script>
-        $(document).ready(function () {
-            let selectedDate = null;
-
-            $('.js-select2').select2({
-                width: '100%',
-                placeholder: '@_localization["SelectDoctor"]',
-                allowClear: true
-            });
-
-            $('#doctor-select').on('change', async function () {
-                const doctorId = $(this).val();
-                selectedDate = null;
-                $('#appointment-date-input').val('');
-                $('#available-days-section').hide();
-                $('#submit-btn').prop('disabled', true);
-
-                if (doctorId) {
-                    await loadAvailableDays(doctorId);
-                }
-            });
-
-            if ($('#doctor-select').val()) {
-                loadAvailableDays($('#doctor-select').val());
-            }
-
-            async function loadAvailableDays(doctorId) {
-                try {
-                    const response = await fetch(`/Appointments/GetAvailableDays?doctorId=${doctorId}`);
-                    const days = await response.json();
-                    const container = $('#available-days-container');
-                    const countLabel = $('#available-days-count');
-                    container.empty();
-
-                    if (days.length > 0) {
-                        countLabel.text(`(${days.length} @_localization["Days"])`);
-                        days.forEach(day => {
-                            const col = $('<div class="col-6 col-sm-4 col-md-3 col-lg-2"></div>');
-                            const card = $('<div class="day-card"></div>')
-                                .html(`
-                                    <div class="day-name">${day.dayName}</div>
-                                    <div class="day-date">${day.formattedDate}</div>
-                                `)
-                                .data('date', day.formattedDate);
-                            card.on('click', function () {
-                                $('.day-card').removeClass('selected');
-                                $(this).addClass('selected');
-                                selectedDate = day.formattedDate;
-                                $('#appointment-date-input').val(day.formattedDate);
-                                $('#submit-btn').prop('disabled', false);
-                            });
-                            card.addClass('day-btn');
-                            col.append(card);
-                            container.append(col);
-                        });
-                        $('#available-days-section').show();
-                    } else {
-                        countLabel.text('');
-                        container.html(`
-                            <div class="col-12">
-                                <div class="text-center py-5 border border-dashed rounded-3">
-                                    <i class="bx bx-calendar-x text-muted fs-1 mb-2 d-block"></i>
-                                    <p class="text-muted mb-0">@_localization["NoAvailableDays"]</p>
-                                </div>
-                            </div>
-                        `);
-                        $('#available-days-section').show();
-                    }
-                } catch (error) {
-                    console.error('Error loading available days:', error);
-                }
-            }
-        });
-    </script>
+    <script src="~/js/appointment-booking.js" asp-append-version="true"></script>
 }

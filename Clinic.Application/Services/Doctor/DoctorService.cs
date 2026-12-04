@@ -34,6 +34,7 @@ public class DoctorService : IDoctorService
 
     public async Task<bool> CreateDoctorAsync(DoctorFormViewModel viewModel, int? currentUserId, ModelStateDictionary modelState)
     {
+        await using var transaction = await _unitOfWork.BeginTransactionAsync();
         if (!await PrepareFormAsync(viewModel, isCreate: true, modelState))
             return false;
 
@@ -48,18 +49,24 @@ public class DoctorService : IDoctorService
         var createResult = await _userManager.CreateAsync(user, viewModel.Password!);
         if (!createResult.Succeeded)
         {
-            foreach (var error in createResult.Errors)
-                modelState.AddModelError(string.Empty, _localization[error.Description].Value);
+            AddIdentityErrors(createResult, modelState);
             viewModel.Specialties = await GetSpecialtiesSelectListAsync();
             return false;
         }
 
-        await _userManager.AddToRoleAsync(user, AppRoles.Doctor);
+        var roleResult = await _userManager.AddToRoleAsync(user, AppRoles.Doctor);
+        if (!roleResult.Succeeded)
+        {
+            modelState.AddModelError(string.Empty, _localization["UserRoleAssignmentFailed"].Value);
+            viewModel.Specialties = await GetSpecialtiesSelectListAsync();
+            return false;
+        }
 
         var doctor = BuildDoctorEntity(viewModel, user.Id);
         doctor.SetCreatedOn(currentUserId);
         await _doctorRepository.AddAsync(doctor);
         await _unitOfWork.Complete();
+        await transaction.CommitAsync();
 
         return true;
     }
@@ -69,17 +76,7 @@ public class DoctorService : IDoctorService
         if (!viewModel.Id.HasValue)
             return null;
 
-        if (viewModel.UserId <= 0)
-        {
-            viewModel.UserId = await _doctorRepository.AsQueryable()
-                .Where(d => d.Id == viewModel.Id)
-                .Select(d => d.UserId)
-                .FirstOrDefaultAsync();
-        }
-
-        if (!await PrepareFormAsync(viewModel, isCreate: false, modelState))
-            return false;
-
+        await using var transaction = await _unitOfWork.BeginTransactionAsync();
         var doctor = await _doctorRepository.AsQueryable()
             .Include(d => d.User)
             .Include(d => d.Schedules)
@@ -88,25 +85,25 @@ public class DoctorService : IDoctorService
         if (doctor is null)
             return null;
 
+        viewModel.UserId = doctor.UserId;
+        if (!await PrepareFormAsync(viewModel, isCreate: false, modelState))
+            return false;
+
         doctor.User.Name = viewModel.Name;
         doctor.User.UserName = viewModel.UserName;
         doctor.User.PhoneNumber = viewModel.PhoneNumber;
         doctor.User.SetLastUpdatedOn(currentUserId);
 
-        if (!string.IsNullOrWhiteSpace(viewModel.Password))
+        var updateResult = string.IsNullOrWhiteSpace(viewModel.Password)
+            ? await _userManager.UpdateAsync(doctor.User)
+            : await _userManager.ResetPasswordAsync(doctor.User,
+                await _userManager.GeneratePasswordResetTokenAsync(doctor.User), viewModel.Password);
+        if (!updateResult.Succeeded)
         {
-            await _userManager.RemovePasswordAsync(doctor.User);
-            var passwordResult = await _userManager.AddPasswordAsync(doctor.User, viewModel.Password);
-            if (!passwordResult.Succeeded)
-            {
-                foreach (var error in passwordResult.Errors)
-                    modelState.AddModelError(nameof(viewModel.Password), _localization[error.Description].Value);
-                viewModel.Specialties = await GetSpecialtiesSelectListAsync();
-                return false;
-            }
+            AddIdentityErrors(updateResult, modelState);
+            viewModel.Specialties = await GetSpecialtiesSelectListAsync();
+            return false;
         }
-
-        await _userManager.UpdateAsync(doctor.User);
 
         doctor.SpecialtyId = viewModel.SelectSpecialty;
         doctor.ExaminationPrice = viewModel.ExaminationPrice;
@@ -115,6 +112,7 @@ public class DoctorService : IDoctorService
 
         await ReplaceSchedulesAsync(doctor, viewModel, currentUserId);
         await _unitOfWork.Complete();
+        await transaction.CommitAsync();
 
         return true;
     }
@@ -361,36 +359,50 @@ public class DoctorService : IDoctorService
 
     private async Task<bool> PrepareFormAsync(DoctorFormViewModel viewModel, bool isCreate, ModelStateDictionary modelState)
     {
-        if (!isCreate && string.IsNullOrWhiteSpace(viewModel.Password))
-            modelState.Remove(nameof(viewModel.Password));
-
         if (isCreate && string.IsNullOrWhiteSpace(viewModel.Password))
             modelState.AddModelError(nameof(viewModel.Password), _localization[Errors.RequiredField].Value);
 
-        //var errors = ValidateDoctor(viewModel);
-        //foreach (var error in errors)
-        //    modelState.AddModelError(string.Empty, error);
+        var specialtyExists = await _specialtyRepository.AsQueryable().AsNoTracking()
+            .AnyAsync(specialty => specialty.Id == viewModel.SelectSpecialty);
+        if (!specialtyExists)
+            modelState.AddModelError(nameof(viewModel.SelectSpecialty), _localization["DoctorSpecialtyUnavailable"].Value);
 
-        //if (errors.Any())
-        //{
-        //    viewModel.Specialties = await GetSpecialtiesSelectListAsync();
-        //    return false;
-        //}
+        var schedules = viewModel.DoctorSchedules;
+        if (schedules.Count == 0)
+            modelState.AddModelError(nameof(viewModel.DoctorSchedules), _localization["AtLeastOneScheduleRequired"].Value);
+        else if (schedules.Any(schedule => !Enum.IsDefined((DayOfWeek)schedule.WeekDay) ||
+                     schedule.StartTime < TimeSpan.Zero || schedule.EndTime >= TimeSpan.FromDays(1) ||
+                     schedule.StartTime >= schedule.EndTime || schedule.MaxPatientsPerDay <= 0) ||
+                 schedules.Select(schedule => schedule.WeekDay).Distinct().Count() != schedules.Count)
+            modelState.AddModelError(nameof(viewModel.DoctorSchedules), _localization["DoctorScheduleInvalid"].Value);
 
-        //if (Regex.IsMatch(viewModel.UserName, @"\p{IsArabic}"))
-        //{
-        //    modelState.AddModelError(nameof(viewModel.UserName), "لا يُسمح باستخدام الأحرف العربية في اسم المستخدم");
-        //    viewModel.Specialties = await GetSpecialtiesSelectListAsync();
-        //    return false;
-        //}
+        if (modelState.IsValid)
+            await ValidateScheduleConflictsAsync(viewModel, modelState);
 
-        if (!await ValidateScheduleConflictsAsync(viewModel, modelState))
-        {
+        if (!modelState.IsValid)
             viewModel.Specialties = await GetSpecialtiesSelectListAsync();
-            return false;
-        }
 
-        return true;
+        return modelState.IsValid;
+    }
+
+    private void AddIdentityErrors(IdentityResult result, ModelStateDictionary modelState)
+    {
+        foreach (var error in result.Errors)
+        {
+            var field = error.Code switch
+            {
+                nameof(IdentityErrorDescriber.InvalidUserName) or nameof(IdentityErrorDescriber.DuplicateUserName) => nameof(DoctorFormViewModel.UserName),
+                _ when error.Code.StartsWith("Password", StringComparison.Ordinal) => nameof(DoctorFormViewModel.Password),
+                _ => string.Empty
+            };
+            var message = error.Code switch
+            {
+                nameof(IdentityErrorDescriber.PasswordTooShort) => _localization[error.Code, _userManager.Options.Password.RequiredLength],
+                nameof(IdentityErrorDescriber.PasswordRequiresUniqueChars) => _localization[error.Code, _userManager.Options.Password.RequiredUniqueChars],
+                _ => _localization[error.Code]
+            };
+            modelState.AddModelError(field, message.ResourceNotFound ? error.Description : message.Value);
+        }
     }
 
     private async Task<bool> ValidateScheduleConflictsAsync(DoctorFormViewModel viewModel, ModelStateDictionary modelState)

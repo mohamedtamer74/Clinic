@@ -179,7 +179,7 @@ public class InvoicesController : BaseController<Invoice, InvoiceViewModel, Invo
             .Select(a => new
             {
                 Value = a.Id.ToString(),
-                Text = $"{a.AppointmentDate:yyyy-MM-dd} - {_localization[DisplayNames.Dr]}. {a.Doctor.User.Name} ({_localization[a.Type.ToString()].Value})"
+                Text = $"{a.AppointmentDate.ToString(a.BookingMode == ClinicBookingMode.Timed ? "yyyy-MM-dd HH:mm" : "yyyy-MM-dd")} - {_localization[DisplayNames.Dr]}. {a.Doctor.User.Name} ({_localization[a.Type.ToString()].Value})"
             })
             .ToListAsync(HttpContext.RequestAborted);
 
@@ -254,7 +254,7 @@ public class InvoicesController : BaseController<Invoice, InvoiceViewModel, Invo
 
     private async Task SetCheckInAvailabilityAsync(IEnumerable<InvoiceViewModel> items)
     {
-        var now = DateTime.UtcNow;
+        var now = ClinicBookingCalendar.Now;
         var doctorIds = items.Select(i => i.DoctorId).Distinct().ToArray();
         var activeDoctorIds = (await _unitOfWork.Repository<DoctorSchedule>().AsQueryable().AsNoTracking()
             .Where(s => doctorIds.Contains(s.DoctorId) && s.DayOfWeek == now.DayOfWeek &&

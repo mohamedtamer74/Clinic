@@ -19,6 +19,7 @@ public class ApplicationDbContext : IdentityDbContext<User, Role, int>
 
     // Clinic
     public DbSet<ClinicBookingSettings> ClinicBookingSettings { get; set; }
+    public DbSet<ClinicBookingForceOperation> ClinicBookingForceOperations { get; set; }
     public DbSet<Patient> Patients { get; set; }
     public DbSet<Specialty> Specialties { get; set; }
     public DbSet<Doctor> Doctors { get; set; }

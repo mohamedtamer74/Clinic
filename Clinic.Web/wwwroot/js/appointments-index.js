@@ -66,6 +66,14 @@ var appointmentsIndex = (function () {
         activeTab = $('#appointmentsTabs .nav-link.active').data('type');
         toggleDateRangeFilters(activeTab !== 'today');
 
+        $('#appointmentsTable').on('draw.dt', function () {
+            var $heading = $('#booking-reference-heading');
+            var todayMode = $heading.data('today-mode');
+            var hasOtherMode = $(this).find('.js-booking-reference').toArray()
+                .some(function (reference) { return $(reference).data('mode') !== todayMode; });
+            $heading.text($heading.data(activeTab === 'today' && !hasOtherMode ? 'today-label' : 'history-label'));
+        });
+
         datatable = ServerDataTable.init({
             tableSelector: '#appointmentsTable',
             listUrl: $('#appointmentsTable').data('list-url'),

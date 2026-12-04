@@ -190,6 +190,7 @@ public class ReportsController : Controller
             {
                 Id = a.Id,
                 AppointmentDate = a.AppointmentDate,
+                BookingMode = a.BookingMode,
                 QueueNumber = a.QueueNumber,
                 PatientName = a.Patient.Name,
                 DoctorName = a.Doctor.User.Name,

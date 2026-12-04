@@ -1,5 +1,6 @@
 using Clinic.Controllers.Common;
 using Clinic.Web.Extensions;
+using Clinic.Web.Helpers;
 using Clinic.Web.Hubs;
 using Microsoft.AspNetCore.SignalR;
 
@@ -13,24 +14,41 @@ public class AppointmentsController : BaseController<Appointment, AppointmentVie
     private readonly IDoctorService _doctorService;
     private readonly IBaseRepository<Appointment> _appointmentRepository;
     private readonly IHubContext<AppointmentHub> _hubContext;
+    private readonly IClinicBookingConfiguration _bookingConfiguration;
 
-    public AppointmentsController(IServiceProvider _serviceProvider, IStringLocalizer<Appointment> localization, IAppointmentService appointmentService, IBaseRepository<DoctorSchedule> scheduleRepository, IBaseRepository<Appointment> appointmentRepository, IDoctorService doctorService, IHubContext<AppointmentHub> hubContext) : base(_serviceProvider, localization)
+    public AppointmentsController(IServiceProvider _serviceProvider, IStringLocalizer<Appointment> localization, IAppointmentService appointmentService, IBaseRepository<DoctorSchedule> scheduleRepository, IBaseRepository<Appointment> appointmentRepository, IDoctorService doctorService, IHubContext<AppointmentHub> hubContext, IClinicBookingConfiguration bookingConfiguration) : base(_serviceProvider, localization)
     {
         _appointmentService = appointmentService;
         _scheduleRepository = scheduleRepository;
         _appointmentRepository = appointmentRepository;
         _doctorService = doctorService;
         _hubContext = hubContext;
+        _bookingConfiguration = bookingConfiguration;
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetAvailableDays(int doctorId, CancellationToken cancellationToken)
+    [Authorize(Roles = $"{AppRoles.Admin},{AppRoles.Assistant}")]
+    public async Task<IActionResult> GetAvailableDays(int doctorId, int? appointmentId, CancellationToken cancellationToken)
     {
-        var days = await _appointmentService.GetAvailableDaysAsync(doctorId, cancellationToken);
+        var days = await _appointmentService.GetAvailableDaysAsync(doctorId, cancellationToken, appointmentId);
         return Json(days);
     }
 
-    public override Task<IActionResult> Index() => Task.FromResult<IActionResult>(View());
+    [HttpGet]
+    [Authorize(Roles = $"{AppRoles.Admin},{AppRoles.Assistant}")]
+    public async Task<IActionResult> GetAvailableTimes(int doctorId, DateOnly date, int? appointmentId, CancellationToken cancellationToken)
+    {
+        if (!ModelState.IsValid)
+            return BadRequest();
+
+        return Json(await _appointmentService.GetAvailableTimesAsync(doctorId, date, appointmentId, cancellationToken));
+    }
+
+    public override async Task<IActionResult> Index()
+    {
+        ViewBag.TodayBookingMode = await _bookingConfiguration.GetModeAsync(HttpContext.RequestAborted);
+        return View();
+    }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -119,7 +137,7 @@ public class AppointmentsController : BaseController<Appointment, AppointmentVie
         }
 
         // نبعت إشعار SignalR للدكتور لو الحجز لنفس اليوم
-        if (viewModel.AppointmentDate.Date == DateTime.UtcNow.Date)
+        if (viewModel.AppointmentDate.Date == ClinicBookingCalendar.Now.Date)
         {
             await _hubContext.Clients.Group($"doctor-{viewModel.DoctorId}").SendAsync("RefreshQueue");
         }
@@ -160,7 +178,7 @@ public class AppointmentsController : BaseController<Appointment, AppointmentVie
         if (appointment.DoctorId != doctorId)
             return Forbid();
         if (appointment.Status != AppointmentStatus.Booked || appointment.CheckInTime.HasValue ||
-            appointment.AppointmentDate.Date != DateTime.UtcNow.Date)
+            appointment.AppointmentDate.Date != ClinicBookingCalendar.Now.Date)
             return BadRequest();
 
         var leaveDate = DateOnly.FromDateTime(appointment.AppointmentDate);
@@ -282,6 +300,9 @@ public class AppointmentsController : BaseController<Appointment, AppointmentVie
         var userId = User.GetUserId();
         var doctorId = await _doctorService.GetDoctorIdByUserIdAsync(userId ?? 0, cancellationToken: HttpContext.RequestAborted);
         var queue = await _appointmentService.GetQueueForDoctorAsync(doctorId ?? 0, cancellationToken: HttpContext.RequestAborted);
+        foreach (var appointment in queue)
+            appointment.BookingReference = AppointmentDisplay.BookingReference(appointment.BookingMode,
+                appointment.AppointmentDate, appointment.QueueNumber, prefixQueueNumber: true);
         return Json(queue);
     }
 

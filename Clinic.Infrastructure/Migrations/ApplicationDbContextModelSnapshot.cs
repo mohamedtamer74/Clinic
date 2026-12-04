@@ -33,6 +33,11 @@ namespace Clinic.Infrastructure.Migrations
                     b.Property<DateTime>("AppointmentDate")
                         .HasColumnType("datetime2");
 
+                    b.Property<int>("BookingMode")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(1);
+
                     b.Property<DateTime?>("CheckInTime")
                         .HasColumnType("datetime2");
 
@@ -64,6 +69,9 @@ namespace Clinic.Infrastructure.Migrations
                     b.Property<int>("QueueNumber")
                         .HasColumnType("int");
 
+                    b.Property<int?>("SlotDurationMinutes")
+                        .HasColumnType("int");
+
                     b.Property<int>("Status")
                         .HasColumnType("int");
 
@@ -91,7 +99,69 @@ namespace Clinic.Infrastructure.Migrations
 
                     b.HasIndex("DoctorId", "AppointmentDate");
 
-                    b.ToTable("Appointments");
+                    b.HasIndex(new[] { "DoctorId", "AppointmentDate" }, "IX_Appointments_ActiveTimedSlot")
+                        .IsUnique()
+                        .HasFilter("[BookingMode] = 2 AND [Status] <> 2 AND [LastAction] <> N'D'");
+
+                    b.ToTable("Appointments", t =>
+                        {
+                            t.HasCheckConstraint("CK_Appointments_BookingSlot", "([BookingMode] = 1 AND [SlotDurationMinutes] IS NULL) OR ([BookingMode] = 2 AND [SlotDurationMinutes] IS NOT NULL AND [SlotDurationMinutes] > 0 AND [SlotDurationMinutes] <= 1440)");
+                        });
+                });
+
+            modelBuilder.Entity("Clinic.Domain.Entities.ClinicBookingForceOperation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("BookingCount")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("ConfirmedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("ConfirmedById")
+                        .HasColumnType("int");
+
+                    b.Property<int>("CurrentMode")
+                        .HasColumnType("int");
+
+                    b.Property<DateOnly>("EffectiveDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime?>("FinishedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PreviewRevision")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("RefundCount")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("RefundTotal")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TargetMode")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Status")
+                        .IsUnique()
+                        .HasFilter("[Status] = 0");
+
+                    b.ToTable("ClinicBookingForceOperations");
                 });
 
             modelBuilder.Entity("Clinic.Domain.Entities.ClinicBookingSettings", b =>
@@ -102,11 +172,19 @@ namespace Clinic.Infrastructure.Migrations
                     b.Property<int>("Mode")
                         .HasColumnType("int");
 
+                    b.Property<DateOnly?>("ScheduledEffectiveDate")
+                        .HasColumnType("date");
+
+                    b.Property<int?>("ScheduledMode")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
                     b.ToTable("ClinicBookingSettings", null, t =>
                         {
                             t.HasCheckConstraint("CK_ClinicBookingSettings_Mode", "[Mode] IN (1, 2)");
+
+                            t.HasCheckConstraint("CK_ClinicBookingSettings_ScheduledChange", "([ScheduledMode] IS NULL AND [ScheduledEffectiveDate] IS NULL) OR ([ScheduledMode] IS NOT NULL AND [ScheduledEffectiveDate] IS NOT NULL AND [ScheduledMode] IN (1, 2) AND [ScheduledMode] <> [Mode])");
 
                             t.HasCheckConstraint("CK_ClinicBookingSettings_SingleClinic", "[Id] = 1");
                         });

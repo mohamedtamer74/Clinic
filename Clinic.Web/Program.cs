@@ -1,7 +1,9 @@
 using Clinic.Application.Services.Jobs;
 using Clinic.Infrastructure.DataConfig.Interceptors;
 using Clinic.Web.Extensions;
+using Clinic.Web.Filters;
 using Clinic.Web.Hubs;
+using Clinic.Web.Jobs;
 using Clinic.Web.Middlewares;
 using Hangfire;
 using Hangfire.SqlServer;
@@ -15,8 +17,8 @@ builder.Services.AddControllersWithViews(options =>
 {
     options.Filters.Add(new Microsoft.AspNetCore.Mvc.Authorization.AuthorizeFilter());
     options.Filters.Add<AutoValidateAntiforgeryTokenAttribute>();
-    options.Filters.Add<Clinic.Web.Filters.RequireClinicSetupFilter>();
-    options.Filters.Add<Clinic.Web.Filters.WorkflowConcurrencyFilter>();
+    options.Filters.Add<RequireClinicSetupFilter>();
+    options.Filters.Add<WorkflowConcurrencyFilter>();
 });
 
 builder.Services.AddSignalR();
@@ -56,6 +58,7 @@ builder.Services.AddHangfire(config =>
           }));
 builder.Services.AddHangfireServer();
 builder.Services.AddScoped<AppointmentJobService>();
+builder.Services.AddScoped<ClinicBookingForceWorker>();
 
 builder.Services.AddDbContext<ApplicationDbContext>((sp, options) =>
 {
@@ -75,7 +78,7 @@ var app = builder.Build();
 
 // Configure the HTTP request pipeline.
 app.UseMiddleware<RequestLogger>();
-app.UseExceptionHandler(new Microsoft.AspNetCore.Builder.ExceptionHandlerOptions
+app.UseExceptionHandler(new ExceptionHandlerOptions
 {
     SuppressDiagnosticsCallback = _ => false
 });
@@ -110,6 +113,11 @@ RecurringJob.AddOrUpdate<AppointmentJobService>(
     "mark-expired-appointments-noshow",
     job => job.MarkExpiredAppointmentsNoShowAsync(),
     "*/5 * * * *");
+
+RecurringJob.AddOrUpdate<ClinicBookingForceWorker>(
+    "process-clinic-booking-changes",
+    worker => worker.RunAsync(CancellationToken.None),
+    Cron.Minutely);
 
 
 app.MapControllerRoute(

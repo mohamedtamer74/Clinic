@@ -1,0 +1,38 @@
+@model ClinicBookingForceOperation
+@{
+    Layout = "_ClinicSetupLayout";
+    ViewData["Title"] = _localization["ClinicBookingForceTrack"].Value;
+}
+
+<a class="clinic-setup-back" asp-action="Index">@_localization["ClinicSetupSettings"]</a>
+<header class="clinic-setup-heading"><h1>@ViewData["Title"]</h1></header>
+<p role="status" class="clinic-setup-panel @(Model.Status == ClinicBookingForceStatus.Completed ? "clinic-setup-success" : "clinic-setup-warning")">
+    @_localization[$"ClinicBookingForceStatus{Model.Status}"]
+</p>
+<dl class="clinic-setup-summary">
+    <div><dt>@_localization["ClinicBookingChangeEffectiveDate"]</dt><dd>@Model.EffectiveDate.ToString("dd/MM/yyyy")</dd></div>
+    <div><dt>@_localization["ClinicBookingForceConfirmedBookings"]</dt><dd>@Model.BookingCount</dd></div>
+    <div><dt>@_localization["ClinicBookingChangeRefundCount"]</dt><dd>@Model.RefundCount</dd></div>
+    <div><dt>@_localization["ClinicBookingChangeRefundTotal"]</dt><dd>@Model.RefundTotal.ToString("N2") @_localization["Currency"]</dd></div>
+    <div><dt>@_localization["ClinicBookingForceRecorded"]</dt><dd>@(Model.Status == ClinicBookingForceStatus.Completed ? Model.BookingCount : 0)</dd></div>
+    @if (Model.Status == ClinicBookingForceStatus.Pending)
+    {
+        <div><dt>@_localization["ClinicBookingForceRemaining"]</dt><dd>@Model.BookingCount</dd></div>
+    }
+</dl>
+@if (Model.Status == ClinicBookingForceStatus.Completed)
+{
+    <p>@_localization["ClinicBookingForceRefundsPending"]</p>
+}
+@if (Model.Status == ClinicBookingForceStatus.Pending)
+{
+    <p><progress aria-label="@_localization["ClinicBookingForceTrack"]"></progress></p>
+    <a class="clinic-setup-secondary" asp-action="ChangeOperation" asp-route-id="@Model.Id">@_localization["ClinicBookingForceRefresh"]</a>
+}
+
+@section Scripts {
+    @if (Model.Status == ClinicBookingForceStatus.Pending)
+    {
+        <script>window.setTimeout(() => window.location.reload(), 8000);</script>
+    }
+}

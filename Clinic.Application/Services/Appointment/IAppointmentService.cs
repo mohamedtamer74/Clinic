@@ -14,7 +14,8 @@ public interface IAppointmentService
     Task<List<DoctorViewModel>> GetDoctorsListAsync(CancellationToken cancellationToken = default);
     Task PopulateFormSelectListsAsync(AppointmentFormViewModel viewModel, CancellationToken cancellationToken = default);
     Task<PagedListResult<AppointmentViewModel>> GetPagedAsync(GetFilteredDto filters, int? doctorId, bool? isTodayOnly, int? filterDoctorId, int? filterStatus, DateTime? fromDate, DateTime? toDate, bool affectedByDoctorLeave = false, CancellationToken cancellationToken = default);
-    Task<List<AvailableDayDto>> GetAvailableDaysAsync(int doctorId, CancellationToken cancellationToken = default);
+    Task<List<AvailableDayDto>> GetAvailableDaysAsync(int doctorId, CancellationToken cancellationToken = default, int? excludeAppointmentId = null);
+    Task<List<AvailableTimeDto>> GetAvailableTimesAsync(int doctorId, DateOnly date, int? excludeAppointmentId, CancellationToken cancellationToken);
     Task<Appointment?> GetNextAppointmentAsync(int doctorId, int excludeAppointmentId, CancellationToken cancellationToken = default);
     
     // Queue Management

@@ -8,6 +8,8 @@ public class Appointment : EntityBase
     public Guid Version { get; set; } = Guid.NewGuid();
 
     public DateTime AppointmentDate { get; set; }
+    public ClinicBookingMode BookingMode { get; set; } = ClinicBookingMode.Queue;
+    public int? SlotDurationMinutes { get; set; }
 
     public int QueueNumber { get; set; }
 
@@ -18,8 +20,10 @@ public class Appointment : EntityBase
     public DateTime? CheckInTime { get; set; }
 
     public bool CanChangeBooking => Visit == null && VisitId == null &&
-        (Status == AppointmentStatus.Booked || Status == AppointmentStatus.Waiting ||
-         Status == AppointmentStatus.Skipped || Status == AppointmentStatus.AttendedNotSeen);
+        IsChangeableBookingStatus(Status);
+
+    public static bool IsChangeableBookingStatus(AppointmentStatus status) =>
+        status is AppointmentStatus.Booked or AppointmentStatus.Waiting or AppointmentStatus.Skipped or AppointmentStatus.AttendedNotSeen;
 
     public void CloseUnserved()
     {
