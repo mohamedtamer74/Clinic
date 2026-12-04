@@ -82,8 +82,8 @@
 
 		@if (User.IsInRole(AppRoles.Admin) || User.IsInRole(AppRoles.Assistant))
 		{
-			<li class="menu-item" active-when="Devices">
-				<a asp-controller="Devices" asp-action="Index" class="menu-link">
+			<li class="menu-item" active-when-group="Devices,DeviceCatalog">
+				<a asp-controller="DeviceCatalog" asp-action="Index" class="menu-link">
 					<i class="menu-icon icon-base bx bx-timer"></i>
 					<div>@_localization["Devices"]</div>
 				</a>

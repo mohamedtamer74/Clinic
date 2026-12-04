@@ -31,60 +31,7 @@ public sealed class DevicesController(IUnitOfWork unitOfWork, DeviceBookingServi
 
     [HttpGet]
     [Authorize(Roles = AppRoles.Admin)]
-    public async Task<IActionResult> Configure(int? id, CancellationToken cancellationToken)
-    {
-        if (id is null)
-            return View(new DeviceFormModel());
-
-        var device = await unitOfWork.Repository<ClinicDevice>().AsQueryable().AsNoTracking()
-            .FirstOrDefaultAsync(device => device.Id == id, cancellationToken);
-        if (device is null)
-            return NotFound();
-
-        return View(new DeviceFormModel
-        {
-            Id = device.Id, Version = device.Version, Name = device.Name
-        });
-    }
-
-    [HttpPost]
-    [Authorize(Roles = AppRoles.Admin)]
-    public async Task<IActionResult> Configure(DeviceFormModel model, CancellationToken cancellationToken)
-    {
-        if (!ModelState.IsValid)
-            return View(model);
-
-        await using var transaction = await unitOfWork.BeginTransactionAsync();
-        var repository = unitOfWork.Repository<ClinicDevice>();
-        var name = model.Name.Trim();
-        if (await repository.AsQueryable(includeSoftDeleted: true).AnyAsync(
-            device => device.Name == name && device.Id != model.Id, cancellationToken))
-        {
-            ModelState.AddModelError(nameof(model.Name), localizer["DeviceNameTaken"]);
-            return View(model);
-        }
-        var device = model.Id.HasValue
-            ? await repository.AsQueryable().FirstOrDefaultAsync(device => device.Id == model.Id, cancellationToken)
-            : new ClinicDevice();
-        if (device is null)
-            return NotFound();
-        if (model.Id.HasValue && device.Version != model.Version)
-            return Conflict(localizer["WorkflowChanged"].Value);
-
-        device.Name = name;
-        var userId = User.GetUserId();
-        if (model.Id.HasValue)
-            device.SetLastUpdatedOn(userId);
-        else
-        {
-            device.SetCreatedOn(userId);
-            await repository.AddAsync(device);
-        }
-
-        await unitOfWork.Complete();
-        await transaction.CommitAsync(cancellationToken);
-        return RedirectToAction(nameof(Index));
-    }
+    public IActionResult Configure() => RedirectToAction(nameof(DeviceCatalogController.Index), "DeviceCatalog");
 
     [HttpGet]
     public async Task<IActionResult> Reserve(int? visitId, int? patientId, int? deviceId, DateOnly? date,

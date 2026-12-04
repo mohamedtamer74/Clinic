@@ -1,0 +1,25 @@
+@model DeviceViewModel
+
+<tr>
+    <td>@Model.Name</td>
+    <td>
+        <span class="badge @(Model.IsActive ? "bg-label-success" : "bg-label-secondary")">@_localization[Model.IsActive ? "Active" : "DeviceNotActive"]</span>
+    </td>
+    <td>
+        <div class="d-flex flex-wrap gap-2">
+            @if (Model.IsActive)
+            {
+                <a asp-controller="Devices" asp-action="Reserve" asp-route-deviceId="@Model.Id"
+                   class="btn btn-sm btn-label-primary">@_localization["DeviceBook"]</a>
+            }
+            @if (User.IsInRole(AppRoles.Admin))
+            {
+                <button type="button" class="btn btn-sm btn-label-secondary item-edit js-render-modal"
+                        data-url="@Url.Action("Edit", "DeviceCatalog", new { id = Model.Id })"
+                        data-title="@_localization["DeviceEdit"]" data-update="true">
+                    @_localization[DisplayNames.Edit]
+                </button>
+            }
+        </div>
+    </td>
+</tr>

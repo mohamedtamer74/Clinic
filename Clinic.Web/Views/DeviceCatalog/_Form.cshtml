@@ -1,0 +1,23 @@
+@model DeviceFormViewModel
+
+<form asp-action="@(Model.Id.HasValue ? "Edit" : "Create")"
+      method="post"
+      data-ajax-method="post"
+      data-ajax="true"
+      data-ajax-begin="onModalBegin"
+      data-ajax-success="onModalSuccess"
+      data-ajax-failure="showModalFormErrors"
+      data-ajax-complete="onModalComplete">
+    <div class="alert alert-danger d-none" data-modal-form-errors role="alert"></div>
+    @if (Model.Id.HasValue)
+    {
+        <input asp-for="Id" type="hidden" />
+        <input asp-for="Version" type="hidden" />
+    }
+    <div class="mb-5">
+        <label asp-for="Name"></label>
+        <input asp-for="Name" class="form-control" placeholder="@_localization["DeviceName"]" />
+        <span asp-validation-for="Name" class="text-danger d-block"></span>
+    </div>
+    <partial name="_PopUpModelFooter" />
+</form>

@@ -26,6 +26,8 @@ namespace Clinic.Web.Helpers
 
             config.NewConfig<BillableService, BillableServiceViewModel>();
             config.NewConfig<BillableService, BillableServiceFormViewModel>();
+            config.NewConfig<ClinicDevice, DeviceViewModel>();
+            config.NewConfig<ClinicDevice, DeviceFormViewModel>();
 
             #region Doctor
             config.NewConfig<Doctor, DoctorViewModel>()

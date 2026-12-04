@@ -3,14 +3,6 @@ using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace Clinic.Web.Models;
 
-public sealed class DeviceFormModel
-{
-    public int? Id { get; set; }
-    public Guid Version { get; set; }
-    [Required, StringLength(120)]
-    public string Name { get; set; } = string.Empty;
-}
-
 public sealed class DeviceReservationModel
 {
     [Range(1, int.MaxValue)]

@@ -8,28 +8,10 @@
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
     <h4 class="mb-0">@_localization["DeviceBookings"]</h4>
     <div class="d-flex flex-wrap gap-2">
-        @if (User.IsInRole(AppRoles.Admin))
-        {
-            <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#add-device-modal">@_localization["DeviceAdd"]</button>
-        }
+        <a asp-controller="DeviceCatalog" asp-action="Index" class="btn btn-outline-primary">@_localization["DeviceCatalog"]</a>
         <a asp-action="Reserve" asp-route-deviceId="@Model.DeviceId" asp-route-date="@date" class="btn btn-primary">@_localization["DeviceBook"]</a>
     </div>
 </div>
-
-@if (User.IsInRole(AppRoles.Admin))
-{
-    <div class="modal fade" id="add-device-modal" tabindex="-1" aria-labelledby="add-device-title" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title" id="add-device-title">@_localization["DeviceAdd"]</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@_localization["Close"]"></button>
-                </div>
-                <div class="modal-body"><partial name="_DeviceForm" model="new DeviceFormModel()" /></div>
-            </div>
-        </div>
-    </div>
-}
 
 @if (TempData["DeviceBookingSaved"] is true)
 {
@@ -141,37 +123,6 @@
         </div>
     }
 </div>
-
-<h5>@_localization["Devices"]</h5>
-@if (Model.Devices.Count == 0)
-{
-    <p class="text-muted">@_localization["DeviceCatalogEmpty"]</p>
-}
-else
-{
-    <div class="row g-3">
-        @foreach (var device in Model.Devices)
-        {
-            <div class="col-md-6 col-xl-4">
-                <div class="card h-100">
-                    <div class="card-body">
-                        <div class="d-flex justify-content-between flex-wrap gap-2 mb-2">
-                            <h6 class="mb-0">@device.Name</h6>
-                            @if (!device.IsActive)
-                            {
-                                <span class="badge bg-label-secondary">@_localization["DeviceNotActive"]</span>
-                            }
-                        </div>
-                        @if (User.IsInRole(AppRoles.Admin))
-                        {
-                            <a asp-action="Configure" asp-route-id="@device.Id" class="btn btn-sm btn-label-primary">@_localization["Edit"]</a>
-                        }
-                    </div>
-                </div>
-            </div>
-        }
-    </div>
-}
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />

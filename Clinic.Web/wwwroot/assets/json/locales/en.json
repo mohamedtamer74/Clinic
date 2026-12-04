@@ -23,6 +23,7 @@
   "Devices": "Devices",
   "Device": "Device",
   "DeviceBookings": "Device bookings",
+  "DeviceCatalog": "Device list",
   "DeviceAdd": "Add device",
   "DeviceEdit": "Edit device",
   "DeviceBook": "Book a device session",

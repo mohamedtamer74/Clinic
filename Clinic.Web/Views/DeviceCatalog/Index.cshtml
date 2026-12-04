@@ -1,0 +1,40 @@
+@model IEnumerable<DeviceViewModel>
+@{
+    ViewBag.Title = _localization["DeviceCatalog"];
+    var canManage = User.IsInRole(AppRoles.Admin);
+}
+
+<div class="d-flex justify-content-end mb-3">
+    <a asp-controller="Devices" asp-action="Index" class="btn btn-label-secondary">@_localization["DeviceBookings"]</a>
+</div>
+<div class="card">
+    <div class="card-datatable text-nowrap">
+        <table class="js-table datatables-basic table table-bordered table-responsive @(!canManage ? "js-hide-create" : null)">
+            <thead>
+                <tr>
+                    <th>@_localization["DeviceName"]</th>
+                    <th>@_localization[DisplayNames.Status]</th>
+                    <th class="js-no-export" data-i18n="Action"></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var device in Model)
+                {
+                    <partial name="_Row" model="device" />
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div id="create-button-data"
+     data-address="@_localization["DeviceCatalog"]"
+     data-title="@_localization["DeviceAdd"]"
+     data-url="@Url.Action("Create", "DeviceCatalog")"
+     data-label="@_localization["DeviceAdd"]"
+     data-mode="modal">
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
