@@ -32,7 +32,7 @@ public class ReportsController : Controller
             var userId = _currentUserService.UserId;
             if (userId.HasValue)
             {
-                var doctorId = await _doctorService.GetDoctorIdByUserIdAsync(userId.Value);
+                var doctorId = await _doctorService.GetDoctorIdByUserIdAsync(userId.Value, cancellationToken: HttpContext.RequestAborted);
                 return RedirectToAction(nameof(DoctorShiftEarnings), new { doctorId });
             }
         }
@@ -52,7 +52,7 @@ public class ReportsController : Controller
             CompletedCount = g.Count(a => a.Status == AppointmentStatus.Completed),
             CancelledCount = g.Count(a => a.Status == AppointmentStatus.Cancelled),
             NoShowCount = g.Count(a => a.Status == AppointmentStatus.NoShow)
-        }).FirstOrDefaultAsync();
+        }).FirstOrDefaultAsync(HttpContext.RequestAborted);
         ViewBag.TotalCount = summary?.TotalCount ?? 0;
         ViewBag.CompletedCount = summary?.CompletedCount ?? 0;
         ViewBag.CancelledCount = summary?.CancelledCount ?? 0;
@@ -73,7 +73,7 @@ public class ReportsController : Controller
             TotalAmount = g.Sum(i => i.TotalAmount),
             NetAmount = g.Sum(i => i.PaidAmount - i.RefundedAmount),
             PaidCount = g.Count(i => i.Status == InvoiceStatus.Paid)
-        }).FirstOrDefaultAsync();
+        }).FirstOrDefaultAsync(HttpContext.RequestAborted);
         ViewBag.TotalCount = summary?.TotalCount ?? 0;
         ViewBag.TotalAmount = summary?.TotalAmount ?? 0m;
         ViewBag.NetAmount = summary?.NetAmount ?? 0m;
@@ -88,13 +88,13 @@ public class ReportsController : Controller
         {
             var userId = _currentUserService.UserId;
             var currentDoctorId = userId.HasValue
-                ? await _doctorService.GetDoctorIdByUserIdAsync(userId.Value)
+                ? await _doctorService.GetDoctorIdByUserIdAsync(userId.Value, cancellationToken: HttpContext.RequestAborted)
                 : null;
             if (currentDoctorId != doctorId)
                 return Forbid();
         }
 
-        var model = await _reportsService.GetDoctorShiftEarningsAsync(doctorId, date);
+        var model = await _reportsService.GetDoctorShiftEarningsAsync(doctorId, date, cancellationToken: HttpContext.RequestAborted);
         if (model == null) return NotFound();
         return View(model);
     }
@@ -108,7 +108,7 @@ public class ReportsController : Controller
             PatientsCount = g.Count(),
             VisitsCount = g.Sum(p => p.TotalVisits),
             TotalSpent = g.Sum(p => p.TotalSpent)
-        }).FirstOrDefaultAsync();
+        }).FirstOrDefaultAsync(HttpContext.RequestAborted);
         ViewBag.PatientsCount = summary?.PatientsCount ?? 0;
         ViewBag.VisitsCount = summary?.VisitsCount ?? 0;
         ViewBag.TotalSpent = summary?.TotalSpent ?? 0m;
@@ -122,9 +122,9 @@ public class ReportsController : Controller
     {
         var filters = form.GetFilters();
         var query = _reportsService.GetAppointmentsReportQuery(startDate, endDate, doctorId);
-        var totalCount = await query.CountAsync();
+        var totalCount = await query.CountAsync(HttpContext.RequestAborted);
         query = query.ApplySearchWithInt(filters.SearchValue, a => a.Id, a => a.Patient.Name, a => a.Doctor.User.Name);
-        var filteredCount = await query.CountAsync();
+        var filteredCount = await query.CountAsync(HttpContext.RequestAborted);
         var sortColumns = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             [nameof(AppointmentReportViewModel.Id)] = nameof(Appointment.Id),
@@ -149,7 +149,7 @@ public class ReportsController : Controller
                 Status = a.Status.ToString(),
                 Type = a.Type.ToString(),
                 CheckInTime = a.CheckInTime
-            }).ToListAsync();
+            }).ToListAsync(HttpContext.RequestAborted);
         var rows = new List<string>();
         foreach (var item in items)
             rows.Add(await this.RenderPartialViewAsync("_AppointmentRow", item));
@@ -177,12 +177,12 @@ public class ReportsController : Controller
         {
             var userId = _currentUserService.UserId;
             var currentDoctorId = userId.HasValue
-                ? await _doctorService.GetDoctorIdByUserIdAsync(userId.Value)
+                ? await _doctorService.GetDoctorIdByUserIdAsync(userId.Value, cancellationToken: HttpContext.RequestAborted)
                 : null;
             if (currentDoctorId != doctorId)
                 return Forbid();
         }
-        var reportDate = (date ?? DateTime.Today).Date;
+        var reportDate = (date ?? DateTime.UtcNow.Date).Date;
         var query = _reportsService.GetInvoicesReportQuery(doctorId: doctorId)
             .Where(i => i.Appointment.AppointmentDate.Date == reportDate);
         return await InvoiceRows(form, query, "_ShiftInvoiceRow");
@@ -191,9 +191,9 @@ public class ReportsController : Controller
     private async Task<IActionResult> InvoiceRows(IFormCollection form, IQueryable<Invoice> query, string rowView)
     {
         var filters = form.GetFilters();
-        var totalCount = await query.CountAsync();
+        var totalCount = await query.CountAsync(HttpContext.RequestAborted);
         query = query.ApplySearchWithInt(filters.SearchValue, i => i.Id, i => i.Patient.Name, i => i.Appointment.Doctor.User.Name);
-        var filteredCount = await query.CountAsync();
+        var filteredCount = await query.CountAsync(HttpContext.RequestAborted);
         var sortColumns = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             [nameof(InvoiceReportViewModel.Id)] = nameof(Invoice.Id),
@@ -229,7 +229,7 @@ public class ReportsController : Controller
                 PaidAmount = i.PaidAmount,
                 RefundedAmount = i.RefundedAmount,
                 Status = i.Status.ToString()
-            }).ToListAsync();
+            }).ToListAsync(HttpContext.RequestAborted);
         var rows = new List<string>();
         foreach (var item in items)
             rows.Add(await this.RenderPartialViewAsync(rowView, item));
@@ -249,9 +249,9 @@ public class ReportsController : Controller
     {
         var filters = form.GetFilters();
         var query = _reportsService.GetPatientVisitReportQuery();
-        var totalCount = await query.CountAsync();
+        var totalCount = await query.CountAsync(HttpContext.RequestAborted);
         query = query.ApplySearchWithInt(filters.SearchValue, p => p.PatientId, p => p.PatientName);
-        var filteredCount = await query.CountAsync();
+        var filteredCount = await query.CountAsync(HttpContext.RequestAborted);
         var sortColumns = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             [nameof(PatientVisitReportViewModel.PatientId)] = nameof(PatientVisitReportViewModel.PatientId),
@@ -263,7 +263,7 @@ public class ReportsController : Controller
         var sortField = sortColumns.TryGetValue(filters.SortColumn ?? "", out var field) ? field : nameof(PatientVisitReportViewModel.PatientId);
         var direction = string.Equals(filters.SortColumnDirection, "desc", StringComparison.OrdinalIgnoreCase) ? "descending" : "ascending";
         var items = await query.OrderBy($"{sortField} {direction}").ThenBy("PatientId descending")
-            .Skip(filters.Skip).Take(filters.PageSize).ToListAsync();
+            .Skip(filters.Skip).Take(filters.PageSize).ToListAsync(HttpContext.RequestAborted);
         var rows = new List<string>();
         foreach (var item in items)
             rows.Add(await this.RenderPartialViewAsync("_PatientVisitRow", item));

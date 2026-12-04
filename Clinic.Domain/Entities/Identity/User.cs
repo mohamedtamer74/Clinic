@@ -1,4 +1,4 @@
-﻿using Clinic.Core.Consts;
+using Clinic.Core.Consts;
 
 namespace Clinic.Domain.Entities
 {
@@ -25,20 +25,20 @@ namespace Clinic.Domain.Entities
             if (currentUser != null && currentUser != 0)
                 ModifiedUserId = currentUser;
             LastAction = LastActionName.Delete;
-            ModifiedDate = DateTime.Now;
+            ModifiedDate = DateTime.UtcNow;
         }
         public void SetLastUpdatedOn(int? currentUser)
         {
             if (currentUser != null && currentUser != 0)
                 ModifiedUserId = currentUser;
             LastAction = LastActionName.Update;
-            ModifiedDate = DateTime.Now;
+            ModifiedDate = DateTime.UtcNow;
         }
         public void SetCreatedOn(int? currentUser)
         {
             if (currentUser != null && currentUser != 0)
                 CreatedUserId = currentUser;
-            CreateDate = DateTime.Now;
+            CreateDate = DateTime.UtcNow;
             LastAction = LastActionName.Insert;
         }
     }

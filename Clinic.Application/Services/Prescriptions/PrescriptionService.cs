@@ -26,9 +26,9 @@ public class PrescriptionService : IPrescriptionService
         _appointmentService = appointmentService;
     }
 
-    public async Task<PagedListResult<PrescriptionViewModel>> GetPagedAsync(GetFilteredDto filters, int? doctorId, int? filterDoctorId, DateTime? fromDate, DateTime? toDate)
+    public async Task<PagedListResult<PrescriptionViewModel>> GetPagedAsync(GetFilteredDto filters, int? doctorId, int? filterDoctorId, DateTime? fromDate, DateTime? toDate, CancellationToken cancellationToken = default)
     {
-        IQueryable<Prescription> query = _prescriptionRepository.AsQueryable();
+        IQueryable<Prescription> query = _prescriptionRepository.AsQueryable().AsNoTracking();
         query = query.Include(p => p.Visit).ThenInclude(v => v.Patient)
             .Include(p => p.Visit).ThenInclude(v => v.Doctor).ThenInclude(d => d.User);
 
@@ -53,7 +53,7 @@ public class PrescriptionService : IPrescriptionService
             query = query.Where(p => p.Visit.VisitDate < toDateOnly);
         }
 
-        var totalCount = await query.CountAsync();
+        var totalCount = await query.CountAsync(cancellationToken);
 
         query = query.ApplySearchWithInt(
              filters.SearchValue,
@@ -61,7 +61,7 @@ public class PrescriptionService : IPrescriptionService
              p => p.Visit.Patient.Name,
              p => p.Visit.Doctor.User.Name);
 
-        var filteredCount = await query.CountAsync();
+        var filteredCount = await query.CountAsync(cancellationToken);
 
         query = query.ApplySort(filters.SortColumn, filters.SortColumnDirection, SortColumns);
 
@@ -69,7 +69,7 @@ public class PrescriptionService : IPrescriptionService
             .Skip(filters.Skip)
             .Take(filters.PageSize)
             .ProjectToType<PrescriptionViewModel>()
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
 
         return new PagedListResult<PrescriptionViewModel>
         {
@@ -79,9 +79,9 @@ public class PrescriptionService : IPrescriptionService
         };
     }
 
-    public async Task<List<SelectListItem>> GetDoctorsSelectListAsync()
+    public async Task<List<SelectListItem>> GetDoctorsSelectListAsync(CancellationToken cancellationToken = default)
     {
-        return await _doctorRepository.AsQueryable()
+        return await _doctorRepository.AsQueryable().AsNoTracking()
             .Include(d => d.User)
             .Include(d => d.Specialty)
             .OrderBy(d => d.User.Name)
@@ -90,16 +90,16 @@ public class PrescriptionService : IPrescriptionService
                 Value = d.Id.ToString(),
                 Text = d.User.Name + " - " + d.Specialty.Name
             })
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
     }
 
-    public async Task<PrescriptionFormViewModel?> GetPrescriptionFormViewModelAsync(int? visitId)
+    public async Task<PrescriptionFormViewModel?> GetPrescriptionFormViewModelAsync(int? visitId, CancellationToken cancellationToken = default)
     {
-        var visit = await _unitOfWork.Repository<Visit>().AsQueryable()
+        var visit = await _unitOfWork.Repository<Visit>().AsQueryable().AsNoTracking()
             .Include(v => v.Patient)
             .Include(v => v.Doctor).ThenInclude(d => d.User)
             .Include(v => v.Appointment)
-            .FirstOrDefaultAsync(v => v.Id == visitId);
+            .FirstOrDefaultAsync(v => v.Id == visitId, cancellationToken);
 
         if (visit == null)
             return null;
@@ -112,23 +112,23 @@ public class PrescriptionService : IPrescriptionService
 
         if (visit.Appointment != null)
         {
-            var nextAppointment = await _appointmentService.GetNextAppointmentAsync(visit.Appointment.DoctorId, visit.Appointment.Id);
+            var nextAppointment = await _appointmentService.GetNextAppointmentAsync(visit.Appointment.DoctorId, visit.Appointment.Id, cancellationToken);
             viewModel.NextAppointmentId = nextAppointment?.Id;
         }
 
         return viewModel;
     }
 
-    public async Task<PrescriptionPrintViewModel?> GetPrescriptionPrintViewModelAsync(int prescriptionId)
+    public async Task<PrescriptionPrintViewModel?> GetPrescriptionPrintViewModelAsync(int prescriptionId, CancellationToken cancellationToken = default)
     {
-        var prescription = await _prescriptionRepository.AsQueryable()
+        var prescription = await _prescriptionRepository.AsQueryable().AsNoTracking()
             .Include(p => p.Items)
             .Include(p => p.Visit).ThenInclude(v => v.Patient)
             .Include(p => p.Visit).ThenInclude(v => v.Doctor)
                 .ThenInclude(d => d.User)
             .Include(p => p.Visit).ThenInclude(v => v.Doctor)
                 .ThenInclude(d => d.Specialty)
-            .FirstOrDefaultAsync(p => p.Id == prescriptionId);
+            .FirstOrDefaultAsync(p => p.Id == prescriptionId, cancellationToken);
 
         if (prescription is null)
             return null;

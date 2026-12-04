@@ -23,25 +23,25 @@ public class PatientService : IPatientService
         _patientRepository = unitOfWork.Repository<Patient>();
     }
 
-    public async Task<PagedListResult<PatientViewModel>> GetPagedAsync(GetFilteredDto filters)
+    public async Task<PagedListResult<PatientViewModel>> GetPagedAsync(GetFilteredDto filters, CancellationToken cancellationToken = default)
     {
-        var query = _patientRepository.AsQueryable();
+        var query = _patientRepository.AsQueryable().AsNoTracking();
 
-        var totalCount = await query.CountAsync();
+        var totalCount = await query.CountAsync(cancellationToken);
         query = query.ApplySearchWithInt(
             filters.SearchValue,
             p => p.Age,
             p => p.Name,
             p => p.Contact.PhoneNumber);
 
-        var filteredCount = await query.CountAsync();
+        var filteredCount = await query.CountAsync(cancellationToken);
         query = query.ApplySort(filters.SortColumn, filters.SortColumnDirection, SortColumns);
 
         var items = await query
             .Skip(filters.Skip)
             .Take(filters.PageSize)
             .ProjectToType<PatientViewModel>()
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
 
         return new PagedListResult<PatientViewModel>
         {
@@ -51,14 +51,14 @@ public class PatientService : IPatientService
         };
     }
     
-    public async Task<PatientDetailsViewModel?> GetPatientDetailsAsync(int id)
+    public async Task<PatientDetailsViewModel?> GetPatientDetailsAsync(int id, CancellationToken cancellationToken = default)
     {
-        var patient = await GetPatientWithDetailsAsync(id);
+        var patient = await GetPatientWithDetailsAsync(id, cancellationToken);
 
         if (patient is null)
             return null;
 
-        var followUps = await GetFollowUpsDictionaryAsync(patient.Visits);
+        var followUps = await GetFollowUpsDictionaryAsync(patient.Visits, cancellationToken);
 
         var model = patient.Adapt<PatientDetailsViewModel>();
 
@@ -75,7 +75,7 @@ public class PatientService : IPatientService
         return model;
     }
     
-    private async Task<Dictionary<int, int>> GetFollowUpsDictionaryAsync(IEnumerable<Visit> visits)
+    private async Task<Dictionary<int, int>> GetFollowUpsDictionaryAsync(IEnumerable<Visit> visits, CancellationToken cancellationToken = default)
     {
         var visitIds = visits.Select(v => v.Id).ToList();
 
@@ -83,14 +83,14 @@ public class PatientService : IPatientService
             return [];
 
         return await _unitOfWork.Repository<FollowUp>()
-            .AsQueryable()
+            .AsQueryable().AsNoTracking()
             .Where(f => visitIds.Contains(f.VisitId))
-            .ToDictionaryAsync(f => f.VisitId, f => f.AllowedDays);
+            .ToDictionaryAsync(f => f.VisitId, f => f.AllowedDays, cancellationToken);
     }
     //هنا هجسب مريض واحد بكل حاجته
-    private async Task<Patient?> GetPatientWithDetailsAsync(int id)
+    private async Task<Patient?> GetPatientWithDetailsAsync(int id, CancellationToken cancellationToken = default)
     {
-        return await _patientRepository.AsQueryable()
+        return await _patientRepository.AsQueryable().AsNoTracking()
             .Include(p => p.Contact)
                 .ThenInclude(c => c.Patients)
             .Include(p => p.Appointments)
@@ -103,7 +103,7 @@ public class PatientService : IPatientService
                 .ThenInclude(v => v.Prescription!)
                     .ThenInclude(pr => pr.Items)
             .Include(p => p.Visits)
-            .FirstOrDefaultAsync(p => p.Id == id);
+            .FirstOrDefaultAsync(p => p.Id == id, cancellationToken);
     }
 
 }

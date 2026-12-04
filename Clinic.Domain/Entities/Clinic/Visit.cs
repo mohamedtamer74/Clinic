@@ -2,7 +2,7 @@ namespace Clinic.Domain.Entities;
 
 public class Visit : EntityBase
 {
-    public DateTime VisitDate { get; set; } = DateTime.Now; // بتشير إلى تاريخ الزيارة
+    public DateTime VisitDate { get; set; } = DateTime.UtcNow; // بتشير إلى تاريخ الزيارة
 
     public string? Diagnosis { get; set; } // بتشير إلى تشخيص المريض خلال الزيارة
 

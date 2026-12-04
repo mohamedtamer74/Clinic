@@ -7,24 +7,24 @@ namespace Clinic.Application.Services;
 
 public interface IAppointmentService
 {
-    Task<PatientSearchResultViewModel> SearchByPhoneAsync(string phoneNumber);
-    Task<AppointmentFormViewModel?> GetCreateViewModelAsync(int patientId, int contactId);
+    Task<PatientSearchResultViewModel> SearchByPhoneAsync(string phoneNumber, CancellationToken cancellationToken = default);
+    Task<AppointmentFormViewModel?> GetCreateViewModelAsync(int patientId, int contactId, CancellationToken cancellationToken = default);
     Task<bool> CreateAppointmentAsync(AppointmentFormViewModel viewModel, int? currentUserId, ModelStateDictionary modelState);
-    Task<List<SelectListItem>> GetDoctorsSelectListAsync();
-    Task<List<DoctorViewModel>> GetDoctorsListAsync();
-    Task PopulateFormSelectListsAsync(AppointmentFormViewModel viewModel);
-    Task<PagedListResult<AppointmentViewModel>> GetPagedAsync(GetFilteredDto filters, int? doctorId, bool? isTodayOnly, int? filterDoctorId, int? filterStatus, DateTime? fromDate, DateTime? toDate, bool affectedByDoctorLeave = false);
-    Task<List<AvailableDayDto>> GetAvailableDaysAsync(int doctorId);
-    Task<Appointment?> GetNextAppointmentAsync(int doctorId, int excludeAppointmentId);
+    Task<List<SelectListItem>> GetDoctorsSelectListAsync(CancellationToken cancellationToken = default);
+    Task<List<DoctorViewModel>> GetDoctorsListAsync(CancellationToken cancellationToken = default);
+    Task PopulateFormSelectListsAsync(AppointmentFormViewModel viewModel, CancellationToken cancellationToken = default);
+    Task<PagedListResult<AppointmentViewModel>> GetPagedAsync(GetFilteredDto filters, int? doctorId, bool? isTodayOnly, int? filterDoctorId, int? filterStatus, DateTime? fromDate, DateTime? toDate, bool affectedByDoctorLeave = false, CancellationToken cancellationToken = default);
+    Task<List<AvailableDayDto>> GetAvailableDaysAsync(int doctorId, CancellationToken cancellationToken = default);
+    Task<Appointment?> GetNextAppointmentAsync(int doctorId, int excludeAppointmentId, CancellationToken cancellationToken = default);
     
     // Queue Management
     Task<Appointment?> CallNextPatientAsync(int doctorId, int? currentUserId);
     Task<bool> SkipPatientAsync(int appointmentId, int? currentUserId);
-    Task<List<AppointmentViewModel>> GetQueueForDoctorAsync(int doctorId);
+    Task<List<AppointmentViewModel>> GetQueueForDoctorAsync(int doctorId, CancellationToken cancellationToken = default);
     Task MarkNoShowsAsync(int? currentUserId);
-    Task<AppointmentDetailsViewModel?> GetAppointmentDetailsAsync(int id);
+    Task<AppointmentDetailsViewModel?> GetAppointmentDetailsAsync(int id, CancellationToken cancellationToken = default);
     Task<(bool success, string? errorMessage, int doctorId)> CancelAppointmentAsync(int id, int? currentUserId);
-    Task<AppointmentFormViewModel?> GetRescheduleViewModelAsync(int id);
+    Task<AppointmentFormViewModel?> GetRescheduleViewModelAsync(int id, CancellationToken cancellationToken = default);
     Task<bool> RescheduleAppointmentAsync(AppointmentFormViewModel viewModel, int? userId, ModelStateDictionary modelState);
     Task<bool> ResumePatientAsync(int appointmentId, int doctorId, int? userId);
 }

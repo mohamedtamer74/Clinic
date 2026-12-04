@@ -37,7 +37,7 @@ public class InvoicesController : BaseController<Invoice, InvoiceViewModel, Invo
     [HttpGet]
     public async Task<IActionResult> GetDoctorsForFilter()
     {
-        var doctors = await _doctorService.GetDoctorsSelectListAsync();
+        var doctors = await _doctorService.GetDoctorsSelectListAsync(cancellationToken: HttpContext.RequestAborted);
         return Json(doctors);
     }
 
@@ -47,7 +47,7 @@ public class InvoicesController : BaseController<Invoice, InvoiceViewModel, Invo
     {
         var filters = form.GetFilters();
         var userId = User.GetUserId();
-        var doctorId = await _doctorService.GetDoctorIdByUserIdAsync(userId ?? 0);
+        var doctorId = await _doctorService.GetDoctorIdByUserIdAsync(userId ?? 0, cancellationToken: HttpContext.RequestAborted);
         var filterStatus = int.TryParse(form["filterInvoiceStatus"], out var fsId) ? fsId : 0;
         var filterDoctorId = int.TryParse(form["filterDoctorId"], out var fdId) && fdId > 0 ? fdId : (int?)null;
 
@@ -227,7 +227,7 @@ public class InvoicesController : BaseController<Invoice, InvoiceViewModel, Invo
 
     private async Task SetCheckInAvailabilityAsync(IEnumerable<InvoiceViewModel> items)
     {
-        var now = DateTime.Now;
+        var now = DateTime.UtcNow;
         var doctorIds = items.Select(i => i.DoctorId).Distinct().ToArray();
         var activeDoctorIds = (await _unitOfWork.Repository<DoctorSchedule>().AsQueryable()
             .Where(s => doctorIds.Contains(s.DoctorId) && s.DayOfWeek == now.DayOfWeek &&

@@ -1,25 +1,28 @@
-﻿namespace Templete.Infrastructure.SeedData
+namespace Templete.Infrastructure.SeedData
 {
     public static class DefalutUsers
     {
-        public static async Task SeedSuperAdminUserAsync(UserManager<User> userManager, RoleManager<Role> roleManager)
+        public static async Task SeedSuperAdminUserAsync(UserManager<User> userManager, string password)
         {
-            if (!userManager.Users.Any())
+            if (!await userManager.Users.AnyAsync())
             {
                 var suberAdmin = new User
                 {
                     Name = "Admin",
                     UserName = "Admin",
                     Email = "Admin@Clinc.com",
-                    CreateDate = DateTime.Now,
+                    CreateDate = DateTime.UtcNow,
                     LastAction = LastAction.Insert,
                 };
 
                 var user = await userManager.FindByNameAsync(suberAdmin.UserName);
                 if (user is null)
                 {
-                    await userManager.CreateAsync(suberAdmin, "12345678");
-                    await userManager.AddToRoleAsync(suberAdmin, AppRoles.Admin);
+                    var result = await userManager.CreateAsync(suberAdmin, password);
+                    if (result.Succeeded)
+                        result = await userManager.AddToRoleAsync(suberAdmin, AppRoles.Admin);
+                    if (!result.Succeeded)
+                        throw new InvalidOperationException($"Could not seed the administrator: {string.Join(", ", result.Errors.Select(e => e.Code))}");
                 }
             }
         }

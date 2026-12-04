@@ -119,15 +119,18 @@ public class UsersController : Controller
     [HttpGet, ValidateAjaxOnly]
     public virtual async Task<IActionResult> Edit(int id)
     {
-        var allRoles = _roleManager.Roles;
-
-        var user = await _userManager.Users.FirstOrDefaultAsync(x => x.Id == id);
+        var user = await _userManager.Users.AsNoTracking()
+            .FirstOrDefaultAsync(x => x.Id == id, HttpContext.RequestAborted);
         if (user == null)
             return NotFound();
 
         var roleName = await _userManager.GetRolesAsync(user);
 
-        var selectedRole = _roleManager.Roles.FirstOrDefaultAsync(r => roleName.Contains(r.Name!)).Result?.Id ?? 0;
+        var selectedRole = await _roleManager.Roles.AsNoTracking()
+            .Where(r => roleName.Contains(r.Name!))
+            .Select(r => r.Id)
+            .FirstOrDefaultAsync(HttpContext.RequestAborted);
+        var roles = await _roleManager.Roles.AsNoTracking().ToListAsync(HttpContext.RequestAborted);
 
         var viewModel = new UserFormViewModel
         {
@@ -136,7 +139,7 @@ public class UsersController : Controller
             UserName = user.UserName,
             PhoneNumber = user.PhoneNumber,
             SelectedRole = selectedRole,
-            Roles = _roleManager.Roles
+            Roles = roles
                 .Select(role => new SelectListItem
                 {
                     Value = role.Id.ToString(),

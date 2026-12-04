@@ -28,7 +28,7 @@ public class PatientsController : BaseController<Patient, PatientViewModel, Pati
     public async Task<IActionResult> List([FromForm] IFormCollection form)
     {
         var filters = form.GetFilters();
-        var result = await _patientService.GetPagedAsync(filters);
+        var result = await _patientService.GetPagedAsync(filters, cancellationToken: HttpContext.RequestAborted);
 
         var rows = new List<string>();
         foreach (var patient in result.Items)
@@ -112,7 +112,7 @@ public class PatientsController : BaseController<Patient, PatientViewModel, Pati
     [HttpGet]
     public async Task<IActionResult> Details(int id)
     {
-        var viewModel = await _patientService.GetPatientDetailsAsync(id);
+        var viewModel = await _patientService.GetPatientDetailsAsync(id, cancellationToken: HttpContext.RequestAborted);
         if (viewModel is null)
             return NotFound();
 
@@ -121,7 +121,7 @@ public class PatientsController : BaseController<Patient, PatientViewModel, Pati
 
     public async Task<IActionResult> DetailsPartial(int id)
     {
-        var viewModel = await _patientService.GetPatientDetailsAsync(id);
+        var viewModel = await _patientService.GetPatientDetailsAsync(id, cancellationToken: HttpContext.RequestAborted);
         if (viewModel is null)
             return NotFound();
 

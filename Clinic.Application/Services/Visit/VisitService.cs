@@ -27,9 +27,9 @@ public class VisitService : IVisitService
         bool? isTodayOnly,
         int? filterDoctorId,
         DateTime? fromDate,
-        DateTime? toDate)
+        DateTime? toDate, CancellationToken cancellationToken = default)
     {
-        var query = _visitRepository.AsQueryable()
+        var query = _visitRepository.AsQueryable().AsNoTracking()
             .Include(v => v.Patient)
             .Include(v => v.Doctor).ThenInclude(d => d.User)
             .AsQueryable();
@@ -45,7 +45,7 @@ public class VisitService : IVisitService
 
         if (isTodayOnly == true)
         {
-            query = query.Where(v => v.VisitDate.Date == DateTime.Today);
+            query = query.Where(v => v.VisitDate.Date == DateTime.UtcNow.Date);
         }
         else
         {
@@ -56,7 +56,7 @@ public class VisitService : IVisitService
                 query = query.Where(v => v.VisitDate < toDate.Value.Date.AddDays(1));
         }
 
-        var totalCount = await query.CountAsync();
+        var totalCount = await query.CountAsync(cancellationToken);
 
         query = query.ApplySearch(
             filters.SearchValue,
@@ -64,7 +64,7 @@ public class VisitService : IVisitService
             v => v.Doctor.User.Name,
             v => v.Diagnosis);
 
-        var filteredCount = await query.CountAsync();
+        var filteredCount = await query.CountAsync(cancellationToken);
 
         query = query.ApplySort(filters.SortColumn, filters.SortColumnDirection, SortColumns);
 
@@ -79,7 +79,7 @@ public class VisitService : IVisitService
                 DoctorName = v.Doctor.User.Name,
                 Diagnosis = v.Diagnosis
             })
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
 
         return new PagedListResult<VisitViewModel>
         {
@@ -89,20 +89,20 @@ public class VisitService : IVisitService
         };
     }
 
-    public async Task<VisitDetailsViewModel?> GetVisitDetailsAsync(int id)
+    public async Task<VisitDetailsViewModel?> GetVisitDetailsAsync(int id, CancellationToken cancellationToken = default)
     {
-        var visit = await _visitRepository.AsQueryable()
+        var visit = await _visitRepository.AsQueryable().AsNoTracking()
             .Include(v => v.Patient).ThenInclude(p => p.Contact)
             .Include(v => v.Doctor).ThenInclude(d => d.User)
             .Include(v => v.Prescription!).ThenInclude(p => p.Items)
             .Include(v => v.FollowUp)
             .Include(v => v.Appointment).ThenInclude(a => a.Invoice)
-            .FirstOrDefaultAsync(v => v.Id == id);
+            .FirstOrDefaultAsync(v => v.Id == id, cancellationToken);
 
         var prescription = await _unitOfWork.Repository<Prescription>()
-            .AsQueryable()
+            .AsQueryable().AsNoTracking()
             .Include(p => p.Items)
-            .FirstOrDefaultAsync(p => p.VisitId == id);
+            .FirstOrDefaultAsync(p => p.VisitId == id, cancellationToken);
 
         if (prescription == null)
             return null;

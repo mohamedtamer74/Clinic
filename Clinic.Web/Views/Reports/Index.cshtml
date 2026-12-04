@@ -74,7 +74,7 @@
                     </div>
                     <div class="mb-3">
                         <label class="form-label" for="dateInput">@_localization["Date"]</label>
-                        <input type="text" id="dateInput" name="date" class="form-control js-datepicker" value="@DateTime.Today.ToString("yyyy-MM-dd")" placeholder="yyyy-mm-dd">
+                        <input type="text" id="dateInput" name="date" class="form-control js-datepicker" value="@DateTime.UtcNow.Date.ToString("yyyy-MM-dd")" placeholder="yyyy-mm-dd">
                     </div>
                 </div>
                 <div class="modal-footer">

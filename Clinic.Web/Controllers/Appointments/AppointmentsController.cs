@@ -24,9 +24,9 @@ public class AppointmentsController : BaseController<Appointment, AppointmentVie
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetAvailableDays(int doctorId)
+    public async Task<IActionResult> GetAvailableDays(int doctorId, CancellationToken cancellationToken)
     {
-        var days = await _appointmentService.GetAvailableDaysAsync(doctorId);
+        var days = await _appointmentService.GetAvailableDaysAsync(doctorId, cancellationToken);
         return Json(days);
     }
 
@@ -40,7 +40,7 @@ public class AppointmentsController : BaseController<Appointment, AppointmentVie
 
         var userId = User.GetUserId();
 
-        var doctorId = await _doctorService.GetDoctorIdByUserIdAsync(userId ?? 0);
+        var doctorId = await _doctorService.GetDoctorIdByUserIdAsync(userId ?? 0, cancellationToken: HttpContext.RequestAborted);
         
         // Get new filter parameters
         var isTodayOnly = form["isTodayOnly"].FirstOrDefault()?.ToLower() == "true";
@@ -51,7 +51,7 @@ public class AppointmentsController : BaseController<Appointment, AppointmentVie
 
         var affectedByDoctorLeave = (User.IsInRole(AppRoles.Admin) || User.IsInRole(AppRoles.Assistant)) &&
             bool.TryParse(form["affectedByDoctorLeave"], out var affected) && affected;
-        var result = await _appointmentService.GetPagedAsync(filters, doctorId, isTodayOnly, filterDoctorId, filterStatus, fromDate, toDate, affectedByDoctorLeave);
+        var result = await _appointmentService.GetPagedAsync(filters, doctorId, isTodayOnly, filterDoctorId, filterStatus, fromDate, toDate, affectedByDoctorLeave, cancellationToken: HttpContext.RequestAborted);
 
         var rows = new List<string>();
         foreach (var appointment in result.Items)
@@ -69,7 +69,7 @@ public class AppointmentsController : BaseController<Appointment, AppointmentVie
     [HttpGet]
     public async Task<IActionResult> GetDoctorsForFilter()
     {
-        var doctors = await _appointmentService.GetDoctorsSelectListAsync();
+        var doctors = await _appointmentService.GetDoctorsSelectListAsync(cancellationToken: HttpContext.RequestAborted);
         return Json(doctors);
     }
 
@@ -77,7 +77,7 @@ public class AppointmentsController : BaseController<Appointment, AppointmentVie
     [Authorize(Roles = $"{AppRoles.Admin},{AppRoles.Assistant}")]
     public async Task<IActionResult> SearchByPhone(string phoneNumber)
     {
-        var result = await _appointmentService.SearchByPhoneAsync(phoneNumber);
+        var result = await _appointmentService.SearchByPhoneAsync(phoneNumber, cancellationToken: HttpContext.RequestAborted);
         return Json(result);
     }
 
@@ -95,7 +95,7 @@ public class AppointmentsController : BaseController<Appointment, AppointmentVie
         var patientId = Request.Query["patientId"].ToIntOrNull();
         var contactId = Request.Query["contactId"].ToIntOrNull();
 
-        var viewModel = await _appointmentService.GetCreateViewModelAsync(patientId ?? 0, contactId ?? 0);
+        var viewModel = await _appointmentService.GetCreateViewModelAsync(patientId ?? 0, contactId ?? 0, cancellationToken: HttpContext.RequestAborted);
         if (viewModel is null)
             return NotFound();
 
@@ -108,7 +108,7 @@ public class AppointmentsController : BaseController<Appointment, AppointmentVie
     {
         if (!ModelState.IsValid)
         {
-            await _appointmentService.PopulateFormSelectListsAsync(viewModel);
+            await _appointmentService.PopulateFormSelectListsAsync(viewModel, cancellationToken: HttpContext.RequestAborted);
             return View("Form", viewModel);
         }
 
@@ -119,7 +119,7 @@ public class AppointmentsController : BaseController<Appointment, AppointmentVie
         }
 
         // نبعت إشعار SignalR للدكتور لو الحجز لنفس اليوم
-        if (viewModel.AppointmentDate.Date == DateTime.Today)
+        if (viewModel.AppointmentDate.Date == DateTime.UtcNow.Date)
         {
             await _hubContext.Clients.Group($"doctor-{viewModel.DoctorId}").SendAsync("RefreshQueue");
         }
@@ -156,11 +156,11 @@ public class AppointmentsController : BaseController<Appointment, AppointmentVie
         if (appointment is null)
             return NotFound();
 
-        var doctorId = await _doctorService.GetDoctorIdByUserIdAsync(User.GetUserId() ?? 0);
+        var doctorId = await _doctorService.GetDoctorIdByUserIdAsync(User.GetUserId() ?? 0, cancellationToken: HttpContext.RequestAborted);
         if (appointment.DoctorId != doctorId)
             return Forbid();
         if (appointment.Status != AppointmentStatus.Booked || appointment.CheckInTime.HasValue ||
-            appointment.AppointmentDate.Date != DateTime.Today)
+            appointment.AppointmentDate.Date != DateTime.UtcNow.Date)
             return BadRequest();
 
         var leaveDate = DateOnly.FromDateTime(appointment.AppointmentDate);
@@ -184,9 +184,9 @@ public class AppointmentsController : BaseController<Appointment, AppointmentVie
     public async Task<IActionResult> Queue()
     {
         var userId = User.GetUserId();
-        var doctorId = await _doctorService.GetDoctorIdByUserIdAsync(userId ?? 0);
+        var doctorId = await _doctorService.GetDoctorIdByUserIdAsync(userId ?? 0, cancellationToken: HttpContext.RequestAborted);
         ViewBag.DoctorId = doctorId ?? 0;
-        var queue = await _appointmentService.GetQueueForDoctorAsync(doctorId ?? 0);
+        var queue = await _appointmentService.GetQueueForDoctorAsync(doctorId ?? 0, cancellationToken: HttpContext.RequestAborted);
         return View(queue);
     }
 
@@ -196,7 +196,7 @@ public class AppointmentsController : BaseController<Appointment, AppointmentVie
     public async Task<IActionResult> CallNext()
     {
         var userId = User.GetUserId();
-        var doctorId = await _doctorService.GetDoctorIdByUserIdAsync(userId ?? 0);
+        var doctorId = await _doctorService.GetDoctorIdByUserIdAsync(userId ?? 0, cancellationToken: HttpContext.RequestAborted);
         var next = await _appointmentService.CallNextPatientAsync(doctorId ?? 0, User.GetUserId());
 
         if (doctorId.HasValue)
@@ -213,7 +213,7 @@ public class AppointmentsController : BaseController<Appointment, AppointmentVie
     public async Task<IActionResult> Skip(int id)
     {
         var appointment = await _baseRepository.GetAsync(a => a.Id == id);
-        var doctorId = await _doctorService.GetDoctorIdByUserIdAsync(User.GetUserId() ?? 0);
+        var doctorId = await _doctorService.GetDoctorIdByUserIdAsync(User.GetUserId() ?? 0, cancellationToken: HttpContext.RequestAborted);
         if (appointment == null || appointment.DoctorId != doctorId)
             return Forbid();
         var success = await _appointmentService.SkipPatientAsync(id, User.GetUserId());
@@ -231,7 +231,7 @@ public class AppointmentsController : BaseController<Appointment, AppointmentVie
     [Authorize(Roles = AppRoles.Doctor)]
     public async Task<IActionResult> Resume(int id)
     {
-        var doctorId = await _doctorService.GetDoctorIdByUserIdAsync(User.GetUserId() ?? 0);
+        var doctorId = await _doctorService.GetDoctorIdByUserIdAsync(User.GetUserId() ?? 0, cancellationToken: HttpContext.RequestAborted);
         if (!doctorId.HasValue || !await _appointmentService.ResumePatientAsync(id, doctorId.Value, User.GetUserId()))
             return BadRequest(_localization["FinishCurrentPatient"].Value);
         await _hubContext.Clients.Group($"doctor-{doctorId}").SendAsync("RefreshQueue");
@@ -242,7 +242,7 @@ public class AppointmentsController : BaseController<Appointment, AppointmentVie
     [Authorize(Roles = $"{AppRoles.Admin},{AppRoles.Assistant}")]
     public async Task<IActionResult> Reschedule(int id)
     {
-        var model = await _appointmentService.GetRescheduleViewModelAsync(id);
+        var model = await _appointmentService.GetRescheduleViewModelAsync(id, cancellationToken: HttpContext.RequestAborted);
         return model == null ? BadRequest(_localization["CannotReschedule"].Value) : View("Form", model);
     }
 
@@ -255,7 +255,7 @@ public class AppointmentsController : BaseController<Appointment, AppointmentVie
             .Select(a => a.DoctorId).FirstOrDefaultAsync();
         if (!ModelState.IsValid)
         {
-            await _appointmentService.PopulateFormSelectListsAsync(model);
+            await _appointmentService.PopulateFormSelectListsAsync(model, cancellationToken: HttpContext.RequestAborted);
             return View("Form", model);
         }
         if (!await _appointmentService.RescheduleAppointmentAsync(model, User.GetUserId(), ModelState))
@@ -280,8 +280,8 @@ public class AppointmentsController : BaseController<Appointment, AppointmentVie
     public async Task<IActionResult> GetQueue()
     {
         var userId = User.GetUserId();
-        var doctorId = await _doctorService.GetDoctorIdByUserIdAsync(userId ?? 0);
-        var queue = await _appointmentService.GetQueueForDoctorAsync(doctorId ?? 0);
+        var doctorId = await _doctorService.GetDoctorIdByUserIdAsync(userId ?? 0, cancellationToken: HttpContext.RequestAborted);
+        var queue = await _appointmentService.GetQueueForDoctorAsync(doctorId ?? 0, cancellationToken: HttpContext.RequestAborted);
         return Json(queue);
     }
 
@@ -289,7 +289,7 @@ public class AppointmentsController : BaseController<Appointment, AppointmentVie
     [Authorize(Roles = $"{AppRoles.Admin},{AppRoles.Assistant}")]
     public override async Task<IActionResult> Details(int id)
     {
-        var viewModel = await _appointmentService.GetAppointmentDetailsAsync(id);
+        var viewModel = await _appointmentService.GetAppointmentDetailsAsync(id, cancellationToken: HttpContext.RequestAborted);
         if (viewModel is null)
             return NotFound();
 

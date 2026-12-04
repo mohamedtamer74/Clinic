@@ -12,7 +12,7 @@ public class InvoiceService(IUnitOfWork unitOfWork) : IInvoiceService
             return new(false, Errors.NotFound);
 
         var appointment = invoice.Appointment;
-        var now = DateTime.Now;
+        var now = DateTime.UtcNow;
         var schedule = appointment.Doctor.Schedules.FirstOrDefault(s => s.DayOfWeek == now.DayOfWeek);
         if (appointment.AppointmentDate.Date != now.Date || schedule == null ||
             now.TimeOfDay < schedule.StartTime || now.TimeOfDay >= schedule.EndTime ||

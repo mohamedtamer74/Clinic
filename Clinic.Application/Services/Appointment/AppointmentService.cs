@@ -47,23 +47,35 @@ public class AppointmentService : IAppointmentService
         _scheduleRepository = scheduleRepository;
     }
 
-    public async Task<List<AvailableDayDto>> GetAvailableDaysAsync(int doctorId)
+    public async Task<List<AvailableDayDto>> GetAvailableDaysAsync(int doctorId, CancellationToken cancellationToken = default)
     {
         var doctor = await _doctorRepository.AsQueryable()
+            .AsNoTracking()
             .Include(d => d.Schedules)
-            .FirstOrDefaultAsync(d => d.Id == doctorId);
+            .FirstOrDefaultAsync(d => d.Id == doctorId, cancellationToken);
 
         if (doctor == null || !doctor.Schedules.Any())
             return new List<AvailableDayDto>();
 
         var availableDays = new List<AvailableDayDto>();
-        var today = DateTime.Today;
+        var now = DateTime.UtcNow;
+        var today = now.Date;
         var firstDate = DateOnly.FromDateTime(today);
         var endDate = firstDate.AddDays(30);
         var leaveDates = (await _unitOfWork.Repository<DoctorLeave>().AsQueryable()
+            .AsNoTracking()
             .Where(leave => leave.DoctorId == doctorId && leave.Date >= firstDate && leave.Date < endDate)
             .Select(leave => leave.Date)
-            .ToListAsync()).ToHashSet();
+            .ToListAsync(cancellationToken)).ToHashSet();
+
+        var endExclusive = today.AddDays(30);
+        var bookingsPerDay = await _appointmentRepository.AsQueryable()
+            .AsNoTracking()
+            .Where(a => a.DoctorId == doctorId && a.AppointmentDate >= today &&
+                        a.AppointmentDate < endExclusive && a.Status != AppointmentStatus.Cancelled)
+            .GroupBy(a => a.AppointmentDate.Date)
+            .Select(group => new { Date = group.Key, Count = group.Count() })
+            .ToDictionaryAsync(row => row.Date, row => row.Count, cancellationToken);
 
         // Let's check next 30 days for available days
         for (int i = 0; i < 30; i++)
@@ -75,20 +87,10 @@ public class AppointmentService : IAppointmentService
             var schedule = doctor.Schedules.FirstOrDefault(s => s.DayOfWeek == checkDate.DayOfWeek);
             if (schedule == null)
                 continue;
-            if (checkDate == today && DateTime.Now.TimeOfDay >= schedule.EndTime)
+            if (checkDate == today && now.TimeOfDay >= schedule.EndTime)
                 continue;
 
-            var date = checkDate.Date;
-            var nextDate = date.AddDays(1);
-
-            var appointmentsCount = await _appointmentRepository.AsQueryable()
-                .CountAsync(a =>
-                    a.DoctorId == doctorId &&
-                    a.AppointmentDate >= date &&
-                    a.AppointmentDate < nextDate &&
-                    a.Status != AppointmentStatus.Cancelled);
-
-            if (appointmentsCount < schedule.MaxPatientsPerDay)
+            if (bookingsPerDay.GetValueOrDefault(checkDate) < schedule.MaxPatientsPerDay)
             {
                 availableDays.Add(new AvailableDayDto
                 {
@@ -102,7 +104,7 @@ public class AppointmentService : IAppointmentService
         return availableDays;
     }
 
-    public async Task<PatientSearchResultViewModel> SearchByPhoneAsync(string phoneNumber)
+    public async Task<PatientSearchResultViewModel> SearchByPhoneAsync(string phoneNumber, CancellationToken cancellationToken = default)
     {
         var result = new PatientSearchResultViewModel
         {
@@ -110,8 +112,8 @@ public class AppointmentService : IAppointmentService
         };
 
         // هاتلي الكونتاكت اللي عنده نفس رقم التليفون
-        var contact = await _contactRepository.AsQueryable()
-            .FirstOrDefaultAsync(c => c.PhoneNumber == result.PhoneNumber);
+        var contact = await _contactRepository.AsQueryable().AsNoTracking()
+            .FirstOrDefaultAsync(c => c.PhoneNumber == result.PhoneNumber, cancellationToken);
 
         // لو مفيش كونتاكت، رجع النتيجة زي ما هي
         if (contact is null)
@@ -121,15 +123,15 @@ public class AppointmentService : IAppointmentService
         result.ContactId = contact.Id;
 
         // كل المرضي
-        var patients = await _patientRepository.AsQueryable()
+        var patients = await _patientRepository.AsQueryable().AsNoTracking()
             .Where(p => p.ContactId == contact.Id)
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
 
         if (!patients.Any())
             return result;
 
         // هاتلي كل الـ Patients اللي عندهم الـ PatientIds دول
-        result.Patients = await _patientRepository.AsQueryable()
+        result.Patients = await _patientRepository.AsQueryable().AsNoTracking()
             .Where(p => patients.Select(pa => pa.Id).Contains(p.Id))
             .Select(p => new PatientByContactViewModel
             {
@@ -142,16 +144,16 @@ public class AppointmentService : IAppointmentService
                     .Max(a => (DateTime?)a.AppointmentDate)
             })
             .OrderByDescending(p => p.LastAppointmentDate)
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
 
         return result;
     }
 
-    public async Task<AppointmentFormViewModel?> GetCreateViewModelAsync(int patientId, int contactId)
+    public async Task<AppointmentFormViewModel?> GetCreateViewModelAsync(int patientId, int contactId, CancellationToken cancellationToken = default)
     {
-        var patient = await _patientRepository.AsQueryable()
+        var patient = await _patientRepository.AsQueryable().AsNoTracking()
             .Include(p => p.Contact)
-            .FirstOrDefaultAsync(p => p.Id == patientId && p.ContactId == contactId);
+            .FirstOrDefaultAsync(p => p.Id == patientId && p.ContactId == contactId, cancellationToken);
 
         if (patient is null)
             return null;
@@ -162,9 +164,9 @@ public class AppointmentService : IAppointmentService
             ContactId = patient.ContactId,
             PatientName = patient.Name,
             PhoneNumber = patient.Contact.PhoneNumber,
-            AppointmentDate = DateTime.Today,
-            Doctors = await GetDoctorsSelectListAsync(),
-            DoctorsList = await GetDoctorsListAsync(),
+            AppointmentDate = DateTime.UtcNow.Date,
+            Doctors = await GetDoctorsSelectListAsync(cancellationToken),
+            DoctorsList = await GetDoctorsListAsync(cancellationToken),
             AppointmentTypes = GetAppointmentTypesSelectList()
         };
     }
@@ -175,7 +177,7 @@ public class AppointmentService : IAppointmentService
         ModelStateDictionary modelState)
     {
         await using var transaction = await _unitOfWork.BeginTransactionAsync();
-        if (viewModel.AppointmentDate.Date < DateTime.Today)
+        if (viewModel.AppointmentDate.Date < DateTime.UtcNow.Date)
         {
             modelState.AddModelError(nameof(viewModel.AppointmentDate), _localization["InvalidAppointmentDate"]);
             await PopulateSelectListsAsync(viewModel);
@@ -226,8 +228,8 @@ public class AppointmentService : IAppointmentService
         // عاوز وانا بحجز لو الحد الاقصي للمرضى في اليوم دا اتعدي، نطلع رسالة ان اليوم دا اتقفل وكمان لو نهايه اليوم دا جه بالنسبه للدكتور ومواعيده نطلع رسالع رساله الدكتور مش موجود
         viewModel.AppointmentDate = viewModel.AppointmentDate.Date;
         var appointmentDate = viewModel.AppointmentDate;
-        var today = DateTime.Today;
-        var now = DateTime.Now;
+        var today = DateTime.UtcNow.Date;
+        var now = DateTime.UtcNow;
 
         if (appointmentDate.Date == today && now.TimeOfDay >= schedule.EndTime)
         {
@@ -292,11 +294,11 @@ public class AppointmentService : IAppointmentService
         return true;
     }
 
-    public async Task<AppointmentFormViewModel?> GetRescheduleViewModelAsync(int id)
+    public async Task<AppointmentFormViewModel?> GetRescheduleViewModelAsync(int id, CancellationToken cancellationToken = default)
     {
-        var appointment = await _appointmentRepository.AsQueryable()
+        var appointment = await _appointmentRepository.AsQueryable().AsNoTracking()
             .Include(a => a.Patient).Include(a => a.Contact).Include(a => a.Invoice)
-            .FirstOrDefaultAsync(a => a.Id == id);
+            .FirstOrDefaultAsync(a => a.Id == id, cancellationToken);
         if (appointment == null || !appointment.CanChangeBooking || appointment.Invoice?.Status == InvoiceStatus.RefundPending)
             return null;
         var model = new AppointmentFormViewModel
@@ -305,7 +307,7 @@ public class AppointmentService : IAppointmentService
             ContactId = appointment.ContactId, DoctorId = appointment.DoctorId,
             AppointmentDate = appointment.AppointmentDate
         };
-        await PopulateSelectListsAsync(model);
+        await PopulateSelectListsAsync(model, cancellationToken);
         return model;
     }
 
@@ -324,8 +326,8 @@ public class AppointmentService : IAppointmentService
             error = "CannotReschedule";
         else if (appointment.Version != model.Version)
             error = "WorkflowChanged";
-        else if (date < DateTime.Today || schedule == null ||
-            (date == DateTime.Today && DateTime.Now.TimeOfDay >= schedule.EndTime))
+        else if (date < DateTime.UtcNow.Date || schedule == null ||
+            (date == DateTime.UtcNow.Date && DateTime.UtcNow.TimeOfDay >= schedule.EndTime))
             error = "InvalidAppointmentDate";
         else if (await IsDoctorOnLeaveAsync(model.DoctorId, date))
             error = "DoctorOnLeave";
@@ -373,9 +375,9 @@ public class AppointmentService : IAppointmentService
         return true;
     }
 
-    public async Task<List<SelectListItem>> GetDoctorsSelectListAsync()
+    public async Task<List<SelectListItem>> GetDoctorsSelectListAsync(CancellationToken cancellationToken = default)
     {
-        return await _doctorRepository.AsQueryable()
+        return await _doctorRepository.AsQueryable().AsNoTracking()
             .Include(d => d.User)
             .Include(d => d.Specialty)
             .OrderBy(d => d.User.Name)
@@ -384,12 +386,12 @@ public class AppointmentService : IAppointmentService
                 Value = d.Id.ToString(),
                 Text = d.User.Name + " - " + d.Specialty.Name
             })
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
     }
 
-    public async Task<List<DoctorViewModel>> GetDoctorsListAsync()
+    public async Task<List<DoctorViewModel>> GetDoctorsListAsync(CancellationToken cancellationToken = default)
     {
-        return await _doctorRepository.AsQueryable()
+        return await _doctorRepository.AsQueryable().AsNoTracking()
             .Include(d => d.User)
             .Include(d => d.Specialty)
             .OrderBy(d => d.User.Name)
@@ -401,17 +403,17 @@ public class AppointmentService : IAppointmentService
                 ExaminationPrice = d.ExaminationPrice,
                 FollowUpPrice = d.FollowUpPrice
             })
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
     }
 
-    public async Task PopulateFormSelectListsAsync(AppointmentFormViewModel viewModel)
+    public async Task PopulateFormSelectListsAsync(AppointmentFormViewModel viewModel, CancellationToken cancellationToken = default)
     {
-        await PopulateSelectListsAsync(viewModel);
+        await PopulateSelectListsAsync(viewModel, cancellationToken);
     }
 
-    public async Task<PagedListResult<AppointmentViewModel>> GetPagedAsync(GetFilteredDto filters, int? doctorId, bool? isTodayOnly, int? filterDoctorId, int? filterStatus, DateTime? fromDate, DateTime? toDate, bool affectedByDoctorLeave = false)
+    public async Task<PagedListResult<AppointmentViewModel>> GetPagedAsync(GetFilteredDto filters, int? doctorId, bool? isTodayOnly, int? filterDoctorId, int? filterStatus, DateTime? fromDate, DateTime? toDate, bool affectedByDoctorLeave = false, CancellationToken cancellationToken = default)
     {
-        IQueryable<Appointment> query = _appointmentRepository.AsQueryable();
+        IQueryable<Appointment> query = _appointmentRepository.AsQueryable().AsNoTracking();
         query = query.Include(a => a.Invoice);
 
         if (doctorId.HasValue)
@@ -420,7 +422,7 @@ public class AppointmentService : IAppointmentService
         // Filter by today only
         if (isTodayOnly == true)
         {
-            var today = DateTime.Today;
+            var today = DateTime.UtcNow.Date;
             var tomorrow = today.AddDays(1);
             query = query.Where(a => a.AppointmentDate >= today && a.AppointmentDate < tomorrow);
         }
@@ -453,7 +455,7 @@ public class AppointmentService : IAppointmentService
                  a.Status == AppointmentStatus.Skipped || a.Status == AppointmentStatus.AttendedNotSeen) &&
                 a.Doctor.Leaves.Any(leave => leave.Date == DateOnly.FromDateTime(a.AppointmentDate)));
 
-        var totalCount = await query.CountAsync();
+        var totalCount = await query.CountAsync(cancellationToken);
         query = query.ApplySearchWithInt(
             filters.SearchValue,
             a => a.QueueNumber,
@@ -461,7 +463,7 @@ public class AppointmentService : IAppointmentService
             a => a.Contact.PhoneNumber,
             a => a.Doctor.User.Name);
 
-        var filteredCount = await query.CountAsync();
+        var filteredCount = await query.CountAsync(cancellationToken);
         
         query = query.ApplySort(filters.SortColumn, filters.SortColumnDirection, SortColumns);
 
@@ -469,17 +471,17 @@ public class AppointmentService : IAppointmentService
             .Skip(filters.Skip)
             .Take(filters.PageSize)
             .ProjectToType<AppointmentViewModel>()
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
 
-        var now = DateTime.Now;
+        var now = DateTime.UtcNow;
         var todayDate = DateOnly.FromDateTime(now);
         var doctorIds = items.Select(a => a.DoctorId).Distinct().ToArray();
-        var doctorLeaves = _unitOfWork.Repository<DoctorLeave>().AsQueryable();
-        var todaySchedules = await _scheduleRepository.AsQueryable()
+        var doctorLeaves = _unitOfWork.Repository<DoctorLeave>().AsQueryable().AsNoTracking();
+        var todaySchedules = await _scheduleRepository.AsQueryable().AsNoTracking()
             .Where(s => doctorIds.Contains(s.DoctorId) && s.DayOfWeek == now.DayOfWeek &&
                 !doctorLeaves.Any(leave => leave.DoctorId == s.DoctorId && leave.Date == todayDate))
             .Select(s => new { s.DoctorId, s.StartTime, s.EndTime })
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
         var activeDoctorIds = todaySchedules
             .Where(s => s.StartTime <= now.TimeOfDay && now.TimeOfDay < s.EndTime)
             .Select(s => s.DoctorId).ToHashSet();
@@ -504,11 +506,11 @@ public class AppointmentService : IAppointmentService
             .AnyAsync(leave => leave.DoctorId == doctorId && leave.Date == leaveDate);
     }
 
-    private async Task PopulateSelectListsAsync(AppointmentFormViewModel viewModel)
+    private async Task PopulateSelectListsAsync(AppointmentFormViewModel viewModel, CancellationToken cancellationToken = default)
     {
-        var patient = await _patientRepository.AsQueryable()
+        var patient = await _patientRepository.AsQueryable().AsNoTracking()
             .Include(p => p.Contact)
-            .FirstOrDefaultAsync(p => p.Id == viewModel.PatientId && p.ContactId == viewModel.ContactId);
+            .FirstOrDefaultAsync(p => p.Id == viewModel.PatientId && p.ContactId == viewModel.ContactId, cancellationToken);
 
         if (patient is not null)
         {
@@ -516,8 +518,8 @@ public class AppointmentService : IAppointmentService
             viewModel.PhoneNumber = patient.Contact.PhoneNumber;
         }
 
-        viewModel.Doctors = await GetDoctorsSelectListAsync();
-        viewModel.DoctorsList = await GetDoctorsListAsync();
+        viewModel.Doctors = await GetDoctorsSelectListAsync(cancellationToken);
+        viewModel.DoctorsList = await GetDoctorsListAsync(cancellationToken);
         viewModel.AppointmentTypes = GetAppointmentTypesSelectList();
     }
 
@@ -557,12 +559,12 @@ public class AppointmentService : IAppointmentService
             : AppointmentType.New;
     }
 
-    public async Task<Appointment?> GetNextAppointmentAsync(int doctorId, int excludeAppointmentId)
+    public async Task<Appointment?> GetNextAppointmentAsync(int doctorId, int excludeAppointmentId, CancellationToken cancellationToken = default)
     {
-        var today = DateTime.Today;
+        var today = DateTime.UtcNow.Date;
         var tomorrow = today.AddDays(1);
 
-        var nextAppointment = await _appointmentRepository.AsQueryable()
+        var nextAppointment = await _appointmentRepository.AsQueryable().AsNoTracking()
             .Where(a =>
                 a.DoctorId == doctorId &&
                 a.Id != excludeAppointmentId &&
@@ -570,7 +572,7 @@ public class AppointmentService : IAppointmentService
                 a.AppointmentDate < tomorrow &&
                 a.Status == AppointmentStatus.Waiting)
             .OrderBy(a => a.QueueNumber)
-            .FirstOrDefaultAsync();
+            .FirstOrDefaultAsync(cancellationToken);
 
         return nextAppointment;
     }
@@ -578,7 +580,7 @@ public class AppointmentService : IAppointmentService
     public async Task<Appointment?> CallNextPatientAsync(int doctorId, int? currentUserId)
     {
         await using var transaction = await _unitOfWork.BeginTransactionAsync();
-        var today = DateTime.Today;
+        var today = DateTime.UtcNow.Date;
         var tomorrow = today.AddDays(1);
 
         var current = await _appointmentRepository.AsQueryable().FirstOrDefaultAsync(a =>
@@ -612,9 +614,9 @@ public class AppointmentService : IAppointmentService
     {
         await using var transaction = await _unitOfWork.BeginTransactionAsync();
         var appointment = await _appointmentRepository.AsQueryable().FirstOrDefaultAsync(a =>
-            a.Id == appointmentId && a.DoctorId == doctorId && a.AppointmentDate.Date == DateTime.Today);
+            a.Id == appointmentId && a.DoctorId == doctorId && a.AppointmentDate.Date == DateTime.UtcNow.Date);
         if (appointment == null || appointment.Status != AppointmentStatus.Skipped ||
-            await _appointmentRepository.AsQueryable().AnyAsync(a => a.DoctorId == doctorId && a.AppointmentDate.Date == DateTime.Today && a.Status == AppointmentStatus.InProgress))
+            await _appointmentRepository.AsQueryable().AnyAsync(a => a.DoctorId == doctorId && a.AppointmentDate.Date == DateTime.UtcNow.Date && a.Status == AppointmentStatus.InProgress))
             return false;
         appointment.Status = AppointmentStatus.InProgress;
         appointment.SetLastUpdatedOn(userId);
@@ -638,12 +640,12 @@ public class AppointmentService : IAppointmentService
         return true;
     }
 
-    public async Task<List<AppointmentViewModel>> GetQueueForDoctorAsync(int doctorId)
+    public async Task<List<AppointmentViewModel>> GetQueueForDoctorAsync(int doctorId, CancellationToken cancellationToken = default)
     {
-        var today = DateTime.Today;
+        var today = DateTime.UtcNow.Date;
         var tomorrow = today.AddDays(1);
 
-        var queue = await _appointmentRepository.AsQueryable()
+        var queue = await _appointmentRepository.AsQueryable().AsNoTracking()
             .Include(a => a.Patient)
             .Include(a => a.Contact)
             .Include(a => a.Doctor).ThenInclude(d => d.User)
@@ -656,14 +658,14 @@ public class AppointmentService : IAppointmentService
             .OrderBy(a => a.Status == AppointmentStatus.InProgress ? 0 : a.Status == AppointmentStatus.Waiting ? 1 : 2)
             .ThenBy(a => a.QueueNumber)
             .ProjectToType<AppointmentViewModel>()
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
 
         return queue;
     }
 
-    public async Task<AppointmentDetailsViewModel?> GetAppointmentDetailsAsync(int id)
+    public async Task<AppointmentDetailsViewModel?> GetAppointmentDetailsAsync(int id, CancellationToken cancellationToken = default)
     {
-        return await _appointmentRepository.AsQueryable()
+        return await _appointmentRepository.AsQueryable().AsNoTracking()
             .Include(a => a.Patient).ThenInclude(p => p.Contact)
             .Include(a => a.Doctor).ThenInclude(d => d.User)
             .Include(a => a.Doctor).ThenInclude(d => d.Specialty)
@@ -699,12 +701,12 @@ public class AppointmentService : IAppointmentService
 
                 VisitId             = a.VisitId
             })
-            .FirstOrDefaultAsync();
+            .FirstOrDefaultAsync(cancellationToken);
     }
 
     public async Task MarkNoShowsAsync(int? currentUserId)
     {
-        var today = DateTime.Today;
+        var today = DateTime.UtcNow.Date;
         var yesterday = today.AddDays(-1);
         var yesterdayEnd = today;
 

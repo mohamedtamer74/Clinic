@@ -18,6 +18,8 @@ builder.Services.AddControllersWithViews(options =>
 });
 
 builder.Services.AddSignalR();
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<ClinicExceptionHandler>();
 
 // config IfileProfider
 builder.Services.AddSingleton<IFileProvider>(new PhysicalFileProvider(
@@ -70,9 +72,13 @@ builder.Services.AddMvc();
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
+app.UseMiddleware<RequestLogger>();
+app.UseExceptionHandler(new Microsoft.AspNetCore.Builder.ExceptionHandlerOptions
+{
+    SuppressDiagnosticsCallback = _ => false
+});
 if (!app.Environment.IsDevelopment())
 {
-    app.UseExceptionHandler("/Home/Error");
     // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
 }
@@ -81,13 +87,12 @@ app.UseRequestLocalization(Localization.localizationOptions());
 
 app.UseHttpsRedirection();
 app.MapStaticAssets();
-app.DefaultDataSeeding();
+if (app.Environment.IsDevelopment())
+    await app.DefaultDataSeedingAsync();
 
 app.UseRouting();
 
 app.UseRequestCulture();
-app.UseMiddleware<RequestLogger>();
-app.UseMiddleware<DefaultExLogger>();
 
 app.UseAuthentication();
 app.UseAuthorization();

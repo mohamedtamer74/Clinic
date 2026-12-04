@@ -12,6 +12,6 @@ public static class EntityBaseUpdateExtensions
             .ExecuteUpdateAsync(setters => setters
                 .SetProperty(e => e.LastAction, LastAction.Update)
                 .SetProperty(e => e.ModifiedUserId, currentUserId)
-                .SetProperty(e => e.ModifiedDate, DateTime.Now));
+                .SetProperty(e => e.ModifiedDate, DateTime.UtcNow));
     }
 }

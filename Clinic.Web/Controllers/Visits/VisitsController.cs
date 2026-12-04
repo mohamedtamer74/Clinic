@@ -36,7 +36,7 @@ public class VisitsController : BaseController<Visit, VisitViewModel, VisitFormV
     [HttpGet]
     public async Task<IActionResult> GetDoctorsForFilter()
     {
-        var doctors = await _doctorService.GetDoctorsSelectListAsync();
+        var doctors = await _doctorService.GetDoctorsSelectListAsync(cancellationToken: HttpContext.RequestAborted);
         return Json(doctors);
     }
 
@@ -50,7 +50,7 @@ public class VisitsController : BaseController<Visit, VisitViewModel, VisitFormV
         if (User.IsInRole(AppRoles.Doctor))
         {
             var userId = User.GetUserId();
-            doctorId = await _doctorService.GetDoctorIdByUserIdAsync(userId ?? 0);
+            doctorId = await _doctorService.GetDoctorIdByUserIdAsync(userId ?? 0, cancellationToken: HttpContext.RequestAborted);
         }
 
         var isTodayOnly = form["isTodayOnly"].FirstOrDefault()?.ToLower() == "true";
@@ -59,7 +59,7 @@ public class VisitsController : BaseController<Visit, VisitViewModel, VisitFormV
         DateTime? fromDate = DateTime.TryParse(form["filterFromDate"], out var fd) ? fd : (DateTime?)null;
         DateTime? toDate   = DateTime.TryParse(form["filterToDate"],   out var td) ? td : (DateTime?)null;
 
-        var result = await _visitService.GetPagedAsync(filters, doctorId, isTodayOnly, filterDoctorId, fromDate, toDate);
+        var result = await _visitService.GetPagedAsync(filters, doctorId, isTodayOnly, filterDoctorId, fromDate, toDate, cancellationToken: HttpContext.RequestAborted);
 
         var rows = new List<string>();
         foreach (var visit in result.Items)
@@ -77,7 +77,7 @@ public class VisitsController : BaseController<Visit, VisitViewModel, VisitFormV
     [HttpGet]
     public override async Task<IActionResult> Details(int id)
     {
-        var viewModel = await _visitService.GetVisitDetailsAsync(id);
+        var viewModel = await _visitService.GetVisitDetailsAsync(id, cancellationToken: HttpContext.RequestAborted);
         if (viewModel is null)
             return NotFound();
 
@@ -98,10 +98,10 @@ public class VisitsController : BaseController<Visit, VisitViewModel, VisitFormV
         if (appointment == null)
             return NotFound();
 
-        var doctorId = await _doctorService.GetDoctorIdByUserIdAsync(User.GetUserId() ?? 0);
+        var doctorId = await _doctorService.GetDoctorIdByUserIdAsync(User.GetUserId() ?? 0, cancellationToken: HttpContext.RequestAborted);
         if (appointment.DoctorId != doctorId)
             return Forbid();
-        if (appointment.AppointmentDate.Date != DateTime.Today || appointment.Status != AppointmentStatus.InProgress)
+        if (appointment.AppointmentDate.Date != DateTime.UtcNow.Date || appointment.Status != AppointmentStatus.InProgress)
             return RedirectToAction("Queue", "Appointments");
 
         var viewModel = new VisitFormViewModel
@@ -133,7 +133,7 @@ public class VisitsController : BaseController<Visit, VisitViewModel, VisitFormV
             return View(viewModel);
         }
 
-        var currentDoctorId = await _doctorService.GetDoctorIdByUserIdAsync(User.GetUserId() ?? 0);
+        var currentDoctorId = await _doctorService.GetDoctorIdByUserIdAsync(User.GetUserId() ?? 0, cancellationToken: HttpContext.RequestAborted);
         if (appointment.DoctorId != currentDoctorId)
             return Forbid();
         viewModel.PatientName = appointment.Patient.Name;
@@ -142,7 +142,7 @@ public class VisitsController : BaseController<Visit, VisitViewModel, VisitFormV
             return View(viewModel);
 
         if (appointment.Status != AppointmentStatus.InProgress || appointment.VisitId.HasValue ||
-            appointment.AppointmentDate.Date != DateTime.Today)
+            appointment.AppointmentDate.Date != DateTime.UtcNow.Date)
         {
             ModelState.AddModelError(string.Empty, _localization[Errors.MustBeInProgress]);
             return View(viewModel);
@@ -184,7 +184,7 @@ public class VisitsController : BaseController<Visit, VisitViewModel, VisitFormV
             Notes         = viewModel.Notes,
             DoctorId      = doctor.Id,
             PatientId     = appointment.PatientId,
-            VisitDate     = DateTime.Now,
+            VisitDate     = DateTime.UtcNow,
             FollowUp      = new FollowUp { AllowedDays = viewModel.AllowedDays ?? 0 },
             AppointmentId = appointment.Id,
         };

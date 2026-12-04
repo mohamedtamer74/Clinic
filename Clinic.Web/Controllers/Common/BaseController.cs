@@ -24,9 +24,9 @@ public class BaseController<T, TView, TFormView> : Controller
     public virtual async Task<IActionResult> Index()
     {
         var data = await _baseRepository
-                 .AsQueryable(includeSoftDeleted: _currentUserService.IsAdmin)
+                 .AsQueryable(includeSoftDeleted: _currentUserService.IsAdmin).AsNoTracking()
                  .ProjectToType<TView>()
-                 .ToListAsync();
+                 .ToListAsync(HttpContext.RequestAborted);
 
         return View(data);
     }
@@ -52,10 +52,10 @@ public class BaseController<T, TView, TFormView> : Controller
 
     public virtual async Task<IActionResult> Edit(int id)
     {
-        var data = await _baseRepository.AsQueryable()
+        var data = await _baseRepository.AsQueryable().AsNoTracking()
                .Where(x => x.Id == id)
                .ProjectToType<TFormView>()
-               .FirstOrDefaultAsync();
+               .FirstOrDefaultAsync(HttpContext.RequestAborted);
 
         if (data == null)
             return NotFound();
@@ -95,10 +95,10 @@ public class BaseController<T, TView, TFormView> : Controller
     }
     public virtual async Task<IActionResult> Details(int id)
     {
-        var data = await _baseRepository.AsQueryable()
+        var data = await _baseRepository.AsQueryable().AsNoTracking()
               .Where(x => x.Id == id)
               .ProjectToType<TView>()
-              .FirstOrDefaultAsync();
+              .FirstOrDefaultAsync(HttpContext.RequestAborted);
 
         if (data == null)
             return NotFound();

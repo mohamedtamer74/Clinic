@@ -30,3 +30,5 @@ dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=.;Database
 dotnet ef database update --project Clinic.Infrastructure --startup-project Clinic.Web
 dotnet run --project Clinic.Web
 ```
+
+In Development, set `DevelopmentSeed:AdminPassword` and `DevelopmentSeed:DoctorPassword` through user secrets for the optional administrator and demo data seeds.

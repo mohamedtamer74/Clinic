@@ -63,13 +63,13 @@ public class ReportsService : IReportsService
         return query;
     }
 
-    public async Task<DoctorShiftEarningsViewModel?> GetDoctorShiftEarningsAsync(int doctorId, DateTime? date = null)
+    public async Task<DoctorShiftEarningsViewModel?> GetDoctorShiftEarningsAsync(int doctorId, DateTime? date = null, CancellationToken cancellationToken = default)
     {
-        var reportDate = date ?? DateTime.Today;
-        var doctor = await _unitOfWork.Repository<Doctor>().AsQueryable()
+        var reportDate = date ?? DateTime.UtcNow.Date;
+        var doctor = await _unitOfWork.Repository<Doctor>().AsQueryable().AsNoTracking()
             .Include(d => d.User)
             .Include(d => d.Schedules)
-            .FirstOrDefaultAsync(d => d.Id == doctorId);
+            .FirstOrDefaultAsync(d => d.Id == doctorId, cancellationToken);
 
         if (doctor == null) return null;
 
@@ -80,9 +80,9 @@ public class ReportsService : IReportsService
         var shiftInvoices = GetInvoicesReportQuery(doctorId: doctorId)
             .Where(i => i.Appointment.AppointmentDate.Date == reportDate.Date);
         var shiftAppointments = GetAppointmentsReportQuery(reportDate, reportDate, doctorId);
-        var totalAppointments = await shiftAppointments.CountAsync();
-        var completedAppointments = await shiftAppointments.CountAsync(a => a.Status == AppointmentStatus.Completed);
-        var totalEarnings = await shiftInvoices.SumAsync(i => i.PaidAmount - i.RefundedAmount);
+        var totalAppointments = await shiftAppointments.CountAsync(cancellationToken);
+        var completedAppointments = await shiftAppointments.CountAsync(a => a.Status == AppointmentStatus.Completed, cancellationToken);
+        var totalEarnings = await shiftInvoices.SumAsync(i => i.PaidAmount - i.RefundedAmount, cancellationToken);
 
         return new DoctorShiftEarningsViewModel
         {

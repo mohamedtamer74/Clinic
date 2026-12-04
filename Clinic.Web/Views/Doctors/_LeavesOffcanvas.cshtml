@@ -7,7 +7,7 @@
     <div class="mb-3">
         <label for="doctorLeaveDate" class="form-label">@_localization["DoctorLeaveDate"]</label>
         <input type="date" name="Date" id="doctorLeaveDate" class="form-control" required
-               min="@DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" />
+               min="@DateTime.UtcNow.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" />
     </div>
     <button type="submit" class="btn btn-success w-100">
         @_localization["AddDoctorLeave"]

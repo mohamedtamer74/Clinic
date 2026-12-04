@@ -31,7 +31,7 @@ public class DoctorsController : BaseAjaxController<Doctor, DoctorViewModel, Doc
     {
         var viewModel = new DoctorFormViewModel
         {
-            Specialties = await _doctorService.GetSpecialtiesSelectListAsync()
+            Specialties = await _doctorService.GetSpecialtiesSelectListAsync(cancellationToken: HttpContext.RequestAborted)
         };
 
         return View("Form", viewModel);
@@ -58,7 +58,7 @@ public class DoctorsController : BaseAjaxController<Doctor, DoctorViewModel, Doc
             return NotFound();
 
         var viewModel = doctor.Adapt<DoctorFormViewModel>();
-        viewModel.Specialties = await _doctorService.GetSpecialtiesSelectListAsync();
+        viewModel.Specialties = await _doctorService.GetSpecialtiesSelectListAsync(cancellationToken: HttpContext.RequestAborted);
 
         return View("Form", viewModel);
     }
@@ -78,14 +78,14 @@ public class DoctorsController : BaseAjaxController<Doctor, DoctorViewModel, Doc
     [HttpGet]
     public async Task<IActionResult> SchedulesPartial(int id)
     {
-        var vm = await _doctorService.GetSchedulesViewModelAsync(id);
+        var vm = await _doctorService.GetSchedulesViewModelAsync(id, cancellationToken: HttpContext.RequestAborted);
         return PartialView("_SchedulesOffcanvas", vm);
     }
 
     [HttpGet]
     public async Task<IActionResult> LeavesPartial(int id)
     {
-        var viewModel = await _doctorService.GetLeavesViewModelAsync(id);
+        var viewModel = await _doctorService.GetLeavesViewModelAsync(id, cancellationToken: HttpContext.RequestAborted);
         if (viewModel is null)
             return NotFound();
 
@@ -130,7 +130,7 @@ public class DoctorsController : BaseAjaxController<Doctor, DoctorViewModel, Doc
     [HttpGet]
     public async Task<IActionResult> DetailsPartial(int id)
     {
-        var viewModel = await _doctorService.GetDoctorDetailsAsync(id);
+        var viewModel = await _doctorService.GetDoctorDetailsAsync(id, cancellationToken: HttpContext.RequestAborted);
         if (viewModel is null)
             return NotFound();
 

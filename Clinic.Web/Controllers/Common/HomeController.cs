@@ -28,9 +28,9 @@ namespace Clinic.Web.Controllers
             int? doctorId = null;
             if (_currentUserService.UserId.HasValue)
             {
-                doctorId = await _doctorService.GetDoctorIdByUserIdAsync(_currentUserService.UserId.Value);
+                doctorId = await _doctorService.GetDoctorIdByUserIdAsync(_currentUserService.UserId.Value, cancellationToken: HttpContext.RequestAborted);
             }
-            var model = await _dashboardService.GetDashboardDataAsync(doctorId);
+            var model = await _dashboardService.GetDashboardDataAsync(doctorId, cancellationToken: HttpContext.RequestAborted);
             model.DoctorId = doctorId; // Set the DoctorId in the model
             return View(model);
         }

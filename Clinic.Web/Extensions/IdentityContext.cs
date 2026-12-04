@@ -29,17 +29,23 @@ namespace Clinic.Web.Extensions
 
         }
 
-        public static async void DefaultDataSeeding(this IApplicationBuilder app)
+        public static async Task DefaultDataSeedingAsync(this WebApplication app)
         {
-            IServiceScopeFactory scopeFactory = app.ApplicationServices.GetRequiredService<IServiceScopeFactory>();
-            using var scope = scopeFactory.CreateScope();
+            await using var scope = app.Services.CreateAsyncScope();
             var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
             var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<Role>>();
             var userManager = scope.ServiceProvider.GetRequiredService<UserManager<User>>();
 
             await DefalutRoles.SeedRoles(roleManager);
-            await DefalutUsers.SeedSuperAdminUserAsync(userManager, roleManager);
-            await DemoDataSeeder.SeedAsync(context, userManager);
+            var adminPassword = app.Configuration["DevelopmentSeed:AdminPassword"];
+            var doctorPassword = app.Configuration["DevelopmentSeed:DoctorPassword"];
+
+            await using var transaction = await context.Database.BeginTransactionAsync();
+            if (!string.IsNullOrWhiteSpace(adminPassword))
+                await DefalutUsers.SeedSuperAdminUserAsync(userManager, adminPassword);
+            if (!string.IsNullOrWhiteSpace(doctorPassword))
+                await DemoDataSeeder.SeedAsync(context, userManager, doctorPassword);
+            await transaction.CommitAsync();
 
         }
     }

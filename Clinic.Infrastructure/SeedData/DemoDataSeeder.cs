@@ -11,7 +11,6 @@ namespace Templete.Infrastructure.SeedData;
 /// </summary>
 public static class DemoDataSeeder
 {
-    private const string DoctorPassword = "Doctor@123";
     private const int HistoryDays = 120;
     private const int FutureDays = 14;
     private const int ContactCount = 150;
@@ -141,15 +140,15 @@ public static class DemoDataSeeder
         "الحالة مستقرة نسبيًا، مع ضرورة إجراء التحاليل المطلوبة."
     };
 
-    public static async Task SeedAsync(ApplicationDbContext db, UserManager<User> userManager)
+    public static async Task SeedAsync(ApplicationDbContext db, UserManager<User> userManager, string doctorPassword)
     {
         if (await db.Patients.AnyAsync())
             return;
 
         db.Database.SetCommandTimeout(600);
 
-        var today = DateTime.Today;
-        var now = DateTime.Now;
+        var today = DateTime.UtcNow.Date;
+        var now = DateTime.UtcNow;
 
         // ───────── 1) Specialties ─────────
         var specialties = SpecialtyNames.Select(n => new Specialty { Name = n }).ToList();
@@ -170,14 +169,14 @@ public static class DemoDataSeeder
                 PhoneNumber = GeneratePhone()
             };
 
-            var result = await userManager.CreateAsync(user, DoctorPassword);
+            var result = await userManager.CreateAsync(user, doctorPassword);
+            if (result.Succeeded)
+                result = await userManager.AddToRoleAsync(user, AppRoles.Doctor);
             if (!result.Succeeded)
             {
                 var errors = string.Join(", ", result.Errors.Select(e => e.Description));
                 throw new InvalidOperationException($"Failed to create doctor user '{seed.UserName}': {errors}");
             }
-
-            await userManager.AddToRoleAsync(user, AppRoles.Doctor);
 
             var followUpPrice = Math.Round(seed.ExaminationPrice * 0.6m / 10m) * 10m;
 
@@ -463,7 +462,7 @@ public static class DemoDataSeeder
             : new[] { 0, 2, -1, -3 };
 
         return offsets
-            .Select(o => DateTime.Today.AddDays(o).DayOfWeek)
+            .Select(o => DateTime.UtcNow.Date.AddDays(o).DayOfWeek)
             .Distinct()
             .Select(day => new DoctorSchedule
             {

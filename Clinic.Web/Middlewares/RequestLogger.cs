@@ -1,70 +1,21 @@
-﻿
-
-
-using System.Text;
-
-
+using System.Diagnostics;
 
 namespace Clinic.Web.Middlewares;
 
-public class RequestLogger
+public class RequestLogger(RequestDelegate next, ILogger<RequestLogger> logger)
 {
-    private readonly RequestDelegate _next;
-    private readonly IServiceProvider _serviceProvider;
-
-    public RequestLogger(RequestDelegate next,
-                                    IServiceProvider serviceProvider)
-    {
-        _next = next;
-        _serviceProvider = serviceProvider;
-    }
-
     public async Task InvokeAsync(HttpContext context)
     {
-        // Log request method and headers
-        var request = context.Request;
-        var requestId = Guid.NewGuid().ToString();
-        context.Items["RequestId"] = requestId;
-
-        var requestLog = new RequestLog
+        var started = Stopwatch.GetTimestamp();
+        try
         {
-            Method = request.Method,
-            URL = $"{request.Path.Value}",
-            RequestGuid = requestId,
-            Time = DateTime.Now,
-        };
-
-        // prepare headers
-        StringBuilder headers = new StringBuilder();
-        foreach (var header in request.Headers)
-        {
-            headers.AppendLine($"{header.Key}: {header.Value}");
+            await next(context);
         }
-
-        requestLog.Headers = headers.ToString();
-
-        requestLog.Querystring = request.QueryString.Value;
-
-        if (context.Request.Method.ToLower() != "get")
+        finally
         {
-            // prepare body
-            context.Request.EnableBuffering();
-            using (var reader = new StreamReader(context.Request.Body, Encoding.UTF8, detectEncodingFromByteOrderMarks: false, leaveOpen: true))
-            {
-                requestLog.Body = await reader.ReadToEndAsync();
-                context.Request.Body.Position = 0; // Reset the request body stream position so the next middleware can read it
-            }
+            logger.LogInformation("HTTP {Method} {Path} returned {StatusCode} in {ElapsedMilliseconds:F2} ms",
+                context.Request.Method, context.Request.Path, context.Response.StatusCode,
+                Stopwatch.GetElapsedTime(started).TotalMilliseconds);
         }
-
-        using (var scope = _serviceProvider.CreateScope())
-        {
-            var dbContext = (ApplicationDbContext)scope.ServiceProvider.GetService(typeof(ApplicationDbContext));
-
-            dbContext.RequestLogs.Add(requestLog);
-            dbContext.SaveChanges();
-        }
-
-        // Call the next middleware in the pipeline
-        await _next(context);
     }
 }

@@ -33,15 +33,16 @@ public class DashboardController : ControllerBase
     public async Task<ActionResult<DashboardViewModel>> GetDashboardData(
         [FromQuery] int? doctorId = null,
         [FromQuery] DateTime? startDate = null,
-        [FromQuery] DateTime? endDate = null)
+        [FromQuery] DateTime? endDate = null,
+        CancellationToken cancellationToken = default)
     {
         int? resolvedDoctorId = doctorId;
         if (!resolvedDoctorId.HasValue && _currentUserService.UserId.HasValue)
         {
-            resolvedDoctorId = await _doctorService.GetDoctorIdByUserIdAsync(_currentUserService.UserId.Value);
+            resolvedDoctorId = await _doctorService.GetDoctorIdByUserIdAsync(_currentUserService.UserId.Value, cancellationToken: HttpContext.RequestAborted);
         }
 
-        var data = await _dashboardService.GetDashboardDataAsync(resolvedDoctorId, startDate, endDate);
+        var data = await _dashboardService.GetDashboardDataAsync(resolvedDoctorId, startDate, endDate, cancellationToken);
         data.DoctorId = resolvedDoctorId; // Set the DoctorId in the model
         return Ok(data);
     }
@@ -57,7 +58,7 @@ public class DashboardController : ControllerBase
                 Id = d.Id,
                 Name = d.User.Name
             })
-            .ToListAsync();
+            .ToListAsync(HttpContext.RequestAborted);
         return Ok(doctors);
     }
 }

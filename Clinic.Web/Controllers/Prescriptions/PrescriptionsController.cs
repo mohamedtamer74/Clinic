@@ -23,7 +23,7 @@ public class PrescriptionsController : BaseController<Prescription, Prescription
     [HttpGet]
     public async Task<IActionResult> GetDoctorsForFilter()
     {
-        var doctors = await _prescriptionService.GetDoctorsSelectListAsync();
+        var doctors = await _prescriptionService.GetDoctorsSelectListAsync(cancellationToken: HttpContext.RequestAborted);
         return Json(doctors);
     }
 
@@ -33,14 +33,14 @@ public class PrescriptionsController : BaseController<Prescription, Prescription
     {
         var filters = form.GetFilters();
 
-        var doctorId = await _doctorService.GetDoctorIdByUserIdAsync(User.GetUserId() ?? 0);
+        var doctorId = await _doctorService.GetDoctorIdByUserIdAsync(User.GetUserId() ?? 0, cancellationToken: HttpContext.RequestAborted);
 
         // Get new filter parameters
         var filterDoctorId = int.TryParse(form["filterDoctorId"], out var fdId) ? fdId : (int?)null;
         DateTime? fromDate = DateTime.TryParse(form["filterFromDate"], out var fDate) ? fDate : (DateTime?)null;
         DateTime? toDate = DateTime.TryParse(form["filterToDate"], out var tDate) ? tDate : (DateTime?)null;
 
-        var result = await _prescriptionService.GetPagedAsync(filters, doctorId, filterDoctorId, fromDate, toDate);
+        var result = await _prescriptionService.GetPagedAsync(filters, doctorId, filterDoctorId, fromDate, toDate, cancellationToken: HttpContext.RequestAborted);
         var rows = new List<string>();
         foreach (var prescription in result.Items)
             rows.Add(await this.RenderPartialViewAsync(viewName: "_Row", model: prescription));
@@ -58,12 +58,12 @@ public class PrescriptionsController : BaseController<Prescription, Prescription
     {
         var visitId = Request.Query["visitId"].ToIntOrNull();
 
-        var doctorId = await _doctorService.GetDoctorIdByUserIdAsync(User.GetUserId() ?? 0);
+        var doctorId = await _doctorService.GetDoctorIdByUserIdAsync(User.GetUserId() ?? 0, cancellationToken: HttpContext.RequestAborted);
         var visit = await _unitOfWork.Repository<Visit>().AsQueryable().Include(v => v.Prescription)
             .FirstOrDefaultAsync(v => v.Id == visitId && v.DoctorId == doctorId);
         if (visit == null) return Forbid();
         if (visit.Prescription != null) return RedirectToAction(nameof(Print), new { id = visit.Prescription.Id });
-        var viewModel = await _prescriptionService.GetPrescriptionFormViewModelAsync(visitId);
+        var viewModel = await _prescriptionService.GetPrescriptionFormViewModelAsync(visitId, cancellationToken: HttpContext.RequestAborted);
 
         return View("Form", viewModel);
     }
@@ -73,7 +73,7 @@ public class PrescriptionsController : BaseController<Prescription, Prescription
     public override async Task<IActionResult> Create(PrescriptionFormViewModel formView)
     {
         await using var transaction = await _unitOfWork.BeginTransactionAsync();
-        var doctorId = await _doctorService.GetDoctorIdByUserIdAsync(User.GetUserId() ?? 0);
+        var doctorId = await _doctorService.GetDoctorIdByUserIdAsync(User.GetUserId() ?? 0, cancellationToken: HttpContext.RequestAborted);
         var visit = await _unitOfWork.Repository<Visit>().AsQueryable().Include(v => v.Appointment)
             .Include(v => v.Prescription).FirstOrDefaultAsync(v => v.Id == formView.VisitId && v.DoctorId == doctorId);
         if (visit == null) return Forbid();
@@ -105,7 +105,7 @@ public class PrescriptionsController : BaseController<Prescription, Prescription
     [HttpGet]
     public async Task<IActionResult> Print(int id)
     {
-        var viewModel = await _prescriptionService.GetPrescriptionPrintViewModelAsync(prescriptionId: id);
+        var viewModel = await _prescriptionService.GetPrescriptionPrintViewModelAsync(prescriptionId: id, cancellationToken: HttpContext.RequestAborted);
 
         if (viewModel is null)
             return NotFound();

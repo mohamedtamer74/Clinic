@@ -27,8 +27,8 @@ public class AppointmentJobService
         await using var transaction = await _unitOfWork.BeginTransactionAsync();
         var schedule = await _unitOfWork.Repository<DoctorSchedule>().AsQueryable()
             .FirstOrDefaultAsync(s => s.DoctorId == doctorId && s.DayOfWeek == date.DayOfWeek);
-        if (date.Date > DateTime.Today || (date.Date == DateTime.Today &&
-            (schedule == null || DateTime.Now.TimeOfDay < schedule.EndTime)))
+        if (date.Date > DateTime.UtcNow.Date || (date.Date == DateTime.UtcNow.Date &&
+            (schedule == null || DateTime.UtcNow.TimeOfDay < schedule.EndTime)))
             return;
         var dayStart = date.Date;
         var dayEnd = dayStart.AddDays(1);
@@ -60,8 +60,8 @@ public class AppointmentJobService
     public async Task MarkExpiredAppointmentsNoShowAsync()
     {
         await using var transaction = await _unitOfWork.BeginTransactionAsync();
-        var now = DateTime.Now;
-        var today = DateTime.Today;
+        var now = DateTime.UtcNow;
+        var today = DateTime.UtcNow.Date;
 
         // 1. الحجوزات المعلقة التي تاريخها قبل اليوم
         var pastAppointments = await GetPendingAppointments()

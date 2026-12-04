@@ -24,12 +24,12 @@ public class DoctorService : IDoctorService
         _localization = localization;
     }
 
-    public async Task<List<SelectListItem>> GetSpecialtiesSelectListAsync()
+    public async Task<List<SelectListItem>> GetSpecialtiesSelectListAsync(CancellationToken cancellationToken = default)
     {
-        return await _specialtyRepository.AsQueryable()
+        return await _specialtyRepository.AsQueryable().AsNoTracking()
             .Where(s => s.LastAction != LastActionName.Delete)
             .ProjectToType<SelectListItem>()
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
     }
 
     public async Task<bool> CreateDoctorAsync(DoctorFormViewModel viewModel, int? currentUserId, ModelStateDictionary modelState)
@@ -119,9 +119,9 @@ public class DoctorService : IDoctorService
         return true;
     }
 
-    public async Task<SchedulesOffcanvasViewModel> GetSchedulesViewModelAsync(int id)
+    public async Task<SchedulesOffcanvasViewModel> GetSchedulesViewModelAsync(int id, CancellationToken cancellationToken = default)
     {
-        var schedules = await _doctorScheduleRepository.AsQueryable()
+        var schedules = await _doctorScheduleRepository.AsQueryable().AsNoTracking()
             .Where(s => s.DoctorId == id)
             .OrderBy(s => s.DayOfWeek)
             .Select(s => new ScheduleItemViewModel
@@ -132,29 +132,29 @@ public class DoctorService : IDoctorService
                 EndTime = s.EndTime,
                 MaxPatientsPerDay = s.MaxPatientsPerDay
             })
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
 
         return new SchedulesOffcanvasViewModel { DoctorId = id, Schedules = schedules };
     }
 
-    public async Task<LeavesOffcanvasViewModel?> GetLeavesViewModelAsync(int id)
+    public async Task<LeavesOffcanvasViewModel?> GetLeavesViewModelAsync(int id, CancellationToken cancellationToken = default)
     {
-        if (!await _doctorRepository.AsQueryable().AnyAsync(d => d.Id == id))
+        if (!await _doctorRepository.AsQueryable().AsNoTracking().AnyAsync(d => d.Id == id, cancellationToken))
             return null;
 
-        var today = DateOnly.FromDateTime(DateTime.Today);
-        var leaves = await _unitOfWork.Repository<DoctorLeave>().AsQueryable()
+        var today = DateOnly.FromDateTime(DateTime.UtcNow.Date);
+        var leaves = await _unitOfWork.Repository<DoctorLeave>().AsQueryable().AsNoTracking()
             .Where(leave => leave.DoctorId == id && leave.Date >= today)
             .OrderBy(leave => leave.Date)
             .ProjectToType<DoctorLeaveItemViewModel>()
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
 
         return new LeavesOffcanvasViewModel { DoctorId = id, Leaves = leaves };
     }
 
     public async Task<(bool Success, string Message)> AddLeaveAsync(DoctorLeaveFormViewModel viewModel, int? currentUserId)
     {
-        if (viewModel.Date is not { } date || date < DateOnly.FromDateTime(DateTime.Today))
+        if (viewModel.Date is not { } date || date < DateOnly.FromDateTime(DateTime.UtcNow.Date))
             return (false, _localization["InvalidDoctorLeaveDate"]);
 
         await using var transaction = await _unitOfWork.BeginTransactionAsync();
@@ -181,7 +181,7 @@ public class DoctorService : IDoctorService
         if (leave is null)
             return (false, _localization[Errors.NotFound]);
 
-        if (leave.Date < DateOnly.FromDateTime(DateTime.Today))
+        if (leave.Date < DateOnly.FromDateTime(DateTime.UtcNow.Date))
             return (false, _localization["InvalidDoctorLeaveDate"]);
 
         repository.Delete(leave);
@@ -255,13 +255,13 @@ public class DoctorService : IDoctorService
         return (true, string.Empty);
     }
 
-    public async Task<DoctorDetailsViewModel?> GetDoctorDetailsAsync(int id)
+    public async Task<DoctorDetailsViewModel?> GetDoctorDetailsAsync(int id, CancellationToken cancellationToken = default)
     {
-        var doctor = await _doctorRepository.AsQueryable()
+        var doctor = await _doctorRepository.AsQueryable().AsNoTracking()
             .Include(d => d.User)
             .Include(d => d.Specialty)
             .Include(d => d.Schedules)
-            .FirstOrDefaultAsync(d => d.Id == id);
+            .FirstOrDefaultAsync(d => d.Id == id, cancellationToken);
 
         if (doctor is null)
             return null;
@@ -269,17 +269,17 @@ public class DoctorService : IDoctorService
         return doctor.Adapt<DoctorDetailsViewModel>();
     }
 
-    public async Task<int?> GetDoctorIdByUserIdAsync(int userId)
+    public async Task<int?> GetDoctorIdByUserIdAsync(int userId, CancellationToken cancellationToken = default)
     {
-        var doctor = await _doctorRepository.AsQueryable()
+        var doctor = await _doctorRepository.AsQueryable().AsNoTracking()
             .Where(d => d.UserId == userId)
-            .FirstOrDefaultAsync();
+            .FirstOrDefaultAsync(cancellationToken);
         return doctor?.Id;
     }
 
-    public async Task<List<SelectListItem>> GetDoctorsSelectListAsync()
+    public async Task<List<SelectListItem>> GetDoctorsSelectListAsync(CancellationToken cancellationToken = default)
     {
-        return await _doctorRepository.AsQueryable()
+        return await _doctorRepository.AsQueryable().AsNoTracking()
             .Include(d => d.User)
             .Include(d => d.Specialty)
             .OrderBy(d => d.User.Name)
@@ -288,7 +288,7 @@ public class DoctorService : IDoctorService
                 Value = d.Id.ToString(),
                 Text = d.User.Name + " - " + d.Specialty.Name
             })
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
     }
 
     public async Task<DoctorViewModel?> DeleteDoctorAsync(int id, int? currentUserId)
