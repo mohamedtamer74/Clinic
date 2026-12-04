@@ -63,134 +63,119 @@ public class UsersController : Controller
     }
 
     [HttpGet]
-    public IActionResult Create()
+    public async Task<IActionResult> Create(CancellationToken cancellationToken)
     {
-        var userFormViewModel = new UserFormViewModel
-        {
-            Roles = _roleManager.Roles
-                .Where(role => role.Name != AppRoles.Doctor) //  استثناء دور الطبيب 
-                .Select(role => new SelectListItem
-                {
-                    Value = role.Id.ToString(),
-                    Text = _localization[role.Name]
-                }).ToList()
-        };
-        return PartialView("_Form", userFormViewModel);
+        var roles = await AssignableRoles().ToListAsync(cancellationToken);
+        return PartialView("_Form", new UserFormViewModel { Roles = RoleOptions(roles) });
     }
+
     [HttpPost]
     public async Task<IActionResult> Create(UserFormViewModel viewModel)
     {
-        var isExist = _userManager.Users.Any(x => x.UserName == viewModel.UserName);
-        if (isExist)
+        if (string.IsNullOrWhiteSpace(viewModel.Password))
+            ModelState.AddModelError(nameof(viewModel.Password), _localization[Errors.RequiredField].Value);
+
+        if (!ModelState.IsValid)
+            return ValidationProblem(ModelState);
+
+        var cancellationToken = HttpContext.RequestAborted;
+        await using var transaction = await _unitOfWork.BeginTransactionAsync();
+        var role = await ValidateUserFormAsync(viewModel, existingUser: null, cancellationToken);
+        if (!ModelState.IsValid || role is null)
+            return ValidationProblem(ModelState);
+
+        var user = new User
         {
-            return BadRequest("المستخدم موجود بالفعل");
-        }
-        var hasArabic = System.Text.RegularExpressions.Regex.IsMatch(viewModel.UserName, @"\p{IsArabic}");
-        if (hasArabic)
-        {
-            return BadRequest("❌ لا يُسمح باستخدام الأحرف العربية في اسم المستخدم");
-        }
+            Name = viewModel.Name,
+            UserName = viewModel.UserName,
+            PhoneNumber = viewModel.PhoneNumber,
+            Email = viewModel.Email
+        };
+        user.SetCreatedOn(User.GetUserId());
+        var result = await _userManager.CreateAsync(user, viewModel.Password!);
+        if (!result.Succeeded)
+            return IdentityValidationProblem(result);
 
-        var model = viewModel.Adapt<User>();
-        model.SetCreatedOn(User.GetUserId());
-        var result = await _userManager.CreateAsync(model, viewModel.Password);
+        var roleResult = await _userManager.AddToRoleAsync(user, role);
+        if (!roleResult.Succeeded)
+            return RoleAssignmentProblem();
 
-        if (result.Succeeded)
-        {
-            var user = await _userManager.Users.FirstOrDefaultAsync(x => x.UserName == viewModel.UserName);
-
-            var roles = await _roleManager.Roles
-             .FirstOrDefaultAsync(r => r.Id == viewModel.SelectedRole);
-
-            if (roles != null)
-                await _userManager.AddToRoleAsync(user!, roles.Name!);
-
-            if (user != null)
-            {
-                var view = await BuildUserViewModelAsync(user.Id);
-                if (view != null)
-                    return PartialView("_Row", view);
-            }
-        }
-
-        return View(viewModel);
+        await transaction.CommitAsync(cancellationToken);
+        return PartialView("_Row", UserRow(user, [role]));
     }
 
     [HttpGet, ValidateAjaxOnly]
-    public virtual async Task<IActionResult> Edit(int id)
+    public async Task<IActionResult> Edit(int id, CancellationToken cancellationToken)
     {
-        var user = await _userManager.Users.AsNoTracking()
-            .FirstOrDefaultAsync(x => x.Id == id, HttpContext.RequestAborted);
-        if (user == null)
+        var user = await EditableUsers().AsNoTracking()
+            .FirstOrDefaultAsync(candidate => candidate.Id == id, cancellationToken);
+        if (user is null)
             return NotFound();
 
-        var roleName = await _userManager.GetRolesAsync(user);
-
-        var selectedRole = await _roleManager.Roles.AsNoTracking()
-            .Where(r => roleName.Contains(r.Name!))
-            .Select(r => r.Id)
-            .FirstOrDefaultAsync(HttpContext.RequestAborted);
-        var roles = await _roleManager.Roles.AsNoTracking().ToListAsync(HttpContext.RequestAborted);
-
-        var viewModel = new UserFormViewModel
+        var currentRoles = await _userManager.GetRolesAsync(user);
+        var roles = await AssignableRoles().ToListAsync(cancellationToken);
+        return PartialView("_Form", new UserFormViewModel
         {
             UserId = user.Id,
             Name = user.Name,
-            UserName = user.UserName,
+            UserName = user.UserName!,
             PhoneNumber = user.PhoneNumber,
-            SelectedRole = selectedRole,
-            Roles = roles
-                .Select(role => new SelectListItem
-                {
-                    Value = role.Id.ToString(),
-                    Text = _localization[role.Name]
-                }).ToList()
-        };
-
-        if (viewModel == null)
-            return NotFound();
-
-        return PartialView("_Form", viewModel);
+            SelectedRole = roles.FirstOrDefault(role => currentRoles.Contains(role.Name!))?.Id ?? 0,
+            Roles = RoleOptions(roles)
+        });
     }
-    [HttpPost, ValidateModelState]
-    public virtual async Task<IActionResult> Edit(UserFormViewModel formView)
+
+    [HttpPost]
+    public async Task<IActionResult> Edit(UserFormViewModel viewModel)
     {
-        var user = await _userManager.Users.FirstOrDefaultAsync(x => x.Id == formView.UserId);
-        if (user == null)
+        var changingPassword = !string.IsNullOrWhiteSpace(viewModel.Password);
+        if (changingPassword && string.IsNullOrEmpty(viewModel.CurrentPassword))
+            ModelState.AddModelError(nameof(viewModel.CurrentPassword), _localization["CurrentPasswordRequired"].Value);
+
+        if (!ModelState.IsValid)
+            return ValidationProblem(ModelState);
+
+        var cancellationToken = HttpContext.RequestAborted;
+        await using var transaction = await _unitOfWork.BeginTransactionAsync();
+        var user = await EditableUsers().FirstOrDefaultAsync(candidate => candidate.Id == viewModel.UserId, cancellationToken);
+        if (user is null)
             return NotFound();
-        var hasArabic = System.Text.RegularExpressions.Regex.IsMatch(formView.UserName, @"\p{IsArabic}");
-        if (hasArabic)
-        {
-            return BadRequest("❌ لا يُسمح باستخدام الأحرف العربية في اسم المستخدم");
-        }
-        if (user.UserName != formView.UserName)
-        {
-            var isExist = _userManager.Users.Any(x => x.UserName == formView.UserName);
-            if (isExist)
-            {
-                return BadRequest("المستخدم موجود بالفعل");
-            }
-        }
-        formView.Adapt(user);
+
+        var role = await ValidateUserFormAsync(viewModel, user, cancellationToken);
+        if (!ModelState.IsValid || role is null)
+            return ValidationProblem(ModelState);
+
+        user.Name = viewModel.Name;
+        user.UserName = viewModel.UserName;
+        user.PhoneNumber = viewModel.PhoneNumber;
         user.SetLastUpdatedOn(User.GetUserId());
-        await _userManager.UpdateAsync(user);
+
+        var result = changingPassword
+            ? await _userManager.ChangePasswordAsync(user, viewModel.CurrentPassword!, viewModel.Password!)
+            : await _userManager.UpdateAsync(user);
+        if (!result.Succeeded)
+            return IdentityValidationProblem(result);
 
         var currentRoles = await _userManager.GetRolesAsync(user);
-        await _userManager.RemoveFromRolesAsync(user, currentRoles);
+        if (!currentRoles.Contains(role))
+        {
+            var added = await _userManager.AddToRoleAsync(user, role);
+            if (!added.Succeeded)
+                return RoleAssignmentProblem();
+        }
 
-        var newRoles = await _roleManager.Roles
-            .Where(r => r.Id == formView.SelectedRole)
-            .Select(r => r.Name!)
-            .ToListAsync();
+        var obsoleteRoles = currentRoles.Where(currentRole => currentRole != role).ToArray();
+        if (obsoleteRoles.Length > 0)
+        {
+            var removed = await _userManager.RemoveFromRolesAsync(user, obsoleteRoles);
+            if (!removed.Succeeded)
+                return RoleAssignmentProblem();
+        }
 
-        await _userManager.AddToRolesAsync(user, newRoles);
-
-        var view = await BuildUserViewModelAsync(user.Id);
-        if (view == null)
-            return NotFound();
-
-        return PartialView("_Row", view);
+        await transaction.CommitAsync(cancellationToken);
+        return PartialView("_Row", UserRow(user, [role]));
     }
+
     [HttpPost]
     public async Task<IActionResult> Delete(int id)
     {
@@ -232,38 +217,105 @@ public class UsersController : Controller
         return Ok();
     }
 
+    private IQueryable<User> EditableUsers()
+    {
+        var doctorUserIds = _doctorRepository.AsQueryable(includeSoftDeleted: true).Select(doctor => doctor.UserId);
+        return _userManager.Users.Where(user => !doctorUserIds.Contains(user.Id));
+    }
+
+    private IQueryable<Role> AssignableRoles() => _roleManager.Roles.AsNoTracking()
+        .Where(role => role.Name != null && role.Name != AppRoles.Doctor)
+        .OrderBy(role => role.Name);
+
+    private List<SelectListItem> RoleOptions(IEnumerable<Role> roles) => roles
+        .Select(role => new SelectListItem(role.Name is null ? string.Empty : _localization[role.Name].Value, role.Id.ToString()))
+        .ToList();
+
+    private async Task<string?> ValidateUserFormAsync(UserFormViewModel viewModel, User? existingUser, CancellationToken cancellationToken)
+    {
+        if (Regex.IsMatch(viewModel.UserName, @"p{IsArabic}"))
+            ModelState.AddModelError(nameof(viewModel.UserName), _localization["ArabicUserNameNotAllowed"].Value);
+        else if (viewModel.UserName != existingUser?.UserName &&
+            await UserNameIsTakenAsync(viewModel.UserName, existingUser?.Id ?? 0, cancellationToken))
+            ModelState.AddModelError(nameof(viewModel.UserName), _localization["DuplicateUserName"].Value);
+
+        if (viewModel.PhoneNumber != existingUser?.PhoneNumber &&
+            await PhoneIsTakenAsync(viewModel.PhoneNumber, existingUser?.Id ?? 0, cancellationToken))
+            ModelState.AddModelError(nameof(viewModel.PhoneNumber), _localization["DuplicateUserPhone"].Value);
+
+        var role = await AssignableRoles().Where(role => role.Id == viewModel.SelectedRole)
+            .Select(role => role.Name).FirstOrDefaultAsync(cancellationToken);
+        if (role is null)
+            ModelState.AddModelError(nameof(viewModel.SelectedRole), _localization["InvalidUserRole"].Value);
+
+        return role;
+    }
+
+    private IActionResult IdentityValidationProblem(IdentityResult result)
+    {
+        foreach (var error in result.Errors)
+        {
+            var field = error.Code switch
+            {
+                nameof(IdentityErrorDescriber.InvalidUserName) or nameof(IdentityErrorDescriber.DuplicateUserName) => nameof(UserFormViewModel.UserName),
+                nameof(IdentityErrorDescriber.PasswordMismatch) => nameof(UserFormViewModel.CurrentPassword),
+                _ when error.Code.StartsWith("Password", StringComparison.Ordinal) => nameof(UserFormViewModel.Password),
+                _ => string.Empty
+            };
+            var message = error.Code switch
+            {
+                nameof(IdentityErrorDescriber.PasswordTooShort) => _localization[error.Code, _userManager.Options.Password.RequiredLength].Value,
+                nameof(IdentityErrorDescriber.PasswordRequiresUniqueChars) => _localization[error.Code, _userManager.Options.Password.RequiredUniqueChars].Value,
+                _ => _localization[error.Code].Value
+            };
+            ModelState.AddModelError(field, string.IsNullOrWhiteSpace(message) ? error.Description : message);
+        }
+
+        return ValidationProblem(ModelState);
+    }
+
+    private IActionResult RoleAssignmentProblem()
+    {
+        ModelState.AddModelError(nameof(UserFormViewModel.SelectedRole), _localization["UserRoleAssignmentFailed"].Value);
+        return ValidationProblem(ModelState);
+    }
+
     private async Task<UserViewModel?> BuildUserViewModelAsync(int userId)
     {
-        var user = await _userManager.Users.AsNoTracking().IgnoreQueryFilters().FirstOrDefaultAsync(x => x.Id == userId);
-        if (user == null)
-            return null;
-
-        var userForRoles = new User { Id = user.Id };
-        var userRoles = await _userManager.GetRolesAsync(userForRoles);
-
-        return new UserViewModel
-        {
-            Id = user.Id,
-            Name = user.Name,
-            UserName = user.UserName!,
-            PhoneNumber = user.PhoneNumber ?? string.Empty,
-            LastAction = user.LastAction,
-            Roles = userRoles.Select(role => _localization[role].Value).ToList()
-        };
+        var user = await _userManager.Users.AsNoTracking().IgnoreQueryFilters()
+            .FirstOrDefaultAsync(value => value.Id == userId, HttpContext.RequestAborted);
+        return user is null ? null : UserRow(user, await _userManager.GetRolesAsync(user));
     }
 
-    public IActionResult AllowPhoneNumber(string phoneNumber, int userId)
+    private UserViewModel UserRow(User user, IEnumerable<string> roles) => new()
     {
-        var user = _userManager.Users.FirstOrDefault(u => u.PhoneNumber == phoneNumber);
-        var isAllowed = user is null || user.Id.Equals(userId);
+        Id = user.Id,
+        Name = user.Name,
+        UserName = user.UserName!,
+        PhoneNumber = user.PhoneNumber ?? string.Empty,
+        LastAction = user.LastAction,
+        Roles = roles.Select(role => _localization[role].Value).ToList()
+    };
 
-        return Json(isAllowed);
+    public async Task<IActionResult> AllowPhoneNumber(string phoneNumber, int userId, CancellationToken cancellationToken)
+    {
+        var isTaken = await PhoneIsTakenAsync(phoneNumber, userId, cancellationToken);
+        if (isTaken && userId > 0)
+            return Json(await _userManager.Users.AnyAsync(user => user.Id == userId && user.PhoneNumber == phoneNumber, cancellationToken));
+
+        return Json(!isTaken);
     }
 
-    public IActionResult AllowUserName(string userName, int userId)
+    public async Task<IActionResult> AllowUserName(string userName, int userId, CancellationToken cancellationToken) =>
+        Json(!await UserNameIsTakenAsync(userName, userId, cancellationToken));
+
+    private Task<bool> PhoneIsTakenAsync(string? phoneNumber, int userId, CancellationToken cancellationToken) =>
+        _userManager.Users.AnyAsync(user => user.Id != userId && user.PhoneNumber == phoneNumber, cancellationToken);
+
+    private Task<bool> UserNameIsTakenAsync(string userName, int userId, CancellationToken cancellationToken)
     {
-        var user = _userManager.Users.FirstOrDefault(u => u.UserName == userName);
-        var isAllowed = user is null || user.Id.Equals(userId);
-        return Json(isAllowed);
+        var normalizedName = _userManager.NormalizeName(userName);
+        return _userManager.Users.IgnoreQueryFilters()
+            .AnyAsync(user => user.Id != userId && user.NormalizedUserName == normalizedName, cancellationToken);
     }
 }

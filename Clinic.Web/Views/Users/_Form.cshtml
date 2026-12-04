@@ -1,12 +1,14 @@
 ﻿@model UserFormViewModel
 
 <form asp-action="@(Model?.UserId > 0 ? "Edit" : "Create")"
+      method="post"
       data-ajax-method="post"
       data-ajax="true"
       data-ajax-begin="onModalBegin"
       data-ajax-success="onModalSuccess"
-      data-ajax-failure="showErrorMessage"
+      data-ajax-failure="showUserFormErrors"
       data-ajax-complete="onModalComplete">
+    <div class="alert alert-danger d-none" data-user-form-errors role="alert"></div>
     @if (Model?.UserId > 0)
     {
         <input type="hidden" asp-for="UserId" />
@@ -26,10 +28,20 @@
         <input type="text" class="form-control" placeholder="@_localization[DisplayNames.PhoneNumber]" asp-for="PhoneNumber" />
         <span asp-validation-for="PhoneNumber" class="text-danger d-block"></span>
     </div>
+    @if (Model?.UserId > 0)
+    {
+        <div class="mb-5">
+            <label asp-for="CurrentPassword">@_localization["CurrentPassword"]</label>
+            <input type="password" class="form-control" autocomplete="current-password" asp-for="CurrentPassword" />
+            <span asp-validation-for="CurrentPassword" class="text-danger d-block"></span>
+        </div>
+    }
     <div class="mb-5">
-        <label asp-for="Password"></label>
-        <input type="password" class="form-control" autocomplete="new-password" placeholder="@_localization[DisplayNames.Password]" asp-for="Password" />
+        <label asp-for="Password">@_localization[Model?.UserId > 0 ? "NewPassword" : DisplayNames.Password]</label>
+        <input type="password" class="form-control" autocomplete="new-password" asp-for="Password"
+               placeholder="@_localization[Model?.UserId > 0 ? "LeaveBlankIfNotChanging" : DisplayNames.Password]" />
         <span asp-validation-for="Password" class="text-danger d-block"></span>
+        <small class="text-muted">@_localization["PasswordHelp"]</small>
     </div>
     <div class="mb-5">
         <div class="mb-2">

@@ -19,10 +19,15 @@ function showSuccessNotyf(message = localization.successMessage) {
     notyf.success(message);
 }
 function showErrorMessage(response = localization.errorMessage) {
+    let text = typeof response === 'string' ? response : localization.errorMessage;
+    if (response?.status >= 400 && response.status < 500 && !response.responseJSON &&
+        response.getResponseHeader?.('Content-Type')?.includes('text/plain')) {
+        text = response.responseText;
+    }
     Swal.fire({
         icon: 'error',
         title: localization.error,
-        text: response.responseText !== undefined ? response.responseText : response,
+        text: text || localization.errorMessage,
         showClass: {
             popup: 'animate__animated animate__bounceIn'
         },
@@ -30,6 +35,25 @@ function showErrorMessage(response = localization.errorMessage) {
             confirmButton: 'btn btn-primary'
         },
     });
+}
+function showUserFormErrors(xhr) {
+    if (xhr.status !== 400 || !xhr.responseJSON?.errors) {
+        showErrorMessage(xhr);
+        return;
+    }
+
+    const form = $(this);
+    const summary = form.find('[data-user-form-errors]').empty().addClass('d-none');
+    const messages = form.find('[data-valmsg-for]');
+    messages.empty().removeClass('field-validation-error').addClass('field-validation-valid');
+    for (const [field, errors] of Object.entries(xhr.responseJSON.errors)) {
+        const fieldMessage = messages.filter(function () { return this.getAttribute('data-valmsg-for') === field; });
+        const target = fieldMessage.length ? fieldMessage : summary.removeClass('d-none');
+        for (const error of errors) {
+            $('<span>').addClass('d-block').text(error).appendTo(target);
+        }
+        fieldMessage.removeClass('field-validation-valid').addClass('field-validation-error');
+    }
 }
 function showSuccessMessage(message = localization.successMessage) {
     Swal.fire({

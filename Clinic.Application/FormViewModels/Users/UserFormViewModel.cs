@@ -22,6 +22,7 @@ namespace Clinic.Application.FormViewModels
         public string? PhoneNumber { get; set; }
         [Display(Name = DisplayNames.Password)]
         public string? Password { get; set; }
+        public string? CurrentPassword { get; set; }
 
         [Required(ErrorMessage = Errors.RequiredField)]
         [Display(Name = DisplayNames.SelectRoles)]
