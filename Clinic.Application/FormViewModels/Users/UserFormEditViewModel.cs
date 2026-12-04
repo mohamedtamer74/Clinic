@@ -12,6 +12,7 @@ public class UserFormEditViewModel
     public string UserName { get; set; }
     [Display(Name = DisplayNames.PhoneNumber)]
     public string? PhoneNumber { get; set; }
+    public string? CurrentPassword { get; set; }
     [Display(Name = DisplayNames.Password)]
     public string? Password { get; set; }
 }

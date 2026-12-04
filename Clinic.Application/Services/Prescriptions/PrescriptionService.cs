@@ -119,7 +119,7 @@ public class PrescriptionService : IPrescriptionService
         return viewModel;
     }
 
-    public async Task<PrescriptionPrintViewModel?> GetPrescriptionPrintViewModelAsync(int prescriptionId, CancellationToken cancellationToken = default)
+    public async Task<PrescriptionPrintViewModel?> GetPrescriptionPrintViewModelAsync(int prescriptionId, int? doctorId = null, CancellationToken cancellationToken = default)
     {
         var prescription = await _prescriptionRepository.AsQueryable().AsNoTracking()
             .Include(p => p.Items)
@@ -128,7 +128,7 @@ public class PrescriptionService : IPrescriptionService
                 .ThenInclude(d => d.User)
             .Include(p => p.Visit).ThenInclude(v => v.Doctor)
                 .ThenInclude(d => d.Specialty)
-            .FirstOrDefaultAsync(p => p.Id == prescriptionId, cancellationToken);
+            .FirstOrDefaultAsync(p => p.Id == prescriptionId && (!doctorId.HasValue || p.Visit.DoctorId == doctorId.Value), cancellationToken);
 
         if (prescription is null)
             return null;

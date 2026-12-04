@@ -5,11 +5,14 @@ public class ProfileController : Controller
 {
     private readonly UserManager<User> _userManager;
     private readonly SignInManager<User> _signInManager;
+    private readonly IStringLocalizer<ProfileController> _localization;
 
-    public ProfileController(UserManager<User> userManager, SignInManager<User> signInManager)
+    public ProfileController(UserManager<User> userManager, SignInManager<User> signInManager,
+        IStringLocalizer<ProfileController> localization)
     {
         _userManager = userManager;
         _signInManager = signInManager;
+        _localization = localization;
     }
 
     [HttpGet]
@@ -64,6 +67,10 @@ public class ProfileController : Controller
         if (!ModelState.IsValid)
             return BadRequest(GetModelStateErrors());
 
+        var changingPassword = !string.IsNullOrWhiteSpace(viewModel.Password);
+        if (changingPassword && string.IsNullOrEmpty(viewModel.CurrentPassword))
+            return BadRequest(_localization["CurrentPasswordRequired"].Value);
+
         if (viewModel.Id != User.GetUserId())
             return BadRequest("غير مسموح بتعديل بيانات مستخدم آخر");
 
@@ -86,17 +93,11 @@ public class ProfileController : Controller
         user.PhoneNumber = viewModel.PhoneNumber;
         user.SetLastUpdatedOn(User.GetUserId());
 
-        var updateResult = await _userManager.UpdateAsync(user);
+        var updateResult = changingPassword
+            ? await _userManager.ChangePasswordAsync(user, viewModel.CurrentPassword!, viewModel.Password!)
+            : await _userManager.UpdateAsync(user);
         if (!updateResult.Succeeded)
             return BadRequest(string.Join(", ", updateResult.Errors.Select(e => e.Description)));
-
-        if (!string.IsNullOrWhiteSpace(viewModel.Password))
-        {
-            var token = await _userManager.GeneratePasswordResetTokenAsync(user);
-            var resetResult = await _userManager.ResetPasswordAsync(user, token, viewModel.Password);
-            if (!resetResult.Succeeded)
-                return BadRequest(string.Join(", ", resetResult.Errors.Select(e => e.Description)));
-        }
 
         await _signInManager.RefreshSignInAsync(user);
 

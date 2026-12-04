@@ -4,6 +4,8 @@
 [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
 public class AuthenticationController : Controller
 {
+    private static readonly User UnknownUser = new();
+    private static readonly string UnknownUserHash = new PasswordHasher<User>().HashPassword(UnknownUser, Guid.NewGuid().ToString());
     private readonly SignInManager<User> _signInManager;
     private readonly UserManager<User> _userManager;
     private readonly IStringLocalizer<AuthenticationController> _localization;
@@ -26,38 +28,35 @@ public class AuthenticationController : Controller
     [HttpPost]
     public async Task<IActionResult> SignIn(LoginViewModel model, string returnUrl = null!)
     {
-        returnUrl ??= Url.Content("~/");
+        returnUrl = Url.IsLocalUrl(returnUrl) ? returnUrl : Url.Content("~/");
+        ViewData["ReturnUrl"] = returnUrl;
 
         if (!ModelState.IsValid)
         {
             return View(model);
         }
-        var user = await _userManager.Users
-         .FirstOrDefaultAsync(u => (u.NormalizedUserName == model.Username || u.NormalizedEmail == model.Username));
-        if (user is null)
-        {
-            TempData["ErrorMessage"] = "المستخدم غير موجود";
-            return View(nameof(SignIn));
-        }
-        if (user.LastAction == LastAction.Delete)
-        {
-            TempData["ErrorMessage"] = "المستخدم غير موجود";
-            return View(nameof(SignIn));
-        }
+        var username = _userManager.NormalizeName(model.Username);
+        var email = _userManager.NormalizeEmail(model.Username);
+        var matches = await _userManager.Users
+            .Where(u => u.NormalizedUserName == username || u.NormalizedEmail == email)
+            .OrderByDescending(u => u.NormalizedUserName == username)
+            .Take(2).ToListAsync(HttpContext.RequestAborted);
+        var user = matches.FirstOrDefault(u => u.NormalizedUserName == username);
+        if (user is null && matches.Count == 1)
+            user = matches[0];
 
-        var result = await _signInManager.PasswordSignInAsync(model.Username, model.Password, true, true);
-
-        if (result.Succeeded)
+        if (user is not null && _userManager.SupportsUserLockout && !await _userManager.IsLockedOutAsync(user))
         {
-            return LocalRedirect(returnUrl);
+            var result = await _signInManager.PasswordSignInAsync(user, model.Password, isPersistent: true, lockoutOnFailure: true);
+            if (result.Succeeded)
+                return LocalRedirect(returnUrl);
         }
-
-        if (result.IsLockedOut)
+        else
         {
-            return View("Lockout");
+            _userManager.PasswordHasher.VerifyHashedPassword(UnknownUser, UnknownUserHash, model.Password);
         }
 
-        TempData["ErrorMessage"] = _localization["invalidLogin"];
+        ModelState.AddModelError(string.Empty, _localization["invalidLogin"]);
 
         return View(model);
     }

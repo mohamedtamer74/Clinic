@@ -28,7 +28,7 @@
     </div>
     <div class="mb-5">
         <label asp-for="Password"></label>
-        <input type="text" class="form-control" placeholder="@_localization[DisplayNames.Password]" asp-for="Password" />
+        <input type="password" class="form-control" autocomplete="new-password" placeholder="@_localization[DisplayNames.Password]" asp-for="Password" />
         <span asp-validation-for="Password" class="text-danger d-block"></span>
     </div>
     <div class="mb-5">

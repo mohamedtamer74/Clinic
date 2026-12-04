@@ -103,9 +103,19 @@ public class PrescriptionsController : BaseController<Prescription, Prescription
         return RedirectToAction("Queue", "Appointments");
     }
     [HttpGet]
+    [Authorize(Roles = $"{AppRoles.Admin},{AppRoles.Assistant},{AppRoles.Doctor}")]
     public async Task<IActionResult> Print(int id)
     {
-        var viewModel = await _prescriptionService.GetPrescriptionPrintViewModelAsync(prescriptionId: id, cancellationToken: HttpContext.RequestAborted);
+        var cancellationToken = HttpContext.RequestAborted;
+        int? doctorId = null;
+        if (!User.IsInRole(AppRoles.Admin) && !User.IsInRole(AppRoles.Assistant))
+        {
+            doctorId = await _doctorService.GetDoctorIdByUserIdAsync(User.GetUserId() ?? 0, cancellationToken);
+            if (!doctorId.HasValue)
+                return Forbid();
+        }
+
+        var viewModel = await _prescriptionService.GetPrescriptionPrintViewModelAsync(id, doctorId, cancellationToken);
 
         if (viewModel is null)
             return NotFound();
