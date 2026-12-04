@@ -2,6 +2,7 @@ var ServerDataTable = (function () {
     'use strict';
 
     function parseDefaultOrder(value) {
+        if (value === 'server') return [];
         if (!value) return [[0, 'asc']];
 
         var parts = value.split(',');

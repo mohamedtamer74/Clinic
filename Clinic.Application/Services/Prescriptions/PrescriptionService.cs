@@ -28,9 +28,7 @@ public class PrescriptionService : IPrescriptionService
 
     public async Task<PagedListResult<PrescriptionViewModel>> GetPagedAsync(GetFilteredDto filters, int? doctorId, int? filterDoctorId, DateTime? fromDate, DateTime? toDate, CancellationToken cancellationToken = default)
     {
-        IQueryable<Prescription> query = _prescriptionRepository.AsQueryable().AsNoTracking();
-        query = query.Include(p => p.Visit).ThenInclude(v => v.Patient)
-            .Include(p => p.Visit).ThenInclude(v => v.Doctor).ThenInclude(d => d.User);
+        var query = _prescriptionRepository.AsQueryable().AsNoTracking();
 
         if (doctorId.HasValue)
         {
@@ -47,7 +45,7 @@ public class PrescriptionService : IPrescriptionService
             var fromDateOnly = fromDate.Value.Date;
             query = query.Where(p => p.Visit.VisitDate >= fromDateOnly);
         }
-        if (toDate.HasValue)
+        if (toDate.HasValue && toDate.Value.Date < DateTime.MaxValue.Date)
         {
             var toDateOnly = toDate.Value.Date.AddDays(1);
             query = query.Where(p => p.Visit.VisitDate < toDateOnly);
@@ -55,13 +53,13 @@ public class PrescriptionService : IPrescriptionService
 
         var totalCount = await query.CountAsync(cancellationToken);
 
-        query = query.ApplySearchWithInt(
-             filters.SearchValue,
-             null!,
-             p => p.Visit.Patient.Name,
-             p => p.Visit.Doctor.User.Name);
-
-        var filteredCount = await query.CountAsync(cancellationToken);
+        var filteredCount = totalCount;
+        var search = filters.SearchValue?.Trim();
+        if (!string.IsNullOrEmpty(search))
+        {
+            query = query.Where(p => p.Visit.Patient.Name.Contains(search) || p.Visit.Doctor.User.Name.Contains(search));
+            filteredCount = await query.CountAsync(cancellationToken);
+        }
 
         query = query.ApplySort(filters.SortColumn, filters.SortColumnDirection, SortColumns);
 
@@ -119,45 +117,29 @@ public class PrescriptionService : IPrescriptionService
         return viewModel;
     }
 
-    public async Task<PrescriptionPrintViewModel?> GetPrescriptionPrintViewModelAsync(int prescriptionId, int? doctorId = null, CancellationToken cancellationToken = default)
+    public Task<PrescriptionPrintViewModel?> GetPrescriptionPrintViewModelAsync(int prescriptionId, int? doctorId = null, CancellationToken cancellationToken = default)
     {
-        var prescription = await _prescriptionRepository.AsQueryable().AsNoTracking()
-            .Include(p => p.Items)
-            .Include(p => p.Visit).ThenInclude(v => v.Patient)
-            .Include(p => p.Visit).ThenInclude(v => v.Doctor)
-                .ThenInclude(d => d.User)
-            .Include(p => p.Visit).ThenInclude(v => v.Doctor)
-                .ThenInclude(d => d.Specialty)
-            .FirstOrDefaultAsync(p => p.Id == prescriptionId && (!doctorId.HasValue || p.Visit.DoctorId == doctorId.Value), cancellationToken);
-
-        if (prescription is null)
-            return null;
-
-        var visit   = prescription.Visit;
-        var doctor  = visit.Doctor;
-        var patient = visit.Patient;
-
-        return new PrescriptionPrintViewModel
-        {
-            DoctorName    = doctor.User.Name,
-            SpecialtyName = doctor.Specialty.Name,
-            DoctorPhone   = doctor.User.PhoneNumber,
-            DoctorEmail   = doctor.User.Email,
-
-            PatientName   = patient.Name,
-            PatientAge    = patient.Age,
-            PatientGender = patient.Gender.ToString(),
-
-            VisitDate  = visit.VisitDate,
-            Diagnosis  = visit.Diagnosis,
-
-            Items = prescription.Items.Select(i => new PrescriptionPrintItemViewModel
+        return _prescriptionRepository.AsQueryable().AsNoTracking()
+            .Where(p => p.Id == prescriptionId && (!doctorId.HasValue || p.Visit.DoctorId == doctorId.Value))
+            .Select(p => new PrescriptionPrintViewModel
             {
-                MedicineName = i.MedicineName,
-                Dosage       = i.Dosage,
-                Duration     = i.Duration,
-                Notes        = i.Notes,
-            }).ToList()
-        };
+                DoctorName = p.Visit.Doctor.User.Name,
+                SpecialtyName = p.Visit.Doctor.Specialty.Name,
+                DoctorPhone = p.Visit.Doctor.User.PhoneNumber,
+                DoctorEmail = p.Visit.Doctor.User.Email,
+                PatientName = p.Visit.Patient.Name,
+                PatientAge = p.Visit.Patient.Age,
+                PatientGender = p.Visit.Patient.Gender.ToString(),
+                VisitDate = p.Visit.VisitDate,
+                Diagnosis = p.Visit.Diagnosis,
+                Items = p.Items.OrderBy(item => item.Id).Select(item => new PrescriptionPrintItemViewModel
+                {
+                    MedicineName = item.MedicineName,
+                    Dosage = item.Dosage,
+                    Duration = item.Duration,
+                    Notes = item.Notes
+                }).ToList()
+            })
+            .FirstOrDefaultAsync(cancellationToken);
     }
 }

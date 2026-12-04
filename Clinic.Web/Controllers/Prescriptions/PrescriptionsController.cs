@@ -33,15 +33,22 @@ public class PrescriptionsController : BaseController<Prescription, Prescription
     {
         var filters = form.GetFilters();
 
-        var doctorId = await _doctorService.GetDoctorIdByUserIdAsync(User.GetUserId() ?? 0, cancellationToken: HttpContext.RequestAborted);
+        var cancellationToken = HttpContext.RequestAborted;
+        int? doctorId = null;
+        if (User.IsInRole(AppRoles.Doctor))
+        {
+            doctorId = await _doctorService.GetDoctorIdByUserIdAsync(User.GetUserId() ?? 0, cancellationToken);
+            if (!doctorId.HasValue)
+                return Forbid();
+        }
 
         // Get new filter parameters
         var filterDoctorId = int.TryParse(form["filterDoctorId"], out var fdId) ? fdId : (int?)null;
         DateTime? fromDate = DateTime.TryParse(form["filterFromDate"], out var fDate) ? fDate : (DateTime?)null;
         DateTime? toDate = DateTime.TryParse(form["filterToDate"], out var tDate) ? tDate : (DateTime?)null;
 
-        var result = await _prescriptionService.GetPagedAsync(filters, doctorId, filterDoctorId, fromDate, toDate, cancellationToken: HttpContext.RequestAborted);
-        var rows = new List<string>();
+        var result = await _prescriptionService.GetPagedAsync(filters, doctorId, filterDoctorId, fromDate, toDate, cancellationToken);
+        var rows = new List<string>(result.Items.Count);
         foreach (var prescription in result.Items)
             rows.Add(await this.RenderPartialViewAsync(viewName: "_Row", model: prescription));
         return Json(new DataTablesResultViewModel

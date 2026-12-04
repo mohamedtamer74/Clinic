@@ -35,7 +35,7 @@
         <table id="prescriptionsTable"
                class="datatables-server table table-bordered table-responsive js-hide-create"
                data-list-url="@Url.Action("List", "Prescriptions")"
-               data-default-order="0,asc">
+               data-default-order="server">
             <thead>
                 <tr>
                     <th data-name="@nameof(PrescriptionViewModel.PatientName)">@_localization[DisplayNames.Patient]</th>

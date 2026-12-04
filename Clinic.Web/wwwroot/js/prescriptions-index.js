@@ -12,9 +12,9 @@ var prescriptionsIndex = (function () {
             type: 'GET',
             success: function (doctors) {
                 doctors.forEach(function (doctor) {
-                    $filterDoctor.append('<option value="' + doctor.value + '">' + doctor.text + '</option>');
+                    $filterDoctor.append(new Option(doctor.text, doctor.value));
                 });
-                applySelect2();
+                $filterDoctor.trigger('change.select2');
             }
         });
     }
