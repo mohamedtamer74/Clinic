@@ -1,0 +1,59 @@
+@model DoctorCalendarViewModel
+@{
+    ViewData["Title"] = _localization["DoctorCalendar"];
+    var today = DateOnly.FromDateTime(DateTime.UtcNow);
+}
+
+<div class="card mb-4">
+    <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <div>
+            <h4 class="mb-1">@Model.DoctorName</h4>
+            <p class="text-muted mb-0">@Model.Days[0].Date.ToString("dd MMM yyyy") – @Model.Days[^1].Date.ToString("dd MMM yyyy")</p>
+        </div>
+        <nav class="d-flex flex-wrap gap-2" aria-label="@_localization["DoctorCalendar"]">
+            @if (Model.WeekStart.DayNumber >= 7)
+            {
+                <a asp-action="Calendar" asp-route-id="@Model.DoctorId" asp-route-week="@Model.WeekStart.AddDays(-7).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" class="btn btn-outline-secondary">@_localization["PreviousWeek"]</a>
+            }
+            <a asp-action="Calendar" asp-route-id="@Model.DoctorId" class="btn btn-outline-primary">@_localization["CurrentWeek"]</a>
+            @if (Model.WeekStart.DayNumber <= DateOnly.MaxValue.DayNumber - 13)
+            {
+                <a asp-action="Calendar" asp-route-id="@Model.DoctorId" asp-route-week="@Model.WeekStart.AddDays(7).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" class="btn btn-outline-secondary">@_localization["NextWeek"]</a>
+            }
+        </nav>
+    </div>
+    <div class="card-body">
+        <div class="d-grid gap-2" style="grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));">
+            @foreach (var day in Model.Days)
+            {
+                <div class="col">
+                    <section class="h-100 p-3 rounded border @(day.Date == today ? "border-primary" : "")">
+                        <h5 class="mb-1">@_localization[day.Date.DayOfWeek.ToString()]</h5>
+                        <time class="text-muted" datetime="@day.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">@day.Date.ToString("dd MMM")</time>
+                        @if (day.IsOnLeave)
+                        {
+                            <div class="mt-2 badge bg-label-warning">@_localization["DoctorLeaveDay"]</div>
+                        }
+                        @if (day.Shifts.Count == 0)
+                        {
+                            <p class="mt-2 mb-0 text-muted">@_localization["NoDoctorShift"]</p>
+                        }
+                        else
+                        {
+                            <ul class="list-unstyled mt-2 mb-0 @(day.IsOnLeave ? "text-muted text-decoration-line-through" : "")">
+                                @foreach (var shift in day.Shifts)
+                                {
+                                    <li>
+                                        <div dir="ltr" class="d-inline-block text-nowrap">@shift.Start.ToString(@"hh\:mm") – @shift.End.ToString(@"hh\:mm")</div>
+                                        <div class="small">@_localization["MaxPatientsPerDay"]: @shift.Capacity</div>
+                                    </li>
+                                }
+                            </ul>
+                        }
+                    </section>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+<a asp-action="Index" class="btn btn-label-secondary">@_localization["Back"]</a>

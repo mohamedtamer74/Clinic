@@ -11,6 +11,7 @@ public class Invoice : EntityBase
     public decimal PaidAmount { get; set; }
     public decimal RefundedAmount { get; set; }
     public ICollection<InvoiceTransaction> Transactions { get; set; } = new List<InvoiceTransaction>();
+    public ICollection<InvoiceAuditEntry> AuditEntries { get; } = new List<InvoiceAuditEntry>();
 
     [NotMapped]
     public decimal NetAmount => TotalAmount - (Discount ?? 0m);
@@ -22,12 +23,27 @@ public class Invoice : EntityBase
     public decimal RefundDue => Math.Max(0m, CashHeld -
         (Appointment?.Status == AppointmentStatus.Cancelled ? 0m : NetAmount));
 
-    public void ApplyDiscount(decimal discount)
+    public void RecordIssue(int? userId) => AddAuditEntry(InvoiceAuditAction.InvoiceIssued, userId);
+
+    public void Reprice(decimal amount, int? userId)
+    {
+        var previousAmount = TotalAmount;
+        TotalAmount = amount;
+        RefreshStatus();
+        SetLastUpdatedOn(userId);
+        if (previousAmount != amount)
+            AddAuditEntry(InvoiceAuditAction.InvoiceRepriced, userId, previousAmount);
+    }
+
+    public void ApplyDiscount(decimal discount, int? userId)
     {
         if (discount < 0 || discount > TotalAmount || decimal.Round(discount, 2) != discount)
             throw new ArgumentOutOfRangeException(nameof(discount));
+        var previousDiscount = Discount ?? 0m;
         Discount = discount;
         RefreshStatus();
+        if (previousDiscount != discount)
+            AddAuditEntry(InvoiceAuditAction.InvoiceDiscountChanged, userId, previousDiscount);
     }
 
     public void RecordPayment(int? userId)
@@ -39,6 +55,7 @@ public class Invoice : EntityBase
         AddTransaction(InvoiceTransactionType.Payment, amount, userId);
         Status = InvoiceStatus.Paid;
         SetLastUpdatedOn(userId);
+        AddAuditEntry(InvoiceAuditAction.InvoicePaymentRecorded, userId);
     }
 
     public void RequestCancellation(int? userId)
@@ -47,6 +64,7 @@ public class Invoice : EntityBase
         Status = CashHeld > 0 ? InvoiceStatus.RefundPending
             : PaidAmount > 0 || Status == InvoiceStatus.Paid ? InvoiceStatus.Refunded : InvoiceStatus.Unpaid;
         SetLastUpdatedOn(userId);
+        AddAuditEntry(InvoiceAuditAction.InvoiceCancellationRequested, userId);
     }
 
     public void RefreshStatus()
@@ -65,7 +83,11 @@ public class Invoice : EntityBase
         AddTransaction(InvoiceTransactionType.Refund, amount, userId);
         Status = Appointment.Status == AppointmentStatus.Cancelled ? InvoiceStatus.Refunded : InvoiceStatus.Paid;
         SetLastUpdatedOn(userId);
+        AddAuditEntry(InvoiceAuditAction.InvoiceRefundRecorded, userId);
     }
+
+    private void AddAuditEntry(InvoiceAuditAction action, int? userId, decimal? previousAmount = null) =>
+        AuditEntries.Add(new InvoiceAuditEntry(this, action, userId, previousAmount));
 
     private void AddTransaction(InvoiceTransactionType type, decimal amount, int? userId)
     {

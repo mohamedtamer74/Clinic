@@ -110,7 +110,7 @@ public class PatientsController : BaseController<Patient, PatientViewModel, Pati
         return View(AppFormsName.Form, patient);
     }
     [HttpGet]
-    public async Task<IActionResult> Details(int id)
+    public override async Task<IActionResult> Details(int id)
     {
         var viewModel = await _patientService.GetPatientDetailsAsync(id, cancellationToken: HttpContext.RequestAborted);
         if (viewModel is null)

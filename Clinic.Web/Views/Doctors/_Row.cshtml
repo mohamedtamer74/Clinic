@@ -20,6 +20,9 @@
                     data-name="@Model.Name">
                 @_localization["DoctorLeaves"]
             </button>
+            <a asp-action="Calendar" asp-controller="Doctors" asp-route-id="@Model.Id" class="btn btn-sm btn-label-info">
+                @_localization["DoctorCalendar"]
+            </a>
         }
     </td>
     <td>@Model.SpecialtyName</td>

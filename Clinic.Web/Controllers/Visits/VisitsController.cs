@@ -176,7 +176,7 @@ public class VisitsController : BaseController<Visit, VisitViewModel, VisitFormV
             ModelState.AddModelError(nameof(viewModel.Discount), _localization["InvoiceNotFullyPaid"]);
             return View(viewModel);
         }
-        appointment.Invoice.ApplyDiscount(discount);
+        appointment.Invoice.ApplyDiscount(discount, User.GetUserId());
 
         var visit = new Visit
         {

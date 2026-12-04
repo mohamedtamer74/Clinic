@@ -152,6 +152,29 @@ public class DoctorService : IDoctorService
         return new LeavesOffcanvasViewModel { DoctorId = id, Leaves = leaves };
     }
 
+    public async Task<DoctorCalendarViewModel?> GetCalendarAsync(int doctorId, DateOnly weekStart, CancellationToken cancellationToken)
+    {
+        var weekEnd = weekStart.AddDays(6);
+        var doctor = await _doctorRepository.AsQueryable().AsNoTracking().AsSplitQuery()
+            .Where(d => d.Id == doctorId)
+            .Select(d => new
+            {
+                d.User.Name,
+                Shifts = d.Schedules.OrderBy(s => s.StartTime)
+                    .Select(s => new DoctorCalendarShift(s.DayOfWeek, s.StartTime, s.EndTime, s.MaxPatientsPerDay)).ToList(),
+                Leave = d.Leaves.Where(l => l.Date >= weekStart && l.Date <= weekEnd).Select(l => l.Date).ToList()
+            })
+            .FirstOrDefaultAsync(cancellationToken);
+        if (doctor is null)
+            return null;
+
+        var days = Enumerable.Range(0, 7).Select(weekStart.AddDays)
+            .Select(date => new DoctorCalendarDay(date, doctor.Leave.Contains(date),
+                doctor.Shifts.Where(s => s.DayOfWeek == date.DayOfWeek).ToList()))
+            .ToList();
+        return new DoctorCalendarViewModel(doctorId, doctor.Name, weekStart, days);
+    }
+
     public async Task<(bool Success, string Message)> AddLeaveAsync(DoctorLeaveFormViewModel viewModel, int? currentUserId)
     {
         if (viewModel.Date is not { } date || date < DateOnly.FromDateTime(DateTime.UtcNow.Date))

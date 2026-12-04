@@ -286,6 +286,7 @@ public class AppointmentService : IAppointmentService
         };
 
         appointment.SetCreatedOn(currentUserId);
+        appointment.Invoice.RecordIssue(currentUserId);
 
         await _appointmentRepository.AddAsync(appointment);
         await _unitOfWork.Complete();
@@ -366,9 +367,7 @@ public class AppointmentService : IAppointmentService
         appointment.Status = AppointmentStatus.Booked;
         appointment.QueueNumber = 0;
         appointment.CheckInTime = null;
-        appointment.Invoice.TotalAmount = amount;
-        appointment.Invoice.RefreshStatus();
-        appointment.Invoice.SetLastUpdatedOn(userId);
+        appointment.Invoice.Reprice(amount, userId);
         appointment.SetLastUpdatedOn(userId);
         await _unitOfWork.Complete();
         await transaction.CommitAsync();

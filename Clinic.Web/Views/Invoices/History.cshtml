@@ -3,6 +3,10 @@
 <div class="card">
     <div class="card-body">
         <h4>@_localization["InvoiceHistory"] #@Model.Id — @Model.Patient.Name</h4>
+        <div class="d-flex flex-wrap gap-2 mb-3">
+            <a asp-action="Export" asp-route-id="@Model.Id" asp-route-format="xlsx" class="btn btn-outline-success">@_localization["ExportExcel"]</a>
+            <a asp-action="Export" asp-route-id="@Model.Id" asp-route-format="pdf" class="btn btn-outline-primary">@_localization["PrintSavePdf"]</a>
+        </div>
         @if (TempData["WorkflowError"] is string error)
         {
             <div class="alert alert-danger">@error</div>
@@ -44,6 +48,48 @@
                 </tbody>
             </table>
         </div>
+        <h5 class="mt-4">@_localization["InvoiceAuditHistory"]</h5>
+        @if (Model.AuditEntries.Count == 0)
+        {
+            <p class="text-muted">@_localization["NoInvoiceAuditEntries"]</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-bordered">
+                    <thead>
+                        <tr>
+                            <th>@_localization["AuditDateUtc"]</th><th>@_localization["Action"]</th><th>@_localization["AuditUserId"]</th>
+                            <th>@_localization["TotalAmount"]</th><th>@_localization["Discount"]</th>
+                            <th>@_localization["PaidAmount"]</th><th>@_localization["RefundedAmount"]</th><th>@_localization["InvoiceStatus"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var entry in Model.AuditEntries.OrderByDescending(e => e.Id))
+                        {
+                            <tr>
+                                <td>@entry.RecordedAtUtc.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                                <td>@_localization[entry.Action.ToString()]</td>
+                                <td>@(entry.ActorId?.ToString() ?? "—")</td>
+                                <td>
+                                    @if (entry.Action == InvoiceAuditAction.InvoiceRepriced)
+                                    { <del>@entry.PreviousAmount?.ToString("N2")</del> }
+                                    @entry.TotalAmount.ToString("N2")
+                                </td>
+                                <td>
+                                    @if (entry.Action == InvoiceAuditAction.InvoiceDiscountChanged)
+                                    { <del>@entry.PreviousAmount?.ToString("N2")</del> }
+                                    @((entry.Discount ?? 0m).ToString("N2"))
+                                </td>
+                                <td>@entry.PaidAmount.ToString("N2")</td>
+                                <td>@entry.RefundedAmount.ToString("N2")</td>
+                                <td>@_localization[entry.Status.ToString()]</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
         <a asp-action="Index" class="btn btn-label-secondary mt-3">@_localization["Back"]</a>
     </div>
 </div>

@@ -6,8 +6,7 @@ public static class UserExtensions
 {
     public static int? GetUserId(this ClaimsPrincipal Claims)
     {
-        var userId = int.Parse(Claims.FindFirstValue(ClaimTypes.NameIdentifier));
-        return userId;
+        return int.TryParse(Claims.FindFirstValue(ClaimTypes.NameIdentifier), out var userId) ? userId : null;
     }
     public static string? GetGivenName(this ClaimsPrincipal Claims)
     {

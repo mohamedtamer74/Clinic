@@ -7,6 +7,7 @@ public interface IDoctorService
     Task<bool?> EditDoctorAsync(DoctorFormViewModel viewModel, int? currentUserId, ModelStateDictionary modelState);
     Task<SchedulesOffcanvasViewModel> GetSchedulesViewModelAsync(int id, CancellationToken cancellationToken = default);
     Task<LeavesOffcanvasViewModel?> GetLeavesViewModelAsync(int id, CancellationToken cancellationToken = default);
+    Task<DoctorCalendarViewModel?> GetCalendarAsync(int doctorId, DateOnly weekStart, CancellationToken cancellationToken);
     Task<(bool Success, string Message)> AddScheduleAsync(AddScheduleRequest request, int? currentUserId);
     Task<(bool Success, string Message)> DeleteScheduleAsync(int id);
     Task<(bool Success, string Message)> AddLeaveAsync(DoctorLeaveFormViewModel viewModel, int? currentUserId);

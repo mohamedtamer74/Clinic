@@ -40,12 +40,24 @@ public class ReportsController : Controller
     }
 
     [Authorize(Roles = $"{AppRoles.Admin},{AppRoles.Assistant}")]
-    public async Task<IActionResult> AppointmentsReport(DateTime? startDate = null, DateTime? endDate = null, int? doctorId = null)
+    public async Task<IActionResult> AppointmentsReport(DateTime? startDate = null, DateTime? endDate = null,
+        int? doctorId = null, string? format = null)
     {
         ViewBag.StartDate = startDate?.ToString("yyyy-MM-dd");
         ViewBag.EndDate = endDate?.ToString("yyyy-MM-dd");
         ViewBag.DoctorId = doctorId;
         var query = _reportsService.GetAppointmentsReportQuery(startDate, endDate, doctorId);
+        if (format is not null)
+        {
+            if (!IsValidExportFormat(format)) return BadRequest();
+            var appointments = await query.OrderBy(a => a.AppointmentDate).ThenBy(a => a.Id)
+                .Select(a => new { a.Id, a.AppointmentDate, Patient = a.Patient.Name, Doctor = a.Doctor.User.Name, a.Type, a.Status })
+                .ToListAsync(HttpContext.RequestAborted);
+            return ExportReport(format, "AppointmentsReport", "appointments-report",
+                ["RecordId", "AppointmentDate", DisplayNames.Patient, DisplayNames.Doctor, "AppointmentType", "AppointmentStatus"],
+                appointments.Select(a => new object?[] { a.Id, a.AppointmentDate, a.Patient, a.Doctor,
+                    _localizer[a.Type.ToString()].Value, _localizer[a.Status.ToString()].Value }));
+        }
         var summary = await query.GroupBy(a => 1).Select(g => new
         {
             TotalCount = g.Count(),
@@ -61,12 +73,25 @@ public class ReportsController : Controller
     }
 
     [Authorize(Roles = $"{AppRoles.Admin},{AppRoles.Assistant}")]
-    public async Task<IActionResult> InvoicesReport(DateTime? startDate = null, DateTime? endDate = null, int? doctorId = null)
+    public async Task<IActionResult> InvoicesReport(DateTime? startDate = null, DateTime? endDate = null,
+        int? doctorId = null, string? format = null)
     {
         ViewBag.StartDate = startDate?.ToString("yyyy-MM-dd");
         ViewBag.EndDate = endDate?.ToString("yyyy-MM-dd");
         ViewBag.DoctorId = doctorId;
         var query = _reportsService.GetInvoicesReportQuery(startDate, endDate, doctorId);
+        if (format is not null)
+        {
+            if (!IsValidExportFormat(format)) return BadRequest();
+            var invoices = await query.OrderBy(i => i.CreateDate).ThenBy(i => i.Id)
+                .Select(i => new { i.Id, i.CreateDate, Patient = i.Patient.Name, Doctor = i.Appointment.Doctor.User.Name,
+                    i.TotalAmount, i.Discount, i.PaidAmount, i.RefundedAmount, i.Status })
+                .ToListAsync(HttpContext.RequestAborted);
+            return ExportReport(format, "InvoicesReport", "invoices-report",
+                ["RecordId", "Date", DisplayNames.Patient, DisplayNames.Doctor, "TotalAmount", "Discount", "PaidAmount", "RefundedAmount", "CashHeld", "InvoiceStatus"],
+                invoices.Select(i => new object?[] { i.Id, i.CreateDate, i.Patient, i.Doctor, i.TotalAmount, i.Discount ?? 0m,
+                    i.PaidAmount, i.RefundedAmount, i.PaidAmount - i.RefundedAmount, _localizer[i.Status.ToString()].Value }));
+        }
         var summary = await query.GroupBy(i => 1).Select(g => new
         {
             TotalCount = g.Count(),
@@ -82,7 +107,7 @@ public class ReportsController : Controller
     }
 
     [Authorize(Roles = $"{AppRoles.Admin},{AppRoles.Assistant},{AppRoles.Doctor}")]
-    public async Task<IActionResult> DoctorShiftEarnings(int doctorId, DateTime? date = null)
+    public async Task<IActionResult> DoctorShiftEarnings(int doctorId, DateTime? date = null, string? format = null)
     {
         if (User.IsInRole(AppRoles.Doctor))
         {
@@ -94,15 +119,31 @@ public class ReportsController : Controller
                 return Forbid();
         }
 
+        if (format is not null && !IsValidExportFormat(format)) return BadRequest();
         var model = await _reportsService.GetDoctorShiftEarningsAsync(doctorId, date, cancellationToken: HttpContext.RequestAborted);
         if (model == null) return NotFound();
+        if (format is not null)
+        {
+            return ExportReport(format, "DoctorShiftEarnings", "doctor-shift-earnings",
+                [DisplayNames.Doctor, "Date", "ShiftStart", "ShiftEnd", "TotalAppointments", "TotalCompleted", "TotalEarnings"],
+                [[model.DoctorName, model.ReportDate.ToString("yyyy-MM-dd"), model.ShiftStartTime?.ToString(@"hh\:mm"),
+                    model.ShiftEndTime?.ToString(@"hh\:mm"), model.TotalAppointments, model.CompletedAppointments, model.TotalEarnings]]);
+        }
         return View(model);
     }
 
     [Authorize(Roles = $"{AppRoles.Admin},{AppRoles.Assistant}")]
-    public async Task<IActionResult> PatientVisitsReport()
+    public async Task<IActionResult> PatientVisitsReport(string? format = null)
     {
         var query = _reportsService.GetPatientVisitReportQuery();
+        if (format is not null)
+        {
+            if (!IsValidExportFormat(format)) return BadRequest();
+            var patients = await query.OrderBy(p => p.PatientName).ThenBy(p => p.PatientId).ToListAsync(HttpContext.RequestAborted);
+            return ExportReport(format, "PatientVisitsReport", "patient-visits-report",
+                ["RecordId", DisplayNames.Patient, "TotalVisits", "LastVisitDate", "TotalSpent"],
+                patients.Select(p => new object?[] { p.PatientId, p.PatientName, p.TotalVisits, p.LastVisitDate, p.TotalSpent }));
+        }
         var summary = await query.GroupBy(p => 1).Select(g => new
         {
             PatientsCount = g.Count(),
@@ -114,6 +155,12 @@ public class ReportsController : Controller
         ViewBag.TotalSpent = summary?.TotalSpent ?? 0m;
         return View();
     }
+
+    private bool IsValidExportFormat(string format) => ModelState.IsValid && format is "pdf" or "xlsx";
+
+    private IActionResult ExportReport(string format, string title, string fileName, string[] headers, IEnumerable<object?[]> rows) =>
+        this.ExportTable(format, new ExportTable(_localizer[title].Value, fileName,
+            headers.Select(header => _localizer[header].Value).ToArray(), rows.ToList()));
 
     [HttpPost]
     [ValidateAntiForgeryToken]

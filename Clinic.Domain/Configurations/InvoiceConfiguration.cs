@@ -19,5 +19,10 @@ public class InvoiceConfiguration : IEntityTypeConfiguration<Invoice>
             .WithMany(p => p.Invoices)
             .HasForeignKey(i => i.PatientId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasMany(i => i.AuditEntries)
+            .WithOne()
+            .HasForeignKey(entry => entry.InvoiceId)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }

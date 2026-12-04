@@ -88,7 +88,10 @@ namespace Clinic.Web.Helpers
                 .Map(dest => dest.HasVisit, src => src.VisitId.HasValue);
 
             config.NewConfig<Visit, PatientVisitItemViewModel>()
-                .Map(dest => dest.DoctorName, src => src.Doctor.User.Name);
+                .Map(dest => dest.DoctorName, src => src.Doctor.User.Name)
+                .Map(dest => dest.PrescriptionItems, src => src.Prescription == null
+                    ? new List<PrescriptionItem>()
+                    : src.Prescription.Items.OrderBy(item => item.Id).ToList());
 
             config.NewConfig<PrescriptionItem, PatientPrescriptionItemViewModel>();
             #endregion

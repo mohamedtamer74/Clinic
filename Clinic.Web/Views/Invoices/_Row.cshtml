@@ -15,10 +15,7 @@
     @if (reception)
     {
         <td>
-            @if (Model.HasFinancialActivity)
-            {
-                <a asp-action="History" asp-route-id="@Model.Id" class="btn btn-sm btn-label-info">@_localization["InvoiceHistory"]</a>
-            }
+            <a asp-action="History" asp-route-id="@Model.Id" class="btn btn-sm btn-label-info">@_localization["InvoiceHistory"]</a>
             @if (Model.CanCheckIn)
             {
                 <a href="javascript:;" data-url="/Invoices/MarkAsPaid/@Model.Id"

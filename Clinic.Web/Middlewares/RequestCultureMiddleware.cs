@@ -15,22 +15,10 @@ public class RequestCultureMiddleware
     public async Task InvokeAsync(HttpContext context)
     {
         var currentLanguage = context.Request.Cookies[CookieRequestCultureProvider.DefaultCookieName];
-        var browserLanguage = context.Request.Headers["Accept-Language"].ToString()[..2];
-
         if (string.IsNullOrEmpty(currentLanguage))
         {
-            var culture = string.Empty;
-
-            switch (browserLanguage)
-            {
-                case "ar":
-                    culture = "ar";
-                    break;
-
-                default:
-                    culture = "en";
-                    break;
-            }
+            var browserLanguage = context.Request.Headers.AcceptLanguage.ToString();
+            var culture = browserLanguage.StartsWith("ar", StringComparison.OrdinalIgnoreCase) ? "ar" : "en";
 
             var requestCulture = new RequestCulture(culture, culture);
             context.Features.Set<IRequestCultureFeature>(new RequestCultureFeature(requestCulture, null));

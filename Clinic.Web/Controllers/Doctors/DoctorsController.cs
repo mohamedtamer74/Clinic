@@ -18,11 +18,11 @@ public class DoctorsController : BaseAjaxController<Doctor, DoctorViewModel, Doc
 
     public override async Task<IActionResult> Index()
     {
-        var data = await _baseRepository.AsQueryable(true)
+        var data = await _baseRepository.AsQueryable(true).AsNoTracking()
             .Include(d => d.User)
             .Include(d => d.Specialty)
             .ProjectToType<DoctorViewModel>()
-            .ToListAsync();
+            .ToListAsync(HttpContext.RequestAborted);
 
         return View(data);
     }
@@ -48,11 +48,11 @@ public class DoctorsController : BaseAjaxController<Doctor, DoctorViewModel, Doc
 
     public new async Task<IActionResult> Edit(int id)
     {
-        var doctor = await _baseRepository.AsQueryable()
+        var doctor = await _baseRepository.AsQueryable().AsNoTracking()
             .Include(d => d.User)
             .Include(d => d.Specialty)
             .Include(d => d.Schedules)
-            .FirstOrDefaultAsync(d => d.Id == id);
+            .FirstOrDefaultAsync(d => d.Id == id, HttpContext.RequestAborted);
 
         if (doctor is null)
             return NotFound();
@@ -73,6 +73,21 @@ public class DoctorsController : BaseAjaxController<Doctor, DoctorViewModel, Doc
             return View("Form", viewModel);
 
         return RedirectToAction(nameof(Index));
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Calendar(int id, DateOnly? week, CancellationToken cancellationToken)
+    {
+        if (!ModelState.IsValid)
+            return BadRequest();
+
+        var date = week ?? DateOnly.FromDateTime(DateTime.UtcNow);
+        var weekStart = date.AddDays(-((int)date.DayOfWeek + 6) % 7);
+        if (weekStart.DayNumber > DateOnly.MaxValue.DayNumber - 6)
+            return BadRequest();
+
+        var calendar = await _doctorService.GetCalendarAsync(id, weekStart, cancellationToken);
+        return calendar is null ? NotFound() : View(calendar);
     }
 
     [HttpGet]

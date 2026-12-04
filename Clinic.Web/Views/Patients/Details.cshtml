@@ -213,51 +213,59 @@
     </div>
 </div>
 
-<!-- Visits Table -->
-<div class="card mb-4">
+<section class="card mb-4" aria-labelledby="visit-timeline-heading">
     <div class="card-header">
-        <h5 class="mb-0">
-            <i class="bx bx-clinic me-2 text-success"></i>@_localization["Visits"]
-        </h5>
+        <h5 class="mb-0" id="visit-timeline-heading">@_localization["VisitTimeline"]</h5>
     </div>
     <div class="card-body">
-        @if (!Model.Visits.Any())
+        @if (Model.Visits.Count == 0)
         {
-            <p class="text-muted mb-0">@_localization["NotExist"]</p>
+            <p class="text-muted mb-0">@_localization["NoPatientVisits"]</p>
         }
         else
         {
-            <div class="table-responsive">
-                <table class="table table-bordered">
-                    <thead>
-                        <tr>
-                            <th>@_localization[DisplayNames.VisitDate]</th>
-                            <th>@_localization[DisplayNames.Doctor]</th>
-                            <th>@_localization["Diagnosis"]</th>
-                            <th>@_localization["Details"]</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var visit in Model.Visits)
+            <ol class="list-unstyled mb-0">
+                @foreach (var visit in Model.Visits.OrderByDescending(v => v.VisitDate).ThenByDescending(v => v.Id))
+                {
+                    <li class="border-start border-3 border-success ps-4 pb-4 mb-3">
+                        <div class="d-flex align-items-baseline flex-wrap gap-2">
+                            <h6 class="mb-0">@visit.DoctorName</h6>
+                            <time class="small text-muted" datetime="@visit.VisitDate.ToString("s")">@visit.VisitDate.ToString("dd/MM/yyyy HH:mm")</time>
+                        </div>
+                        <dl class="mb-2 mt-2">
+                            <dt class="small text-muted">@_localization["Diagnosis"]</dt>
+                            <dd class="text-break mb-0">@(visit.Diagnosis ?? "—")</dd>
+                        </dl>
+                        @if (!string.IsNullOrWhiteSpace(visit.Notes))
                         {
-                            <tr>
-                                <td>@visit.VisitDate.ToString("dd/MM/yyyy")</td>
-                                <td>@visit.DoctorName</td>
-                                <td>@(visit.Diagnosis ?? "—")</td>
-                                <td>
-                                    <a asp-action="Details" asp-controller="Visits" asp-route-id="@visit.Id"
-                                       class="btn btn-sm btn-label-success">
-                                        <i class="bx bx-show me-1"></i>@_localization["Details"]
-                                    </a>
-                                </td>
-                            </tr>
+                            <p class="text-break mb-2">@visit.Notes</p>
                         }
-                    </tbody>
-                </table>
-            </div>
+                        @if (visit.PrescriptionItems.Count > 0)
+                        {
+                            <details class="mt-2">
+                                <summary>@_localization["Prescriptions"] (@visit.PrescriptionItems.Count)</summary>
+                                <ul class="mt-2 mb-0">
+                                    @foreach (var item in visit.PrescriptionItems)
+                                    {
+                                        <li class="text-break">
+                                            <strong>@item.MedicineName</strong>
+                                            <span>@item.Dosage · @item.Duration</span>
+                                            @if (!string.IsNullOrWhiteSpace(item.Notes))
+                                            {
+                                                <div class="small text-muted">@item.Notes</div>
+                                            }
+                                        </li>
+                                    }
+                                </ul>
+                            </details>
+                        }
+                        <a asp-action="Details" asp-controller="Visits" asp-route-id="@visit.Id" class="btn btn-sm btn-label-success mt-3">@_localization["Details"]</a>
+                    </li>
+                }
+            </ol>
         }
     </div>
-</div>
+</section>
 
 <!-- Action buttons -->
 <div class="d-flex gap-2 flex-wrap">

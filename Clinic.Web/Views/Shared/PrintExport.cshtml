@@ -1,0 +1,61 @@
+@model ExportTable
+@{
+    Layout = null;
+    var culture = CultureInfo.CurrentCulture;
+    var direction = culture.TextInfo.IsRightToLeft ? "rtl" : "ltr";
+}
+<!doctype html>
+<html lang="@culture.TwoLetterISOLanguageName" dir="@direction">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@Model.Title</title>
+    <style>
+        body { color: #182b3d; font-family: system-ui, sans-serif; margin: 2rem; }
+        h1 { font-size: 1.5rem; margin-block: 1rem; }
+        .report { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { border: 1px solid #aebac4; padding: .45rem; text-align: start; overflow-wrap: anywhere; }
+        th { background: #e9eff4; }
+        button { padding: .45rem .9rem; margin-block-end: .75rem; }
+        @@page { size: landscape; margin: 12mm; }
+        @@media print {
+            body { margin: 0; font-size: 10pt; }
+            button { display: none; }
+            thead { display: table-header-group; }
+            tr { break-inside: avoid; }
+        }
+    </style>
+</head>
+<body>
+    <h1>@Model.Title</h1>
+    <button type="button" onclick="window.print()">@_localization["PrintSavePdf"]</button>
+    <div class="report">
+        <table>
+            <thead>
+                <tr>
+                    @foreach (var header in Model.Headers)
+                    {
+                        <th scope="col">@header</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Rows.Count == 0)
+                {
+                    <tr><td colspan="@Model.Headers.Length">@_localization["NotExist"]</td></tr>
+                }
+                @foreach (var row in Model.Rows)
+                {
+                    <tr>
+                        @foreach (var value in row)
+                        {
+                            <td>@(value switch { DateTime date => date.ToString("yyyy-MM-dd HH:mm"), decimal amount => amount.ToString("N2"), _ => value })</td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</body>
+</html>

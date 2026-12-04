@@ -51,7 +51,8 @@ public class InvoicesController : BaseController<Invoice, InvoiceViewModel, Invo
         var filterStatus = int.TryParse(form["filterInvoiceStatus"], out var fsId) ? fsId : 0;
         var filterDoctorId = int.TryParse(form["filterDoctorId"], out var fdId) && fdId > 0 ? fdId : (int?)null;
 
-        var query = _baseRepository.AsQueryable();
+        var cancellationToken = HttpContext.RequestAborted;
+        var query = _baseRepository.AsQueryable().AsNoTracking();
 
         if (doctorId.HasValue)
             query = query.Where(i => i.Appointment.DoctorId == doctorId.Value);
@@ -62,7 +63,7 @@ public class InvoicesController : BaseController<Invoice, InvoiceViewModel, Invo
         if (filterStatus > 0)
             query = query.Where(i => (int)i.Status == filterStatus);
 
-        var totalCount = await query.CountAsync();
+        var totalCount = await query.CountAsync(cancellationToken);
 
         query = query.ApplySearchWithInt(
             filters.SearchValue,
@@ -70,7 +71,7 @@ public class InvoicesController : BaseController<Invoice, InvoiceViewModel, Invo
             i => i.Patient.Name,
             i => i.Appointment.Doctor.User.Name);
 
-        var filteredCount = await query.CountAsync();
+        var filteredCount = await query.CountAsync(cancellationToken);
 
         var sortColumns = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
@@ -87,7 +88,7 @@ public class InvoicesController : BaseController<Invoice, InvoiceViewModel, Invo
             .Skip(filters.Skip)
             .Take(filters.PageSize)
             .ProjectToType<InvoiceViewModel>()
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
 
         await SetCheckInAvailabilityAsync(items);
 
@@ -149,6 +150,7 @@ public class InvoicesController : BaseController<Invoice, InvoiceViewModel, Invo
         };
 
         invoice.SetCreatedOn(User.GetUserId());
+        invoice.RecordIssue(User.GetUserId());
         await _baseRepository.AddAsync(invoice);
         await _unitOfWork.Complete();
         await transaction.CommitAsync();
@@ -168,7 +170,7 @@ public class InvoicesController : BaseController<Invoice, InvoiceViewModel, Invo
     [Authorize(Roles = $"{AppRoles.Admin},{AppRoles.Assistant}")]
     public async Task<IActionResult> GetPatientAppointments(int patientId)
     {
-        var appointments = await _appointmentRepository.AsQueryable()
+        var appointments = await _appointmentRepository.AsQueryable().AsNoTracking()
             .Include(a => a.Doctor)
                 .ThenInclude(d => d.User)
             .Include(a => a.Invoice)
@@ -179,7 +181,7 @@ public class InvoicesController : BaseController<Invoice, InvoiceViewModel, Invo
                 Value = a.Id.ToString(),
                 Text = $"{a.AppointmentDate:yyyy-MM-dd} - {_localization[DisplayNames.Dr]}. {a.Doctor.User.Name} ({_localization[a.Type.ToString()].Value})"
             })
-            .ToListAsync();
+            .ToListAsync(HttpContext.RequestAborted);
 
         return Json(appointments);
     }
@@ -215,12 +217,37 @@ public class InvoicesController : BaseController<Invoice, InvoiceViewModel, Invo
 
     [HttpGet]
     [Authorize(Roles = $"{AppRoles.Admin},{AppRoles.Assistant}")]
+    public async Task<IActionResult> Export(int id, string format, CancellationToken cancellationToken)
+    {
+        if (!ModelState.IsValid || format is not ("pdf" or "xlsx"))
+            return BadRequest();
+
+        var invoice = await _baseRepository.AsQueryable().AsNoTracking().Where(i => i.Id == id)
+            .Select(i => new { i.Id, i.CreateDate, Patient = i.Patient.Name, Doctor = i.Appointment.Doctor.User.Name,
+                i.TotalAmount, i.Discount, i.PaidAmount, i.RefundedAmount, i.Status })
+            .FirstOrDefaultAsync(cancellationToken);
+        if (invoice is null)
+            return NotFound();
+
+        string[] headings = ["RecordId", "Date", DisplayNames.Patient, DisplayNames.Doctor, "TotalAmount", "Discount", "NetAmount",
+            "PaidAmount", "RefundedAmount", "CashHeld", "InvoiceStatus"];
+        var title = $"{_localization["Invoice"].Value} #{invoice.Id}";
+        return this.ExportTable(format, new ExportTable(title, $"invoice-{invoice.Id}",
+            headings.Select(key => _localization[key].Value).ToArray(),
+            [[invoice.Id, invoice.CreateDate, invoice.Patient, invoice.Doctor, invoice.TotalAmount, invoice.Discount ?? 0m,
+                invoice.TotalAmount - (invoice.Discount ?? 0m), invoice.PaidAmount, invoice.RefundedAmount,
+                invoice.PaidAmount - invoice.RefundedAmount, _localization[invoice.Status.ToString()].Value]]));
+    }
+
+    [HttpGet]
+    [Authorize(Roles = $"{AppRoles.Admin},{AppRoles.Assistant}")]
     public async Task<IActionResult> History(int id)
     {
-        var invoice = await _baseRepository.AsQueryable().Include(i => i.Appointment)
+        var invoice = await _baseRepository.AsQueryable().AsNoTracking().AsSplitQuery().Include(i => i.Appointment)
             .Include(i => i.Patient).Include(i => i.Transactions).ThenInclude(t => t.CreatedBy)
-            .FirstOrDefaultAsync(i => i.Id == id);
-        if (invoice == null || (invoice.PaidAmount <= 0 && invoice.RefundedAmount <= 0 && !invoice.Transactions.Any()))
+            .Include(i => i.AuditEntries)
+            .FirstOrDefaultAsync(i => i.Id == id, HttpContext.RequestAborted);
+        if (invoice == null)
             return NotFound();
         return View(invoice);
     }
@@ -229,10 +256,10 @@ public class InvoicesController : BaseController<Invoice, InvoiceViewModel, Invo
     {
         var now = DateTime.UtcNow;
         var doctorIds = items.Select(i => i.DoctorId).Distinct().ToArray();
-        var activeDoctorIds = (await _unitOfWork.Repository<DoctorSchedule>().AsQueryable()
+        var activeDoctorIds = (await _unitOfWork.Repository<DoctorSchedule>().AsQueryable().AsNoTracking()
             .Where(s => doctorIds.Contains(s.DoctorId) && s.DayOfWeek == now.DayOfWeek &&
                 s.StartTime <= now.TimeOfDay && now.TimeOfDay < s.EndTime)
-            .Select(s => s.DoctorId).ToListAsync()).ToHashSet();
+            .Select(s => s.DoctorId).ToListAsync(HttpContext.RequestAborted)).ToHashSet();
         foreach (var item in items)
             item.CanCheckIn = item.AppointmentDate.Date == now.Date && item.AppointmentStatus == AppointmentStatus.Booked &&
                 !item.CheckInTime.HasValue && item.Status != InvoiceStatus.Refunded && activeDoctorIds.Contains(item.DoctorId);

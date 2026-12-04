@@ -11,6 +11,8 @@ Web application for running a medical clinic: booking, reception check-in, docto
 - No-show handling with Hangfire background jobs
 - Roles, dashboard and reports, Arabic / English localization
 - Soft delete with restore, Repository and Unit of Work patterns
+- Patient visit timeline, weekly doctor calendar, and invoice audit history
+- Excel downloads and print-ready PDF views for reports and individual invoices
 
 ## Tech stack
 C#, .NET, ASP.NET Core MVC, Entity Framework Core, SQL Server, Hangfire, Mapster, ASP.NET Core Identity

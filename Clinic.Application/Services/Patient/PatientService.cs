@@ -90,7 +90,7 @@ public class PatientService : IPatientService
     //هنا هجسب مريض واحد بكل حاجته
     private async Task<Patient?> GetPatientWithDetailsAsync(int id, CancellationToken cancellationToken = default)
     {
-        return await _patientRepository.AsQueryable().AsNoTracking()
+        return await _patientRepository.AsQueryable().AsNoTrackingWithIdentityResolution().AsSplitQuery()
             .Include(p => p.Contact)
                 .ThenInclude(c => c.Patients)
             .Include(p => p.Appointments)
