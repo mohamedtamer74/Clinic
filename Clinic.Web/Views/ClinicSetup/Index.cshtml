@@ -1,0 +1,65 @@
+@model ClinicSetupViewModel
+@{
+    Layout = "_ClinicSetupLayout";
+    ViewData["Title"] = _localization[Model.IsConfigured ? "ClinicSetupSettings" : "ClinicSetupChooseTitle"].Value;
+}
+
+<h1>@ViewData["Title"]</h1>
+@if (Model.IsConfigured)
+{
+    <p>@_localization["ClinicSetupSavedMode"] <strong>@_localization[Model.Mode == ClinicBookingMode.Queue ? "ClinicSetupQueue" : "ClinicSetupTimed"]</strong></p>
+    @if (Model.Mode == ClinicBookingMode.Timed)
+    {
+        <p class="clinic-setup-note">@_localization["ClinicSetupTimedAvailability"]</p>
+    }
+    <a class="clinic-setup-primary" asp-controller="Home" asp-action="Index">@_localization["ClinicSetupOpen"]</a>
+}
+else
+{
+    <p id="clinic-setup-impact">@_localization["ClinicSetupImpact"]</p>
+    <form asp-action="Save" method="post" id="clinic-setup-form">
+        <fieldset aria-describedby="clinic-setup-impact clinic-setup-error">
+            <legend class="clinic-setup-visually-hidden">@_localization["ClinicSetupChooseTitle"]</legend>
+            <div class="clinic-setup-options">
+                <label class="clinic-setup-option">
+                    <input asp-for="Mode" type="radio" value="Queue" id="clinic-mode-queue" required />
+                    <span>
+                        <strong>@_localization["ClinicSetupQueue"]</strong>
+                        <span>@_localization["ClinicSetupQueueDescription"]</span>
+                        <span class="clinic-setup-example">@_localization["ClinicSetupQueueExample"]</span>
+                    </span>
+                </label>
+                <label class="clinic-setup-option">
+                    <input asp-for="Mode" type="radio" value="Timed" id="clinic-mode-timed" required />
+                    <span>
+                        <strong>@_localization["ClinicSetupTimed"]</strong>
+                        <span>@_localization["ClinicSetupTimedDescription"]</span>
+                        <span class="clinic-setup-example">@_localization["ClinicSetupTimedExample"]</span>
+                    </span>
+                </label>
+            </div>
+        </fieldset>
+        <span asp-validation-for="Mode" class="clinic-setup-error" id="clinic-setup-error" role="alert"></span>
+        <p class="clinic-setup-note" id="clinic-setup-timed-note">@_localization["ClinicSetupTimedAvailability"]</p>
+        <button type="submit" class="clinic-setup-primary">@_localization["ClinicSetupSaveAndOpen"]</button>
+    </form>
+}
+
+@section Scripts {
+    @if (!Model.IsConfigured)
+    {
+        <script>
+            const form = document.getElementById('clinic-setup-form');
+            const submit = form.querySelector('button[type="submit"]');
+            const timedNote = document.getElementById('clinic-setup-timed-note');
+            function updateBookingChoice() {
+                const choice = form.querySelector('input[type="radio"]:checked');
+                submit.disabled = !choice;
+                timedNote.hidden = choice?.value !== 'Timed';
+            }
+            form.addEventListener('change', updateBookingChoice);
+            window.addEventListener('pageshow', updateBookingChoice);
+            updateBookingChoice();
+        </script>
+    }
+}

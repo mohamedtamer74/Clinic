@@ -94,6 +94,24 @@ namespace Clinic.Infrastructure.Migrations
                     b.ToTable("Appointments");
                 });
 
+            modelBuilder.Entity("Clinic.Domain.Entities.ClinicBookingSettings", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Mode")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ClinicBookingSettings", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ClinicBookingSettings_Mode", "[Mode] IN (1, 2)");
+
+                            t.HasCheckConstraint("CK_ClinicBookingSettings_SingleClinic", "[Id] = 1");
+                        });
+                });
+
             modelBuilder.Entity("Clinic.Domain.Entities.Contact", b =>
                 {
                     b.Property<int>("Id")

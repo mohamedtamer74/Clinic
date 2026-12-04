@@ -106,6 +106,13 @@
 				<span class="menu-header-text">@_localization["Administration"]</span>
 			</li>
 
+			<li class="menu-item" active-when="ClinicSetup">
+				<a asp-controller="ClinicSetup" asp-action="Index" class="menu-link">
+					<i class="menu-icon icon-base bx bx-cog"></i>
+					<div>@_localization["ClinicSetupSettings"]</div>
+				</a>
+			</li>
+
 			<li class="menu-item" active-when="Users">
 				<a asp-controller="Users" asp-action="Index" class="menu-link">
 					<i class="menu-icon icon-base bx bx-group"></i>

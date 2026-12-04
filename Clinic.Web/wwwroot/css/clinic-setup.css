@@ -1,0 +1,71 @@
+:root {
+    color-scheme: light;
+    font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+    color: #26354a;
+    background: #f4f6fa;
+}
+
+body {
+    min-block-size: 100vh;
+    display: grid;
+    place-items: center;
+    margin: 0;
+    padding: 1rem;
+    box-sizing: border-box;
+}
+
+.clinic-setup {
+    box-sizing: border-box;
+    inline-size: min(100%, 47rem);
+    padding: clamp(1.25rem, 5vw, 2.75rem);
+    background: #fff;
+    border: 1px solid #dbe2ec;
+    border-radius: 1rem;
+}
+
+.clinic-setup h1 { margin: 0; font-size: clamp(1.5rem, 5vw, 2rem); }
+.clinic-setup p { line-height: 1.65; }
+.clinic-setup fieldset { border: 0; min-inline-size: 0; padding: 0; margin: 1.5rem 0 .5rem; }
+.clinic-setup-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .875rem; }
+
+.clinic-setup-option {
+    display: flex;
+    align-items: flex-start;
+    gap: .65rem;
+    padding: 1rem;
+    border: 2px solid #dbe2ec;
+    border-radius: .75rem;
+    cursor: pointer;
+}
+
+.clinic-setup-option:has(input:checked) { border-color: #4943a6; background: #f3f1ff; }
+.clinic-setup-option:has(input:focus-visible) { outline: 2px solid #4943a6; outline-offset: 2px; }
+.clinic-setup-option input { margin-block-start: .27rem; accent-color: #4943a6; }
+.clinic-setup-option span { display: block; line-height: 1.55; }
+.clinic-setup-option strong { display: block; margin-block-end: .35rem; }
+.clinic-setup-example { font-size: .9rem; margin-block-start: .45rem; }
+.clinic-setup-note { color: #46566d; }
+.clinic-setup-error { color: #a32939; display: block; }
+.clinic-setup-error:empty { display: none; }
+
+.clinic-setup-primary {
+    display: inline-block;
+    padding: .65rem 1.05rem;
+    border: 0;
+    border-radius: .5rem;
+    background: #4943a6;
+    color: #fff;
+    font: inherit;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.clinic-setup-primary:disabled { background: #e1e4ed; color: #505a6e; cursor: default; }
+.clinic-setup-logout { margin-block-start: 1.25rem; }
+.clinic-setup-link { border: 0; background: transparent; color: #4943a6; text-decoration: underline; font: inherit; padding: 0; cursor: pointer; }
+.clinic-setup-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media (max-width: 36rem) {
+    .clinic-setup-options { grid-template-columns: 1fr; }
+}
