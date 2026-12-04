@@ -32,6 +32,10 @@ bld/
 [Oo]ut/
 [Ll]og/
 [Ll]ogs/
+!/Clinic.Domain/Entities/Logs/
+/Clinic.Domain/Entities/Logs/*
+!/Clinic.Domain/Entities/Logs/ExcptionLog.cs
+!/Clinic.Domain/Entities/Logs/RequestLog.cs
 
 # Visual Studio 2015/2017 cache/options directory
 .vs/

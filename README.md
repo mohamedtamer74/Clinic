@@ -12,8 +12,6 @@ Web application for running a medical clinic: booking, reception check-in, docto
 - Roles, dashboard and reports, Arabic / English localization
 - Soft delete with restore, Repository and Unit of Work patterns
 
-See `WORKFLOW.md` for the full patient journey and money rules.
-
 ## Tech stack
 C#, .NET, ASP.NET Core MVC, Entity Framework Core, SQL Server, Hangfire, Mapster, ASP.NET Core Identity
 
