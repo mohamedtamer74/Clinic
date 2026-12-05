@@ -15,7 +15,7 @@ public sealed class ClinicPlanCatalog(ApplicationDbContext db) : IClinicPlanCata
         await PublishedRevisions(db).OrderBy(revision => revision.Period).ThenBy(revision => revision.Price)
             .ThenBy(revision => revision.PlanId)
             .Select(revision => new ClinicPlanOffer(revision.Id, revision.Name, revision.Description, revision.Price,
-                revision.Period, revision.Modules)).ToListAsync(cancellationToken);
+                revision.Period, revision.Modules, revision.EnglishName, revision.EnglishDescription)).ToListAsync(cancellationToken);
 
     public async Task<IReadOnlyList<ClinicPlanItem>> GetAllAsync(CancellationToken cancellationToken) =>
         await ToItems(CurrentRevisions(db).OrderByDescending(revision => revision.Plan.IsPublic)
@@ -26,7 +26,8 @@ public sealed class ClinicPlanCatalog(ApplicationDbContext db) : IClinicPlanCata
 
     private static IQueryable<ClinicPlanItem> ToItems(IQueryable<ClinicSubscriptionPlanRevision> revisions) =>
         revisions.Select(revision => new ClinicPlanItem(revision.PlanId,
-            new ClinicPlanOffer(revision.Id, revision.Name, revision.Description, revision.Price, revision.Period, revision.Modules),
+            new ClinicPlanOffer(revision.Id, revision.Name, revision.Description, revision.Price,
+                revision.Period, revision.Modules, revision.EnglishName, revision.EnglishDescription),
             revision.Revision, revision.GraceDays, revision.Plan.IsPublic, revision.Plan.Version));
 
     public async Task<ClinicPlanSaveResult> SaveAsync(int? id, byte[]? version, ClinicPlanTerms terms, CancellationToken cancellationToken)
@@ -57,6 +58,8 @@ public sealed class ClinicPlanCatalog(ApplicationDbContext db) : IClinicPlanCata
             Revision = plan.CurrentRevision,
             Name = terms.Name,
             Description = terms.Description,
+            EnglishName = terms.EnglishName,
+            EnglishDescription = terms.EnglishDescription,
             Price = terms.Price,
             Period = terms.Period,
             Modules = terms.Modules,
@@ -95,5 +98,6 @@ public sealed class ClinicPlanCatalog(ApplicationDbContext db) : IClinicPlanCata
     }
 
     private static ClinicPlanTerms ToTerms(ClinicSubscriptionPlanRevision revision) =>
-        new(revision.Name, revision.Description, revision.Price, revision.Period, revision.Modules, revision.GraceDays);
+        new(revision.Name, revision.Description, revision.Price, revision.Period, revision.Modules, revision.GraceDays,
+            revision.EnglishName, revision.EnglishDescription);
 }

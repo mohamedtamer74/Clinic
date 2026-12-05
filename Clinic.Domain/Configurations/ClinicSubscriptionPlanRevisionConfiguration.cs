@@ -12,6 +12,8 @@ public sealed class ClinicSubscriptionPlanRevisionConfiguration : IEntityTypeCon
         builder.HasIndex(revision => new { revision.PlanId, revision.Revision }).IsUnique();
         builder.Property(revision => revision.Name).HasMaxLength(100);
         builder.Property(revision => revision.Description).HasMaxLength(300);
+        builder.Property(revision => revision.EnglishName).HasMaxLength(100);
+        builder.Property(revision => revision.EnglishDescription).HasMaxLength(300);
         builder.Property(revision => revision.Price).HasPrecision(18, 2);
         builder.ToTable(table =>
         {

@@ -1,0 +1,26 @@
+@model int?
+@{
+    var language = CultureInfo.CurrentCulture.TwoLetterISOLanguageName;
+}
+
+<header class="clinic-public-header">
+    <div class="container clinic-public-header-content">
+        <a asp-controller="ClinicRequests" asp-action="Index" class="app-brand-link clinic-public-brand">
+            <span class="app-brand-logo-badge">
+                <img src="~/assets/svg/icons/icon-white-transparent.svg" width="24" height="24" alt="" />
+            </span>
+            <span>@_localization["AppName"]</span>
+        </a>
+        <form asp-controller="ClinicRequests" asp-action="Language" method="post"
+              class="clinic-public-languages" aria-label="@_localization["ClinicPublicLanguage"]">
+            @if (Model.HasValue)
+            {
+                <input type="hidden" name="planVersionId" value="@Model" />
+            }
+            <button type="submit" name="language" value="ar" class="@(language == "ar" ? "is-current" : null)"
+                    lang="ar" aria-label="العربية" aria-pressed="@(language == "ar" ? "true" : "false")">AR</button>
+            <button type="submit" name="language" value="en" class="@(language == "en" ? "is-current" : null)"
+                    lang="en" aria-label="English" aria-pressed="@(language == "en" ? "true" : "false")">EN</button>
+        </form>
+    </div>
+</header>

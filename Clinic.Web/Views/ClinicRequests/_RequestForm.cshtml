@@ -1,0 +1,28 @@
+@model PublicClinicRequestViewModel
+@{
+    var selected = Model.SelectedOffer;
+}
+
+<div asp-validation-summary="ModelOnly" class="clinic-plan-feedback text-danger" role="alert" tabindex="-1"></div>
+@if (selected is not null)
+{
+    <p class="clinic-request-selection"><i class="icon-base bx bx-check" aria-hidden="true"></i>
+        <bdi>@selected.NameFor(CultureInfo.CurrentCulture.TwoLetterISOLanguageName)</bdi> · @_localization[$"ClinicPlan{selected.Period}"]
+    </p>
+}
+else if (Model.Offers.Count == 0 && !Model.PlanRevisionId.HasValue)
+{
+    <p class="mb-4 text-body-secondary">@_localization["ClinicPlansNonePublished"]</p>
+}
+
+@if (selected is not null || (Model.Offers.Count == 0 && !Model.PlanRevisionId.HasValue))
+{
+    <form asp-action="Index" method="post" data-clinic-request-form>
+        @if (selected is not null)
+        {
+            <input type="hidden" name="PlanRevisionId" value="@selected.RevisionId" />
+        }
+        <partial name="_ClinicApplicantFields" model="Model" />
+        <button type="submit" class="btn clinic-plans-action mt-5">@_localization["ClinicSubmitRequest"]</button>
+    </form>
+}

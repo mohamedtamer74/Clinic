@@ -12,11 +12,15 @@ public interface IClinicPlanCatalog
 }
 
 public sealed record ClinicPlanOffer(int RevisionId, string Name, string? Description, decimal Price,
-    ClinicPlanPeriod Period, ClinicPlanModule Modules);
+    ClinicPlanPeriod Period, ClinicPlanModule Modules, string? EnglishName, string? EnglishDescription)
+{
+    public string NameFor(string language) => language == "en" ? EnglishName ?? Name : Name;
+    public string? DescriptionFor(string language) => language == "en" ? EnglishDescription ?? Description : Description;
+}
 
 public sealed record ClinicPlanItem(int Id, ClinicPlanOffer Offer, int Revision, int GraceDays, bool IsPublic, byte[] Version);
 
 public sealed record ClinicPlanTerms(string Name, string? Description, decimal Price, ClinicPlanPeriod Period,
-    ClinicPlanModule Modules, int GraceDays);
+    ClinicPlanModule Modules, int GraceDays, string? EnglishName, string? EnglishDescription);
 
 public enum ClinicPlanSaveResult { Saved, NotFound, Conflict }

@@ -22,15 +22,25 @@
             <input type="hidden" name="Version" value="@Convert.ToBase64String(Model.Version!)" />
         }
         <div class="row g-4">
-            <div class="col-12">
-                <label asp-for="Name" class="form-label"></label>
-                <input asp-for="Name" class="form-control" required />
+            <div class="col-12 col-md-6">
+                <label asp-for="Name" class="form-label">@_localization["ClinicPlanArabicName"]</label>
+                <input asp-for="Name" class="form-control" dir="auto" required />
                 <span asp-validation-for="Name" class="text-danger"></span>
             </div>
-            <div class="col-12">
-                <label asp-for="Description" class="form-label"></label>
-                <textarea asp-for="Description" class="form-control" rows="2"></textarea>
+            <div class="col-12 col-md-6">
+                <label asp-for="EnglishName" class="form-label"></label>
+                <input asp-for="EnglishName" class="form-control" dir="ltr" lang="en" />
+                <span asp-validation-for="EnglishName" class="text-danger"></span>
+            </div>
+            <div class="col-12 col-md-6">
+                <label asp-for="Description" class="form-label">@_localization["ClinicPlanArabicDescription"]</label>
+                <textarea asp-for="Description" class="form-control" dir="auto" rows="2"></textarea>
                 <span asp-validation-for="Description" class="text-danger"></span>
+            </div>
+            <div class="col-12 col-md-6">
+                <label asp-for="EnglishDescription" class="form-label"></label>
+                <textarea asp-for="EnglishDescription" class="form-control" dir="ltr" lang="en" rows="2"></textarea>
+                <span asp-validation-for="EnglishDescription" class="text-danger"></span>
             </div>
             <div class="col-12 col-md-6">
                 <label asp-for="Price" class="form-label"></label>

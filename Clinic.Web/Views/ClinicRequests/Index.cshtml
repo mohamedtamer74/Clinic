@@ -5,7 +5,10 @@
     var title = hasOffers ? "ClinicPlansPublicTitle" : "ClinicRequestTitle";
     ViewData["Title"] = _localization[title];
     var selected = Model.SelectedOffer;
+    var language = CultureInfo.CurrentCulture.TwoLetterISOLanguageName;
 }
+
+<partial name="_PublicHeader" model="@Model.PlanRevisionId" />
 
 <main class="clinic-plans container py-5 py-md-8" aria-labelledby="pricing-title">
     <header class="clinic-plans-banner clinic-plans-banner-public">
@@ -15,7 +18,10 @@
         </div>
     </header>
 
-    <div asp-validation-summary="ModelOnly" class="clinic-plan-feedback text-danger" role="alert"></div>
+    @if (selected is null && hasOffers)
+    {
+        <div asp-validation-summary="ModelOnly" class="clinic-plan-feedback text-danger" role="alert"></div>
+    }
     @if (hasOffers)
     {
         <div class="clinic-plans-grid clinic-plans-grid-public">
@@ -31,14 +37,14 @@
                             <span class="clinic-plan-selected-label">@_localization["ClinicPlanSelected"]</span>
                         }
                     </div>
-                    <h2 id="@headingId" class="clinic-plan-name"><bdi>@offer.Name</bdi></h2>
+                    <h2 id="@headingId" class="clinic-plan-name"><bdi>@offer.NameFor(language)</bdi></h2>
                     <div class="clinic-plan-price">
                         <bdi>@offer.Price.ToString(offer.Price % 1 == 0 ? "N0" : "N2", CultureInfo.CurrentCulture)</bdi>
                         <span>@_localization["Currency"]</span>
                     </div>
-                    @if (!string.IsNullOrWhiteSpace(offer.Description))
+                    @if (offer.DescriptionFor(language) is { } description)
                     {
-                        <p class="clinic-plan-description"><bdi>@offer.Description</bdi></p>
+                        <p class="clinic-plan-description"><bdi>@description</bdi></p>
                     }
                     <partial name="_ClinicPlanModules" model="offer.Modules" />
                     @if (isSelected)
@@ -50,6 +56,8 @@
                     else
                     {
                         <a asp-action="Index" asp-route-planVersionId="@offer.RevisionId" asp-fragment="request-form"
+                           data-clinic-request-url="@Url.Action("Form", new { planVersionId = offer.RevisionId })"
+                           aria-haspopup="dialog"
                            class="btn clinic-plans-outline clinic-plan-choose" aria-describedby="@headingId">
                             @_localization["ClinicSelectPlan"]
                         </a>
@@ -63,23 +71,23 @@
     {
         <section class="clinic-plan-card clinic-request-section" id="request-form" aria-labelledby="request-title">
             <h2 id="request-title" class="h4 mb-2">@_localization["ClinicRequestDetails"]</h2>
-            @if (selected is not null)
-            {
-                <p class="clinic-request-selection"><i class="icon-base bx bx-check" aria-hidden="true"></i> @selected.Name · @_localization[$"ClinicPlan{selected.Period}"]</p>
-            }
-            else
-            {
-                <p class="mb-4 text-body-secondary">@_localization["ClinicPlansNonePublished"]</p>
-            }
-            <form asp-action="Index" method="post">
-                @if (selected is not null)
-                {
-                    <input type="hidden" name="PlanRevisionId" value="@selected.RevisionId" />
-                }
-                <partial name="_ClinicApplicantFields" model="Model" />
-                <button type="submit" class="btn clinic-plans-action mt-5">@_localization["ClinicSubmitRequest"]</button>
-            </form>
+            <partial name="_RequestForm" model="Model" />
         </section>
+    }
+
+    @if (hasOffers)
+    {
+        <dialog class="clinic-request-dialog" aria-labelledby="clinic-request-dialog-title"
+                data-loading="@_localization["ClinicRequestLoading"]"
+                data-error="@_localization["ClinicRequestLoadError"]">
+            <div class="clinic-request-dialog-header">
+                <h2 class="h5 mb-0" id="clinic-request-dialog-title">@_localization["ClinicRequestDetails"]</h2>
+                <form method="dialog">
+                    <button type="submit" class="btn-close" aria-label="@_localization["ClinicRequestClose"]" autofocus></button>
+                </form>
+            </div>
+            <div class="clinic-request-dialog-body" data-clinic-request-content></div>
+        </dialog>
     }
 </main>
 
@@ -88,4 +96,5 @@
 }
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/clinic-public-request.js" asp-append-version="true"></script>
 }

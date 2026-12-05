@@ -1,12 +1,12 @@
 .clinic-plans {
-    --plan-ink: #182b35;
-    --plan-muted: #526571;
-    --plan-line: #dce5e7;
+    --plan-ink: #172544;
+    --plan-muted: #50617d;
+    --plan-line: #dce5f5;
     --plan-paper: #fff;
-    --plan-background: #eef5f4;
-    --plan-accent: #006d62;
-    --plan-hero: #102f37;
-    --plan-highlight: #d2f6ab;
+    --plan-background: #eff4ff;
+    --plan-accent: #3158c9;
+    --plan-hero: #1b2c64;
+    --plan-highlight: #dbeaff;
     color: var(--plan-ink);
 }
 
@@ -18,8 +18,8 @@
     gap: 1.5rem;
     padding: clamp(1.4rem, 5vw, 3.25rem);
     border-radius: 1.35rem;
-    background: radial-gradient(ellipse at 94% -10%, #257a68 0, transparent 60%), var(--plan-hero);
-    color: #dceee7;
+    background: radial-gradient(ellipse at 94% -10%, #446ed6 0, transparent 65%), var(--plan-hero);
+    color: #e4eeff;
 }
 
 .clinic-plans-banner-public {
@@ -48,7 +48,7 @@
 }
 
 .clinic-plans-back {
-    color: #cce9de;
+    color: #dbeaff;
     text-decoration: underline;
     text-underline-offset: .25em;
 }
@@ -110,7 +110,7 @@
 
 .clinic-plan-selected-label {
     background: var(--plan-highlight);
-    color: #234620;
+    color: #243f8c;
 }
 
 .clinic-plan-name {
@@ -169,8 +169,8 @@
 
 .clinic-plans-action:hover,
 .clinic-plans-action:focus-visible {
-    background-color: #03564f;
-    border-color: #03564f;
+    background-color: #2447af;
+    border-color: #2447af;
     color: #fff;
 }
 
@@ -182,12 +182,12 @@
 
 .clinic-plans-preview {
     color: #fff;
-    border: 1px solid #8eb9ad;
+    border: 1px solid #a8beef;
 }
 
 .clinic-plans-preview:hover {
     color: #fff;
-    background: #28524e;
+    background: #2c458b;
 }
 
 .clinic-plans-outline {
@@ -201,7 +201,7 @@
 }
 
 .clinic-plans :is(a, button, input, select, textarea):focus-visible {
-    outline: 2px solid #147d6f;
+    outline: 2px solid var(--plan-accent);
     outline-offset: 3px;
 }
 
@@ -274,4 +274,113 @@
 
 .clinic-plan-feedback ul {
     margin: 0;
+}
+
+.clinic-public-header {
+    background: #fff;
+    border-block-end: 1px solid #dce5f5;
+}
+
+.clinic-public-header-content {
+    min-height: 4.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .55rem 1rem;
+    padding-block: .65rem;
+}
+
+.clinic-public-brand {
+    color: #172544;
+    font-weight: 750;
+    font-size: 1.1rem;
+    gap: .65rem;
+}
+
+.clinic-public-languages {
+    direction: ltr;
+    display: flex;
+    gap: .125rem;
+    padding: .2rem;
+    border: 1px solid #dce5f5;
+    border-radius: .65rem;
+    background: #f4f7ff;
+}
+
+.clinic-public-languages button {
+    color: #243f8c;
+    border: 0;
+    border-radius: .45rem;
+    background: transparent;
+    padding: .35rem .64rem;
+    font-weight: 700;
+}
+
+.clinic-public-languages button.is-current {
+    background: #3158c9;
+    color: #fff;
+}
+
+.clinic-public-languages button:focus-visible {
+    outline: 2px solid #3158c9;
+    outline-offset: 2px;
+}
+
+.clinic-request-dialog {
+    color: var(--plan-ink);
+    background: var(--plan-paper);
+    width: min(calc(100% - 2rem), 39rem);
+    max-height: calc(100% - 2rem);
+    padding: 0;
+    border: 1px solid var(--plan-line);
+    border-radius: 1rem;
+    box-shadow: 0 1.25rem 4rem #1725443d;
+}
+
+.clinic-request-dialog[open] {
+    animation: clinic-request-enter .22s ease-out both;
+}
+
+.clinic-request-dialog::backdrop {
+    background: #1725448c;
+}
+
+.clinic-request-dialog-header,
+.clinic-request-dialog-body {
+    padding: 1.1rem clamp(1rem, 5vw, 1.6rem);
+}
+
+.clinic-request-dialog-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    background: var(--plan-background);
+    border-block-end: 1px solid var(--plan-line);
+}
+
+.clinic-request-dialog-header form {
+    margin: 0;
+    flex: none;
+}
+
+.clinic-request-dialog-body .clinic-plan-feedback.validation-summary-errors {
+    margin-block: 0 1rem;
+}
+
+.clinic-request-received > i {
+    color: var(--plan-accent);
+    font-size: 2rem;
+}
+
+@keyframes clinic-request-enter {
+    from { opacity: 0; transform: translateY(.75rem) scale(.985); }
+    to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .clinic-request-dialog[open] {
+        animation: none;
+    }
 }

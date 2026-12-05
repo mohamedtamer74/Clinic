@@ -23,6 +23,7 @@ public sealed class ClinicPlansController(IClinicPlanCatalog plans, IStringLocal
         return View("Form", new ClinicPlanFormViewModel
         {
             Id = item.Id, Version = item.Version, Name = item.Offer.Name,
+            EnglishName = item.Offer.EnglishName, EnglishDescription = item.Offer.EnglishDescription,
             Description = item.Offer.Description, Price = item.Offer.Price.ToString("0.##", CultureInfo.InvariantCulture),
             Period = item.Offer.Period, GraceDays = item.GraceDays,
             Modules = Enum.GetValues<ClinicPlanModule>().Where(module => module != ClinicPlanModule.None && item.Offer.Modules.HasFlag(module)).ToArray()

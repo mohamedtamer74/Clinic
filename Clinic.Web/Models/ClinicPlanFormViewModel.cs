@@ -17,6 +17,14 @@ public sealed class ClinicPlanFormViewModel
     [Display(Name = "ClinicPlanDescription")]
     public string? Description { get; set; }
 
+    [StringLength(100)]
+    [Display(Name = "ClinicPlanEnglishName")]
+    public string? EnglishName { get; set; }
+
+    [StringLength(300)]
+    [Display(Name = "ClinicPlanEnglishDescription")]
+    public string? EnglishDescription { get; set; }
+
     [Required(ErrorMessage = Errors.RequiredField)]
     [RegularExpression(@"[0-9٠-٩۰-۹]{1,8}([.,٫][0-9٠-٩۰-۹]{1,2})?", ErrorMessage = "ClinicPlanPriceInvalid")]
     [Display(Name = "ClinicPlanPrice")]
@@ -38,7 +46,9 @@ public sealed class ClinicPlanFormViewModel
         var invariantPrice = new string(Price.Select(character =>
             char.IsDigit(character) ? (char)('0' + (int)char.GetNumericValue(character)) : '.').ToArray());
         return new ClinicPlanTerms(Name.Trim(), Description?.Trim(), decimal.Parse(invariantPrice, CultureInfo.InvariantCulture),
-            Period, Modules.Aggregate(ClinicPlanModule.None, (included, module) => included | module), GraceDays);
+            Period, Modules.Aggregate(ClinicPlanModule.None, (included, module) => included | module), GraceDays,
+            string.IsNullOrWhiteSpace(EnglishName) ? null : EnglishName.Trim(),
+            string.IsNullOrWhiteSpace(EnglishDescription) ? null : EnglishDescription.Trim());
     }
 }
 

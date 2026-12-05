@@ -38,11 +38,11 @@
                             @_localization[plan.IsPublic ? "ClinicPlanPublished" : "ClinicPlanHidden"]
                         </span>
                     </div>
-                    <h2 id="@headingId" class="clinic-plan-name">@plan.Offer.Name</h2>
+                    <h2 id="@headingId" class="clinic-plan-name">@plan.Offer.NameFor(CultureInfo.CurrentCulture.TwoLetterISOLanguageName)</h2>
                     <p class="clinic-plan-price"><bdi>@plan.Offer.Price.ToString("0.##")</bdi> <span>@_localization["Currency"]</span></p>
-                    @if (!string.IsNullOrWhiteSpace(plan.Offer.Description))
+                    @if (plan.Offer.DescriptionFor(CultureInfo.CurrentCulture.TwoLetterISOLanguageName) is { } description)
                     {
-                        <p class="clinic-plan-description">@plan.Offer.Description</p>
+                        <p class="clinic-plan-description">@description</p>
                     }
                     <partial name="_ClinicPlanModules" model="plan.Offer.Modules" />
                     <div class="clinic-plan-admin-meta">
