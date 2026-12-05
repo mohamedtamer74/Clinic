@@ -1,0 +1,16 @@
+@model ClinicCreationFormViewModel
+
+<form asp-action="Create" method="post">
+    <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+    <partial name="_ClinicApplicantFields" model="Model" />
+    <div class="mt-4">
+        <label asp-for="Slug" class="form-label"></label>
+        <div class="input-group" dir="ltr">
+            <span class="input-group-text">/clinic/</span>
+            <input asp-for="Slug" class="form-control" autocomplete="off" spellcheck="false" aria-describedby="slug-help" />
+        </div>
+        <div class="form-text" id="slug-help">@_localization["ClinicSlugHelp"]</div>
+        <span asp-validation-for="Slug" class="text-danger"></span>
+    </div>
+    <partial name="_PopUpModelFooter" />
+</form>

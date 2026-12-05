@@ -1,0 +1,83 @@
+@using Clinic.Domain.Enums
+@model ClinicPlanFormViewModel
+@{
+    var editing = Model.Id.HasValue;
+    var title = editing ? "ClinicPlanEdit" : "ClinicPlanCreate";
+    ViewData["Title"] = _localization[title];
+}
+
+<main class="clinic-plans clinic-plan-editor" aria-labelledby="plan-editor-title">
+    <header class="clinic-plans-banner mb-5">
+        <div>
+            <a asp-action="Index" class="clinic-plans-back">@_localization["ClinicPlans"]</a>
+            <h1 id="plan-editor-title" class="clinic-plans-title">@_localization[title]</h1>
+            <p>@_localization[editing ? "ClinicPlanEditIntro" : "ClinicPlanCreateIntro"]</p>
+        </div>
+    </header>
+    <form asp-action="@(editing ? "Edit" : "Create")" method="post" class="clinic-plan-card">
+        <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+        @if (editing)
+        {
+            <input asp-for="Id" type="hidden" />
+            <input type="hidden" name="Version" value="@Convert.ToBase64String(Model.Version!)" />
+        }
+        <div class="row g-4">
+            <div class="col-12">
+                <label asp-for="Name" class="form-label"></label>
+                <input asp-for="Name" class="form-control" required />
+                <span asp-validation-for="Name" class="text-danger"></span>
+            </div>
+            <div class="col-12">
+                <label asp-for="Description" class="form-label"></label>
+                <textarea asp-for="Description" class="form-control" rows="2"></textarea>
+                <span asp-validation-for="Description" class="text-danger"></span>
+            </div>
+            <div class="col-12 col-md-6">
+                <label asp-for="Price" class="form-label"></label>
+                <div class="input-group">
+                    <input asp-for="Price" inputmode="decimal" dir="ltr" class="form-control" placeholder="0.00" required />
+                    <span class="input-group-text">@_localization["Currency"]</span>
+                </div>
+                <span asp-validation-for="Price" class="text-danger"></span>
+            </div>
+            <div class="col-12 col-md-6">
+                <label asp-for="Period" class="form-label"></label>
+                <select asp-for="Period" class="form-select" required>
+                    <option value="@((int)ClinicPlanPeriod.Monthly)">@_localization["ClinicPlanMonthly"]</option>
+                    <option value="@((int)ClinicPlanPeriod.Annual)">@_localization["ClinicPlanAnnual"]</option>
+                </select>
+                <span asp-validation-for="Period" class="text-danger"></span>
+            </div>
+        </div>
+        <fieldset class="mt-5" aria-describedby="plan-modules-errors">
+            <legend class="h6">@_localization["ClinicPlanIncluded"]</legend>
+            <div class="clinic-plan-module-grid">
+                @foreach (var module in Enum.GetValues<ClinicPlanModule>().Where(module => module != ClinicPlanModule.None))
+                {
+                    <label class="clinic-plan-module-option">
+                        <input type="checkbox" name="Modules" value="@((int)module)" checked="@Model.Modules.Contains(module)" class="form-check-input" />
+                        <span>@_localization[$"ClinicPlanModule{module}"]</span>
+                    </label>
+                }
+            </div>
+            <span id="plan-modules-errors" asp-validation-for="Modules" class="text-danger"></span>
+        </fieldset>
+        <div class="clinic-plan-internal mt-5">
+            <label asp-for="GraceDays" class="form-label"></label>
+            <input asp-for="GraceDays" type="number" min="0" max="365" class="form-control" aria-describedby="grace-help" required />
+            <small id="grace-help" class="form-text">@_localization["ClinicPlanGracePrivate"]</small>
+            <span asp-validation-for="GraceDays" class="text-danger d-block"></span>
+        </div>
+        <div class="d-flex gap-2 flex-wrap mt-5">
+            <button type="submit" class="btn clinic-plans-action">@_localization["save"]</button>
+            <a asp-action="Index" class="btn btn-label-secondary">@_localization["Back"]</a>
+        </div>
+    </form>
+</main>
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/clinic-plans.css" asp-append-version="true" />
+}
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

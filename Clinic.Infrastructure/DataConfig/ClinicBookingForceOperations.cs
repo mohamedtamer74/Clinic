@@ -8,18 +8,25 @@ namespace Clinic.Infrastructure.DataConfig;
 
 public sealed class ClinicBookingForceOperations(
     ApplicationDbContext dbContext,
+    IClinicBookingScope clinicScope,
     ClinicBookingChangePreviewService previewService,
     ILogger<ClinicBookingForceOperations> logger) : IClinicBookingForceOperations
 {
+    private IQueryable<ClinicBookingForceOperation> ClinicOperations =>
+        dbContext.ClinicBookingForceOperations.Where(operation => operation.ClinicId == clinicScope.ClinicId);
+
+    private Task<ClinicBookingSettings?> GetClinicSettingsAsync(CancellationToken cancellationToken) =>
+        dbContext.ClinicBookingSettings.SingleOrDefaultAsync(row => row.Id == clinicScope.ClinicId, cancellationToken);
+
     public Task<ClinicBookingForceOperation?> GetAsync(Guid id, CancellationToken cancellationToken) =>
-        dbContext.ClinicBookingForceOperations.AsNoTracking().SingleOrDefaultAsync(row => row.Id == id, cancellationToken);
+        ClinicOperations.AsNoTracking().SingleOrDefaultAsync(row => row.Id == id, cancellationToken);
 
     public Task<ClinicBookingForceOperation?> GetPendingAsync(CancellationToken cancellationToken) =>
-        dbContext.ClinicBookingForceOperations.AsNoTracking()
+        ClinicOperations.AsNoTracking()
             .SingleOrDefaultAsync(row => row.Status == ClinicBookingForceStatus.Pending, cancellationToken);
 
     public Task<ClinicBookingForceOperation?> GetLatestAsync(CancellationToken cancellationToken) =>
-        dbContext.ClinicBookingForceOperations.AsNoTracking()
+        ClinicOperations.AsNoTracking()
             .OrderByDescending(row => row.ConfirmedAtUtc).FirstOrDefaultAsync(cancellationToken);
 
     public async Task<bool> SubmitAsync(ClinicBookingForceOperation operation, CancellationToken cancellationToken)
@@ -30,7 +37,7 @@ public sealed class ClinicBookingForceOperations(
             if (await GetAsync(operation.Id, cancellationToken) is not null)
                 return true;
 
-            var settings = await dbContext.ClinicBookingSettings.SingleOrDefaultAsync(cancellationToken);
+            var settings = await GetClinicSettingsAsync(cancellationToken);
             if (!CanApply(settings, operation) || await GetPendingAsync(cancellationToken) is not null)
                 return false;
 
@@ -38,6 +45,7 @@ public sealed class ClinicBookingForceOperations(
             if (!MatchesPreview(operation, preview))
                 return false;
 
+            operation.ClinicId = clinicScope.ClinicId;
             dbContext.ClinicBookingForceOperations.Add(operation);
             await dbContext.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
@@ -60,8 +68,8 @@ public sealed class ClinicBookingForceOperations(
         try
         {
             await using var transaction = await dbContext.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
-            var settings = await dbContext.ClinicBookingSettings.SingleOrDefaultAsync(cancellationToken);
-            var operation = await dbContext.ClinicBookingForceOperations.SingleOrDefaultAsync(
+            var settings = await GetClinicSettingsAsync(cancellationToken);
+            var operation = await ClinicOperations.SingleOrDefaultAsync(
                 row => row.Status == ClinicBookingForceStatus.Pending, cancellationToken);
             if (operation is null)
                 return;
@@ -99,7 +107,7 @@ public sealed class ClinicBookingForceOperations(
         {
             logger.LogError(exception, "Could not apply clinic booking change {OperationId}", operationId);
             dbContext.ChangeTracker.Clear();
-            await dbContext.ClinicBookingForceOperations
+            await ClinicOperations
                 .Where(row => row.Id == operationId && row.Status == ClinicBookingForceStatus.Pending)
                 .ExecuteUpdateAsync(updates => updates
                     .SetProperty(row => row.Status, ClinicBookingForceStatus.Failed)

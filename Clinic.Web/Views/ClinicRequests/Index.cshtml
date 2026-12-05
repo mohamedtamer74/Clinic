@@ -1,0 +1,91 @@
+@model PublicClinicRequestViewModel
+@{
+    Layout = "_Authentication";
+    var hasOffers = Model.Offers.Count > 0;
+    var title = hasOffers ? "ClinicPlansPublicTitle" : "ClinicRequestTitle";
+    ViewData["Title"] = _localization[title];
+    var selected = Model.SelectedOffer;
+}
+
+<main class="clinic-plans container py-5 py-md-8" aria-labelledby="pricing-title">
+    <header class="clinic-plans-banner clinic-plans-banner-public">
+        <div>
+            <h1 id="pricing-title" class="clinic-plans-title">@_localization[title]</h1>
+            <p>@_localization[hasOffers ? "ClinicPlansPublicIntro" : "ClinicRequestIntro"]</p>
+        </div>
+    </header>
+
+    <div asp-validation-summary="ModelOnly" class="clinic-plan-feedback text-danger" role="alert"></div>
+    @if (hasOffers)
+    {
+        <div class="clinic-plans-grid clinic-plans-grid-public">
+            @foreach (var offer in Model.Offers)
+            {
+                var headingId = $"offer-{offer.RevisionId}";
+                var isSelected = selected?.RevisionId == offer.RevisionId;
+                <article aria-labelledby="@headingId" class="clinic-plan-card @(isSelected ? "clinic-plan-card-selected" : null)">
+                    <div class="d-flex justify-content-between align-items-start gap-2">
+                        <span class="clinic-plan-period">@_localization[$"ClinicPlan{offer.Period}"]</span>
+                        @if (isSelected)
+                        {
+                            <span class="clinic-plan-selected-label">@_localization["ClinicPlanSelected"]</span>
+                        }
+                    </div>
+                    <h2 id="@headingId" class="clinic-plan-name"><bdi>@offer.Name</bdi></h2>
+                    <div class="clinic-plan-price">
+                        <bdi>@offer.Price.ToString(offer.Price % 1 == 0 ? "N0" : "N2", CultureInfo.CurrentCulture)</bdi>
+                        <span>@_localization["Currency"]</span>
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(offer.Description))
+                    {
+                        <p class="clinic-plan-description"><bdi>@offer.Description</bdi></p>
+                    }
+                    <partial name="_ClinicPlanModules" model="offer.Modules" />
+                    @if (isSelected)
+                    {
+                        <a href="#request-form" class="btn clinic-plans-action clinic-plan-choose">
+                            @_localization["ClinicContinueRequest"]
+                        </a>
+                    }
+                    else
+                    {
+                        <a asp-action="Index" asp-route-planVersionId="@offer.RevisionId" asp-fragment="request-form"
+                           class="btn clinic-plans-outline clinic-plan-choose" aria-describedby="@headingId">
+                            @_localization["ClinicSelectPlan"]
+                        </a>
+                    }
+                </article>
+            }
+        </div>
+    }
+
+    @if (selected is not null || !hasOffers)
+    {
+        <section class="clinic-plan-card clinic-request-section" id="request-form" aria-labelledby="request-title">
+            <h2 id="request-title" class="h4 mb-2">@_localization["ClinicRequestDetails"]</h2>
+            @if (selected is not null)
+            {
+                <p class="clinic-request-selection"><i class="icon-base bx bx-check" aria-hidden="true"></i> @selected.Name · @_localization[$"ClinicPlan{selected.Period}"]</p>
+            }
+            else
+            {
+                <p class="mb-4 text-body-secondary">@_localization["ClinicPlansNonePublished"]</p>
+            }
+            <form asp-action="Index" method="post">
+                @if (selected is not null)
+                {
+                    <input type="hidden" name="PlanRevisionId" value="@selected.RevisionId" />
+                }
+                <partial name="_ClinicApplicantFields" model="Model" />
+                <button type="submit" class="btn clinic-plans-action mt-5">@_localization["ClinicSubmitRequest"]</button>
+            </form>
+        </section>
+    }
+</main>
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/clinic-plans.css" asp-append-version="true" />
+}
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

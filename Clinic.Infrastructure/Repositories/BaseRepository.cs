@@ -72,7 +72,7 @@ namespace Clinic.Infrastructure.Repositories
             var query = _context.Set<T>().AsQueryable();
             if (includeSoftDeleted)
             {
-                query = query.IgnoreQueryFilters();
+                query = query.IncludeSoftDeleted();
             }
             return query;
         }

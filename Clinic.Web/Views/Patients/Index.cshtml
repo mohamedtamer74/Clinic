@@ -8,6 +8,7 @@
         <table id="patientsTable"
                class="datatables-server table table-bordered table-responsive"
                data-list-url="@Url.Action("List", "Patients")"
+               data-details-url="@Url.Action("DetailsPartial", "Patients")"
                data-default-order="0,asc">
             <thead>
                 <tr>

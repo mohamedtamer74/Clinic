@@ -1,0 +1,16 @@
+@model ClinicApprovalFormViewModel
+@{
+    ViewData["Title"] = _localization["ClinicApproveRequest"];
+}
+
+<section class="card mx-auto col-12 col-lg-8">
+    <div class="card-body">
+        <h1 class="h4 mb-4">@_localization["ClinicApproveRequest"]</h1>
+        <partial name="_ApproveForm" model="Model" />
+        <a asp-action="Index" class="btn btn-label-secondary">@_localization["Back"]</a>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

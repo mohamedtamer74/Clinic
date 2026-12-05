@@ -30,7 +30,7 @@ public class UsersController : Controller
             .Select(d => d.UserId)
             .ToListAsync();
 
-        var userEntities = await _userManager.Users.IgnoreQueryFilters()
+        var userEntities = await _userManager.Users.IncludeSoftDeleted()
             .Where(u => !doctorUserIds.Contains(u.Id))
             .Select(u => new
             {
@@ -179,7 +179,7 @@ public class UsersController : Controller
     [HttpPost]
     public async Task<IActionResult> Delete(int id)
     {
-        var result = await _userManager.Users.AsQueryable().IgnoreQueryFilters().SoftDeleteAsync(id, User.GetUserId() ?? 0);
+        var result = await _userManager.Users.AsQueryable().IncludeSoftDeleted().SoftDeleteAsync(id, User.GetUserId() ?? 0);
 
         if (result <= 0)
             return BadRequest();
@@ -194,7 +194,7 @@ public class UsersController : Controller
     [HttpPost]
     public async Task<IActionResult> Restore(int id)
     {
-        var result = await _userManager.Users.AsQueryable().IgnoreQueryFilters().RestoreAsync(id, User.GetUserId() ?? 0);
+        var result = await _userManager.Users.AsQueryable().IncludeSoftDeleted().RestoreAsync(id, User.GetUserId() ?? 0);
 
         if (result <= 0)
             return BadRequest();
@@ -282,7 +282,7 @@ public class UsersController : Controller
 
     private async Task<UserViewModel?> BuildUserViewModelAsync(int userId)
     {
-        var user = await _userManager.Users.AsNoTracking().IgnoreQueryFilters()
+        var user = await _userManager.Users.AsNoTracking().IncludeSoftDeleted()
             .FirstOrDefaultAsync(value => value.Id == userId, HttpContext.RequestAborted);
         return user is null ? null : UserRow(user, await _userManager.GetRolesAsync(user));
     }
@@ -315,7 +315,7 @@ public class UsersController : Controller
     private Task<bool> UserNameIsTakenAsync(string userName, int userId, CancellationToken cancellationToken)
     {
         var normalizedName = _userManager.NormalizeName(userName);
-        return _userManager.Users.IgnoreQueryFilters()
+        return _userManager.Users.IncludeSoftDeleted()
             .AnyAsync(user => user.Id != userId && user.NormalizedUserName == normalizedName, cancellationToken);
     }
 }

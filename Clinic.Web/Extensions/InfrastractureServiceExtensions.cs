@@ -1,5 +1,6 @@
 using Clinic.Application.Services;
 using Clinic.Application.Services.Reports;
+using Clinic.Web.Middlewares;
 using System.Reflection;
 
 namespace Clinic.Web.Extensions;
@@ -9,6 +10,12 @@ public static class InfrastractureServiceExtensions
     public static IServiceCollection AddInfrastractureService(this IServiceCollection services)
     {
         services.AddScoped<IUnitOfWork, UnitOfWork>();
+        services.AddScoped<ClinicPortalScope>();
+        services.AddScoped<IClinicDataScope>(sp => sp.GetRequiredService<ClinicPortalScope>());
+        services.AddScoped<IClinicOnboarding, ClinicOnboarding>();
+        services.AddScoped<IClinicPlanCatalog, ClinicPlanCatalog>();
+        services.AddSingleton(TimeProvider.System);
+        services.AddScoped<IClinicBookingScope>(_ => new SingleClinicBookingScope(1));
         services.AddScoped<IClinicBookingConfiguration, ClinicBookingConfiguration>();
         services.AddScoped<IClinicBookingForceOperations, ClinicBookingForceOperations>();
         services.AddScoped(typeof(IBaseRepository<>), typeof(BaseRepository<>));
@@ -16,6 +23,8 @@ public static class InfrastractureServiceExtensions
 
         return services;
     }
+    private sealed record SingleClinicBookingScope(int ClinicId) : IClinicBookingScope;
+
     public static IServiceCollection AddServiceDependencies(this IServiceCollection services)
     {
         services.AddScoped<ICurrentUserService, CurrentUserService>();

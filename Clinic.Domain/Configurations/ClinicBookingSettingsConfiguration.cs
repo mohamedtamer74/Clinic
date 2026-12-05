@@ -9,7 +9,7 @@ public sealed class ClinicBookingSettingsConfiguration : IEntityTypeConfiguratio
     {
         builder.ToTable("ClinicBookingSettings", table =>
         {
-            table.HasCheckConstraint("CK_ClinicBookingSettings_SingleClinic", $"[Id] = {ClinicBookingSettings.ClinicId}");
+            table.HasCheckConstraint("CK_ClinicBookingSettings_ClinicId", "[Id] > 0");
             table.HasCheckConstraint("CK_ClinicBookingSettings_Mode", $"[Mode] IN ({(int)ClinicBookingMode.Queue}, {(int)ClinicBookingMode.Timed})");
             table.HasCheckConstraint("CK_ClinicBookingSettings_ScheduledChange",
                 $"([ScheduledMode] IS NULL AND [ScheduledEffectiveDate] IS NULL) OR " +

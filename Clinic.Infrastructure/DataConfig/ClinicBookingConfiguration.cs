@@ -7,10 +7,14 @@ namespace Clinic.Infrastructure.DataConfig;
 
 public sealed class ClinicBookingConfiguration(
     ApplicationDbContext dbContext,
+    IClinicBookingScope clinicScope,
     ClinicBookingChangePreviewService previewService) : IClinicBookingConfiguration
 {
-    public Task<ClinicBookingSettings?> GetSettingsAsync(CancellationToken cancellationToken) => dbContext.ClinicBookingSettings
-        .AsNoTracking().SingleOrDefaultAsync(settings => settings.Id == ClinicBookingSettings.ClinicId, cancellationToken);
+    private IQueryable<ClinicBookingSettings> ClinicSettings =>
+        dbContext.ClinicBookingSettings.Where(settings => settings.Id == clinicScope.ClinicId);
+
+    public Task<ClinicBookingSettings?> GetSettingsAsync(CancellationToken cancellationToken) =>
+        ClinicSettings.AsNoTracking().SingleOrDefaultAsync(cancellationToken);
 
     public async Task<ClinicBookingMode?> GetModeAsync(CancellationToken cancellationToken) =>
         (await GetSettingsAsync(cancellationToken))?.GetModeOn(ClinicBookingCalendar.Today);
@@ -20,7 +24,7 @@ public sealed class ClinicBookingConfiguration(
         if (await GetModeAsync(cancellationToken) is { } currentMode)
             return currentMode;
 
-        var settings = new ClinicBookingSettings(mode);
+        var settings = new ClinicBookingSettings(clinicScope.ClinicId, mode);
         dbContext.ClinicBookingSettings.Add(settings);
         try
         {
@@ -48,13 +52,13 @@ public sealed class ClinicBookingConfiguration(
             if (effectiveDate <= today)
                 return ClinicBookingChangeResult.InvalidDate;
 
-            var settings = await dbContext.ClinicBookingSettings
-                .SingleOrDefaultAsync(row => row.Id == ClinicBookingSettings.ClinicId, cancellationToken);
+            var settings = await ClinicSettings.SingleOrDefaultAsync(cancellationToken);
             if (settings is null)
                 return ClinicBookingChangeResult.NotConfigured;
 
             if (await dbContext.ClinicBookingForceOperations.AnyAsync(
-                operation => operation.Status == ClinicBookingForceStatus.Pending, cancellationToken))
+                operation => operation.ClinicId == clinicScope.ClinicId && operation.Status == ClinicBookingForceStatus.Pending,
+                cancellationToken))
                 return ClinicBookingChangeResult.PendingChange;
 
             if (settings.HasPendingChangeOn(today))

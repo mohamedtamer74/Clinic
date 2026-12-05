@@ -1,12 +1,13 @@
-﻿@{
+﻿@inject Clinic.Web.Middlewares.ClinicPortalScope Portal
+@{
 	var isRTL = CultureInfo.CurrentCulture.Name.StartsWith("ar");
 }
 
 <!doctype html>
 
-<html lang="en"
-	  class="layout-navbar-fixed layout-menu-fixed layout-compact"
-	  dir="ltr"
+<html lang="@(Portal.Enabled ? CultureInfo.CurrentCulture.TwoLetterISOLanguageName : "en")"
+	  class="@(Portal.Enabled ? "layout-compact" : "layout-navbar-fixed layout-menu-fixed layout-compact")"
+	  dir="@(Portal.Enabled && isRTL ? "rtl" : "ltr")"
 	  data-skin="default"
 	  data-assets-path="/assets/"
 	  data-template="vertical-menu-template"
@@ -14,6 +15,7 @@
 <head>
 
 	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
 	<title>@ViewData["Title"]</title>
 
 	<!-- Favicon -->
@@ -63,12 +65,31 @@
 	<div class="layout-wrapper layout-content-navbar">
 		<div class="layout-container">
 			<!-- Menu -->
-			<partial name="_Menu" />
+			@if (!Portal.Enabled)
+			{
+				<partial name="_Menu" />
+			}
 			<!-- / Menu -->
 			<!-- Layout container -->
 			<div class="layout-page">
 				<!-- Navbar -->
-				<partial name="_Navbar" />
+				@if (Portal.Enabled)
+				{
+					<header class="border-bottom bg-body" aria-label="@_localization["AppName"]">
+						<div class="container-xxl py-3 d-flex align-items-center justify-content-between flex-wrap gap-2">
+							<a href="@Url.Content("~/")" class="fw-bold text-heading text-break">
+								@(Portal.Clinic?.Name ?? _localization["PlatformPortal"].Value)
+								</a>
+							<form asp-controller="Authentication" asp-action="Logout" method="post" class="m-0">
+								<button type="submit" class="btn btn-sm btn-label-secondary">@_localization["LogOut"]</button>
+							</form>
+						</div>
+					</header>
+				}
+				else
+				{
+					<partial name="_Navbar" />
+				}
 				<!-- / Navbar -->
 				<!-- Content wrapper -->
 				<div class="content-wrapper">

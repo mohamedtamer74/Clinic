@@ -1,0 +1,70 @@
+@using Clinic.Application.Services
+@model IReadOnlyList<ClinicPlanItem>
+@inject Clinic.Web.Middlewares.ClinicPortalScope Portal
+@{
+    ViewData["Title"] = _localization["ClinicPlans"];
+}
+
+<main class="clinic-plans" aria-labelledby="plans-title">
+    <header class="clinic-plans-banner mb-5">
+        <div>
+            <a asp-controller="PlatformPortal" asp-action="Index" class="clinic-plans-back">@_localization["PlatformPortal"]</a>
+            <h1 id="plans-title" class="clinic-plans-title">@_localization["ClinicPlans"]</h1>
+            <p>@_localization["ClinicPlansAdminIntro"]</p>
+        </div>
+        <div class="d-flex gap-2 flex-wrap">
+            <a href="@Portal.ApplicationPath.Add("/clinic-request")" class="btn clinic-plans-preview">@_localization["ClinicPlansPreview"]</a>
+            <a asp-action="Create" class="btn clinic-plans-action">@_localization["ClinicPlanCreate"]</a>
+        </div>
+    </header>
+
+    @if (Model.Count == 0)
+    {
+        <section class="clinic-plan-empty">
+            <h2 class="h5">@_localization["ClinicPlansEmpty"]</h2>
+            <p class="mb-0">@_localization["ClinicPlansEmptyAdmin"]</p>
+        </section>
+    }
+    else
+    {
+        <div class="clinic-plans-grid">
+            @foreach (var plan in Model)
+            {
+                var headingId = $"plan-{plan.Id}";
+                <article class="clinic-plan-card" aria-labelledby="@headingId">
+                    <div class="d-flex justify-content-between gap-2 align-items-start">
+                        <span class="clinic-plan-period">@_localization[$"ClinicPlan{plan.Offer.Period}"]</span>
+                        <span class="badge @(plan.IsPublic ? "bg-label-success" : "bg-label-secondary")">
+                            @_localization[plan.IsPublic ? "ClinicPlanPublished" : "ClinicPlanHidden"]
+                        </span>
+                    </div>
+                    <h2 id="@headingId" class="clinic-plan-name">@plan.Offer.Name</h2>
+                    <p class="clinic-plan-price"><bdi>@plan.Offer.Price.ToString("0.##")</bdi> <span>@_localization["Currency"]</span></p>
+                    @if (!string.IsNullOrWhiteSpace(plan.Offer.Description))
+                    {
+                        <p class="clinic-plan-description">@plan.Offer.Description</p>
+                    }
+                    <partial name="_ClinicPlanModules" model="plan.Offer.Modules" />
+                    <div class="clinic-plan-admin-meta">
+                        <span>@_localization["ClinicPlanGrace"] <strong>@plan.GraceDays</strong> @_localization["ClinicPlanDays"]</span>
+                        <span>@_localization["ClinicPlanRevision"] <strong>@plan.Revision</strong></span>
+                    </div>
+                    <div class="d-flex gap-2 flex-wrap clinic-plan-actions">
+                        <a asp-action="Edit" asp-route-id="@plan.Id" class="btn btn-label-primary">@_localization["ClinicPlanEdit"]</a>
+                        <form asp-action="Visibility" asp-route-id="@plan.Id" method="post">
+                            <input type="hidden" name="version" value="@Convert.ToBase64String(plan.Version)" />
+                            <input type="hidden" name="isPublic" value="@(!plan.IsPublic ? "true" : "false")" />
+                            <button type="submit" class="btn btn-label-secondary">
+                                @_localization[plan.IsPublic ? "ClinicPlanHide" : "ClinicPlanPublish"]
+                            </button>
+                        </form>
+                    </div>
+                </article>
+            }
+        </div>
+    }
+</main>
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/clinic-plans.css" asp-append-version="true" />
+}

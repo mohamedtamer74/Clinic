@@ -10,6 +10,7 @@ public class PatientDetailsViewModel : IEntityDto
     public string? Notes { get; set; }
     public string LastAction { get; set; } = null!;
     public int ContactId { get; set; }
+    public bool ShowClinicalHistory { get; set; }
     public DateTime CreateDate { get; set; }
     public IList<PatientSiblingViewModel> RelatedPatients { get; set; } = [];
     public IList<PatientAppointmentItemViewModel> Appointments { get; set; } = [];

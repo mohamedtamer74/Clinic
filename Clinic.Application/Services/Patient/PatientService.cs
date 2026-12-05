@@ -23,9 +23,9 @@ public class PatientService : IPatientService
         _patientRepository = unitOfWork.Repository<Patient>();
     }
 
-    public async Task<PagedListResult<PatientViewModel>> GetPagedAsync(GetFilteredDto filters, CancellationToken cancellationToken = default)
+    public async Task<PagedListResult<PatientViewModel>> GetPagedAsync(GetFilteredDto filters, CancellationToken cancellationToken = default, bool includeSoftDeleted = false)
     {
-        var query = _patientRepository.AsQueryable().AsNoTracking();
+        var query = _patientRepository.AsQueryable(includeSoftDeleted).AsNoTracking();
 
         var totalCount = await query.CountAsync(cancellationToken);
         query = query.ApplySearchWithInt(
@@ -34,7 +34,7 @@ public class PatientService : IPatientService
             p => p.Name,
             p => p.Contact.PhoneNumber);
 
-        var filteredCount = await query.CountAsync(cancellationToken);
+        var filteredCount = string.IsNullOrWhiteSpace(filters.SearchValue) ? totalCount : await query.CountAsync(cancellationToken);
         query = query.ApplySort(filters.SortColumn, filters.SortColumnDirection, SortColumns);
 
         var items = await query
@@ -51,9 +51,9 @@ public class PatientService : IPatientService
         };
     }
     
-    public async Task<PatientDetailsViewModel?> GetPatientDetailsAsync(int id, CancellationToken cancellationToken = default)
+    public async Task<PatientDetailsViewModel?> GetPatientDetailsAsync(int id, CancellationToken cancellationToken = default, bool includeClinicalHistory = true)
     {
-        var patient = await GetPatientWithDetailsAsync(id, cancellationToken);
+        var patient = await GetPatientWithDetailsAsync(id, includeClinicalHistory, cancellationToken);
 
         if (patient is null)
             return null;
@@ -61,6 +61,7 @@ public class PatientService : IPatientService
         var followUps = await GetFollowUpsDictionaryAsync(patient.Visits, cancellationToken);
 
         var model = patient.Adapt<PatientDetailsViewModel>();
+        model.ShowClinicalHistory = includeClinicalHistory;
 
         foreach (var sibling in model.RelatedPatients)
         {
@@ -88,11 +89,14 @@ public class PatientService : IPatientService
             .ToDictionaryAsync(f => f.VisitId, f => f.AllowedDays, cancellationToken);
     }
     //هنا هجسب مريض واحد بكل حاجته
-    private async Task<Patient?> GetPatientWithDetailsAsync(int id, CancellationToken cancellationToken = default)
+    private Task<Patient?> GetPatientWithDetailsAsync(int id, bool includeClinicalHistory, CancellationToken cancellationToken)
     {
-        return await _patientRepository.AsQueryable().AsNoTrackingWithIdentityResolution().AsSplitQuery()
+        IQueryable<Patient> query = _patientRepository.AsQueryable().AsNoTrackingWithIdentityResolution().AsSplitQuery()
             .Include(p => p.Contact)
-                .ThenInclude(c => c.Patients)
+                .ThenInclude(c => c.Patients);
+
+        if (includeClinicalHistory)
+            query = query
             .Include(p => p.Appointments)
                 .ThenInclude(a => a.Doctor)
                     .ThenInclude(d => d.User)
@@ -102,8 +106,9 @@ public class PatientService : IPatientService
             .Include(p => p.Visits)
                 .ThenInclude(v => v.Prescription!)
                     .ThenInclude(pr => pr.Items)
-            .Include(p => p.Visits)
-            .FirstOrDefaultAsync(p => p.Id == id, cancellationToken);
+            .Include(p => p.Visits);
+
+        return query.FirstOrDefaultAsync(p => p.Id == id, cancellationToken);
     }
 
 }

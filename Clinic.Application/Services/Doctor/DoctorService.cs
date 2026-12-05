@@ -1,3 +1,5 @@
+using Clinic.Application.Extensions;
+
 namespace Clinic.Application.Services;
 
 public class DoctorService : IDoctorService
@@ -322,7 +324,7 @@ public class DoctorService : IDoctorService
             return null;
 
         _doctorRepository.Delete(doctor);
-        await _userManager.Users.AsQueryable().IgnoreQueryFilters()
+        await _userManager.Users.AsQueryable().IncludeSoftDeleted()
             .SoftDeleteAsync(doctor.UserId, currentUserId ?? 0);
         await _unitOfWork.Complete();
 
@@ -345,7 +347,7 @@ public class DoctorService : IDoctorService
             return null;
 
         await _doctorRepository.AsQueryable(includeSoftDeleted: true).RestoreAsync(id, currentUserId ?? 0);
-        await _userManager.Users.AsQueryable().IgnoreQueryFilters().RestoreAsync(doctor.UserId, currentUserId ?? 0);
+        await _userManager.Users.AsQueryable().IncludeSoftDeleted().RestoreAsync(doctor.UserId, currentUserId ?? 0);
 
         var view = await _doctorRepository.AsQueryable()
             .Include(d => d.User)

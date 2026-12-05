@@ -1,7 +1,9 @@
 namespace Clinic.Domain.Entities;
 
-public class Patient : EntityBase
+public class Patient : EntityBase, Clinic.Domain.Interfaces.IClinicOwnedPatientData
 {
+    public int ClinicId { get; set; }
+
     public string Name { get; set; } = null!;
 
     public int Age { get; set; }

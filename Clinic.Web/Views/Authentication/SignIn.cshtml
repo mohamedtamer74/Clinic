@@ -1,21 +1,23 @@
 @using Clinic.Core.Consts
 @model LoginViewModel
+@inject Clinic.Web.Middlewares.ClinicPortalScope Portal
 
 @{
-	ViewData["Title"] = _localization["Login"];
+	var portalName = Portal.Clinic?.Name ?? (Portal.IsPlatform ? _localization["PlatformPortal"].Value : _localization["AppName"].Value);
+	ViewData["Title"] = $"{_localization["Login"].Value} · {portalName}";
 	Layout = "_Authentication";
 }
 <div class="authentication-wrapper authentication-cover">
 
 	<!-- Logo -->
-	<a href="@Url.Action("Index", "Home")" class="app-brand auth-cover-brand gap-2">
+	<a href="@Url.Content("~/")" class="app-brand auth-cover-brand gap-2">
 		<span class="app-brand-logo">
 			<span class="app-brand-logo-badge" title="@_localization["AppName"]">
 				@* <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
 					<path d="M9 3C9 2.44772 9.44772 2 10 2H14C14.5523 2 15 2.44772 15 3V8H20C20.5523 8 21 8.44772 21 9V13C21 13.5523 20.5523 14 20 14H15V19C15 19.5523 14.5523 20 14 20H10C9.44772 20 9 19.5523 9 19V14H4C3.44772 14 3 13.5523 3 13V9C3 8.44772 3.44772 8 4 8H9V3Z" fill="rgba(255, 255, 255, 0.28)"/>
 					<path d="M2 12H6.5L8.5 7L12 17L14.5 9.5L16.5 12H22" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
 				</svg> *@
-				<img width="24" height="24" src="~/assets/svg/icons/icon-white-transparent.svg" />
+				<img width="24" height="24" src="~/assets/svg/icons/icon-white-transparent.svg" alt="" />
 			</span>
 		</span>
 		<span class="app-brand-title fs-4 fw-bold text-heading">@_localization["AppName"]</span>
@@ -28,7 +30,7 @@
 			<div class="auth-image-container w-100">
 				<img src="/assets/img/illustrations/boy-with-rocket-light.png"
 					 class="img-fluid"
-					 alt="Login image"
+					 alt=""
 					 style="max-height: 80vh;"
 					 data-app-dark-img="illustrations/boy-with-rocket-dark.png"
 					 data-app-light-img="illustrations/boy-with-rocket-light.png" />
@@ -37,8 +39,12 @@
 		<!-- /Left Text -->
 		<!-- Login -->
 		<div class="d-flex col-12 col-lg-5 col-xl-4 align-items-center authentication-bg p-sm-12 p-6">
-			<div class="w-px-400 mx-auto mt-sm-12 mt-8">
-				<h4 class="mb-1 text-center">@_localization[DisplayNames.Welcome]</h4>
+			<div class="w-100 mx-auto mt-sm-12 mt-8" style="max-width: 25rem;">
+				<h1 class="h4 mb-1 text-center text-break">@(Portal.Enabled ? portalName : _localization[DisplayNames.Welcome].Value)</h1>
+				@if (Portal.Enabled)
+				{
+					<p class="text-center text-body-secondary mb-5">@_localization["Login"]</p>
+				}
 				<div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
 
 
@@ -46,19 +52,23 @@
 					<input type="hidden" name="returnUrl" value="@ViewData["ReturnUrl"]" />
 					<div class="mb-6 form-control-validation">
 						<label asp-for="Username" class="form-label">@_localization[DisplayNames.UserName]</label>
-						<input asp-for="Username" class="form-control" placeholder="@_localization[DisplayNames.EnterUserName]" autofocus>
+						<input asp-for="Username" class="form-control" placeholder="@_localization[DisplayNames.EnterUserName]" autocomplete="username" autofocus>
 						<span asp-validation-for="Username" class="text-danger"></span>
 					</div>
 					<div class="form-password-toggle form-control-validation">
 						<label asp-for="Password" class="form-label">@_localization[DisplayNames.Password]</label>
 						<div class="input-group input-group-merge">
-							<input asp-for="Password" id="password" type="password" class="form-control" placeholder="@_localization[DisplayNames.EnterPassword]">
+							<input asp-for="Password" id="password" type="password" class="form-control" placeholder="@_localization[DisplayNames.EnterPassword]" autocomplete="current-password">
 							<span class="input-group-text cursor-pointer"><i class="icon-base bx bx-hide"></i></span>
 						</div>
 						<span asp-validation-for="Password" class="text-danger"></span>
 					</div>
 					<button class="btn btn-primary d-grid w-100 mt-5">@_localization["Login"]</button>
 				</form>
+				@if (Portal.IsPlatform)
+				{
+					<a href="@Portal.ApplicationPath.Add("/clinic-request")">@_localization["ClinicPublicForm"]</a>
+				}
 			</div>
 		</div>
 		<!-- /Login -->

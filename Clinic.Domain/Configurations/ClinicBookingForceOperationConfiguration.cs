@@ -11,6 +11,9 @@ public sealed class ClinicBookingForceOperationConfiguration : IEntityTypeConfig
         builder.Property(operation => operation.Reason).HasMaxLength(500);
         builder.Property(operation => operation.PreviewRevision).HasMaxLength(64);
         builder.Property(operation => operation.RefundTotal).HasPrecision(18, 2);
-        builder.HasIndex(operation => operation.Status).IsUnique().HasFilter("[Status] = 0");
+        builder.HasIndex(operation => operation.ClinicId).IsUnique()
+            .HasFilter($"[Status] = {(int)ClinicBookingForceStatus.Pending}");
+        builder.HasOne<ClinicBookingSettings>().WithMany()
+            .HasForeignKey(operation => operation.ClinicId).OnDelete(DeleteBehavior.Restrict);
     }
 }

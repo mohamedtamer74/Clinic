@@ -1,5 +1,7 @@
 ﻿
 using Templete.Infrastructure.SeedData;
+using Clinic.Web.Middlewares;
+using Microsoft.AspNetCore.Authentication;
 
 namespace Clinic.Web.Extensions
 {
@@ -21,14 +23,55 @@ namespace Clinic.Web.Extensions
                 options.User.RequireUniqueEmail = false;
             })
                            .AddEntityFrameworkStores<ApplicationDbContext>()
+                           .AddClaimsPrincipalFactory<ClinicClaimsPrincipalFactory>()
                            .AddDefaultTokenProviders();
 
             Services.ConfigureApplicationCookie(options =>
             {
+                if (configuration.GetValue<bool>("Tenancy:Enabled"))
+                    options.Cookie.Name = ".Clinic.TenantSession";
+
                 options.LoginPath = "/Authentication/SignIn";
                 options.LogoutPath = "/Authentication/Logout";
                 options.AccessDeniedPath = "/Authentication/AccessDenied";
                 options.ExpireTimeSpan = TimeSpan.FromDays(2);
+
+                var validateStamp = options.Events.OnValidatePrincipal;
+                var redirectToLogin = options.Events.OnRedirectToLogin;
+                var redirectToAccessDenied = options.Events.OnRedirectToAccessDenied;
+                options.Events.OnValidatePrincipal = context =>
+                {
+                    var scope = context.HttpContext.RequestServices.GetRequiredService<ClinicPortalScope>();
+                    var claim = context.Principal?.FindFirst(ClinicPortalScope.ClinicClaim)?.Value;
+                    if (scope.ClinicId == 0 || ((scope.Enabled || claim is not null) && claim != scope.ClaimValue))
+                    {
+                        context.RejectPrincipal();
+                        return Task.CompletedTask;
+                    }
+
+                    return validateStamp(context);
+                };
+                options.Events.OnRedirectToLogin = context =>
+                {
+                    var scope = context.HttpContext.RequestServices.GetRequiredService<ClinicPortalScope>();
+                    if (scope.Enabled)
+                    {
+                        var request = context.Request;
+                        context.RedirectUri = scope.LoginPath + QueryString.Create(options.ReturnUrlParameter,
+                            request.PathBase + request.Path + request.QueryString);
+                    }
+
+                    return redirectToLogin(context);
+                };
+                options.Events.OnRedirectToAccessDenied = context =>
+                {
+                    var scope = context.HttpContext.RequestServices.GetRequiredService<ClinicPortalScope>();
+                    if (!scope.Enabled)
+                        return redirectToAccessDenied(context);
+
+                    context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                    return Task.CompletedTask;
+                };
             });
 
         }

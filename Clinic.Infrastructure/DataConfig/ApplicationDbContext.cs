@@ -1,5 +1,7 @@
 using Clinic.Core.Consts;
+using Clinic.Application.Services;
 using Clinic.Domain.Configurations;
+using Clinic.Domain.Interfaces;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using System.Linq.Expressions;
@@ -8,9 +10,15 @@ namespace Clinic.Infrastructure.DataConfig;
 
 public class ApplicationDbContext : IdentityDbContext<User, Role, int>
 {
-    public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
+    private const string ClinicFilter = "ClinicScope";
+    private readonly IClinicDataScope? _scope;
+    private int? AccountClinicId => _scope is null ? ClinicTenant.LegacyClinicId : _scope.ClinicId;
+    private int PatientClinicId => AccountClinicId.GetValueOrDefault();
+
+    public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options, IClinicDataScope? scope = null)
         : base(options)
     {
+        _scope = scope;
     }
 
     // Logs
@@ -18,6 +26,11 @@ public class ApplicationDbContext : IdentityDbContext<User, Role, int>
     public DbSet<RequestLog> RequestLogs { get; set; }
 
     // Clinic
+    public DbSet<ClinicTenant> ClinicTenants { get; set; }
+    public DbSet<ClinicCreationRequest> ClinicCreationRequests { get; set; }
+    public DbSet<ClinicSubscriptionPlan> ClinicSubscriptionPlans { get; set; }
+    public DbSet<ClinicSubscriptionPlanRevision> ClinicSubscriptionPlanRevisions { get; set; }
+    public DbSet<ClinicOwnerInvitation> ClinicOwnerInvitations { get; set; }
     public DbSet<ClinicBookingSettings> ClinicBookingSettings { get; set; }
     public DbSet<ClinicBookingForceOperation> ClinicBookingForceOperations { get; set; }
     public DbSet<ClinicDevice> ClinicDevices { get; set; }
@@ -38,8 +51,15 @@ public class ApplicationDbContext : IdentityDbContext<User, Role, int>
     public DbSet<InvoiceTransaction> InvoiceTransactions { get; set; }
     public DbSet<Contact> Contacts { get; set; }
 
-    public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
+        ApplyClinicOwnership();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        ApplyClinicOwnership();
         foreach (var entry in ChangeTracker.Entries<Appointment>().Where(e => e.State == EntityState.Modified))
             entry.Entity.Version = Guid.NewGuid();
         foreach (var entry in ChangeTracker.Entries<Invoice>().Where(e => e.State == EntityState.Modified))
@@ -50,7 +70,38 @@ public class ApplicationDbContext : IdentityDbContext<User, Role, int>
             entry.Entity.Version = Guid.NewGuid();
         foreach (var entry in ChangeTracker.Entries<BillableService>().Where(e => e.State == EntityState.Modified))
             entry.Entity.Version = Guid.NewGuid();
-        return base.SaveChangesAsync(cancellationToken);
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
+    private void ApplyClinicOwnership()
+    {
+        foreach (var entry in ChangeTracker.Entries<IClinicOwnedPatientData>())
+        {
+            if (entry.State is EntityState.Unchanged or EntityState.Detached)
+                continue;
+
+            var clinicId = entry.Property(e => e.ClinicId);
+            if (entry.State == EntityState.Added && clinicId.CurrentValue == 0)
+                clinicId.CurrentValue = PatientClinicId;
+
+            if (PatientClinicId <= 0 || clinicId.CurrentValue != PatientClinicId ||
+                (entry.State != EntityState.Added && clinicId.OriginalValue != PatientClinicId))
+                throw new InvalidOperationException("Patient data belongs to a different clinic scope.");
+        }
+
+        foreach (var entry in ChangeTracker.Entries<User>())
+        {
+            if (entry.State is EntityState.Unchanged or EntityState.Detached)
+                continue;
+
+            var clinicId = entry.Property(e => e.ClinicId);
+            if (entry.State == EntityState.Added && clinicId.CurrentValue is null)
+                clinicId.CurrentValue = AccountClinicId;
+
+            if (AccountClinicId == 0 || clinicId.CurrentValue != AccountClinicId ||
+                (entry.State != EntityState.Added && clinicId.OriginalValue != AccountClinicId))
+                throw new InvalidOperationException("The account belongs to a different clinic scope.");
+        }
     }
 
     protected override void OnModelCreating(ModelBuilder builder)
@@ -77,6 +128,22 @@ public class ApplicationDbContext : IdentityDbContext<User, Role, int>
             .OnDelete(DeleteBehavior.NoAction);
 
         ApplySoftDeleteQueryFilters(builder);
+
+        builder.Entity<Patient>().HasQueryFilter(ClinicFilter, p => p.ClinicId == PatientClinicId);
+        builder.Entity<Patient>().Property(p => p.ClinicId).IsConcurrencyToken();
+        builder.Entity<Contact>().HasQueryFilter(ClinicFilter, c => c.ClinicId == PatientClinicId);
+        builder.Entity<Contact>().HasOne<ClinicTenant>().WithMany().HasForeignKey(c => c.ClinicId).OnDelete(DeleteBehavior.NoAction);
+
+        var users = builder.Entity<User>();
+        users.Property(u => u.ClinicId).IsConcurrencyToken();
+        users.HasQueryFilter(ClinicFilter, u => u.ClinicId == AccountClinicId);
+        users.HasOne<ClinicTenant>().WithMany().HasForeignKey(u => u.ClinicId).OnDelete(DeleteBehavior.NoAction);
+        users.HasIndex(u => u.NormalizedUserName).IsUnique(false).HasFilter(null);
+        users.HasIndex(u => new { u.ClinicId, u.NormalizedUserName }).IsUnique()
+            .HasFilter("[ClinicId] IS NOT NULL AND [NormalizedUserName] IS NOT NULL");
+        users.HasIndex(u => u.NormalizedUserName, "PlatformUserNameIndex").IsUnique()
+            .HasFilter("[ClinicId] IS NULL AND [NormalizedUserName] IS NOT NULL");
+        users.HasIndex(u => new { u.ClinicId, u.NormalizedEmail });
     }
 
     private void ApplySoftDeleteQueryFilters(ModelBuilder builder)
@@ -90,11 +157,11 @@ public class ApplicationDbContext : IdentityDbContext<User, Role, int>
                     .HasIndex(nameof(EntityBase.LastAction));
 
                 builder.Entity(entityType.ClrType)
-                    .HasQueryFilter(ConvertSoftDeleteFilterExpression(entityType.ClrType));
+                    .HasQueryFilter(SoftDeleteQueryExtensions.FilterName, ConvertSoftDeleteFilterExpression(entityType.ClrType));
             });
 
         builder.Entity<User>()
-            .HasQueryFilter(u => u.LastAction != LastActionName.Delete);
+            .HasQueryFilter(SoftDeleteQueryExtensions.FilterName, u => u.LastAction != LastActionName.Delete);
     }
 
     private LambdaExpression ConvertSoftDeleteFilterExpression(Type type)

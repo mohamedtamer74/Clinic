@@ -1,0 +1,277 @@
+.clinic-plans {
+    --plan-ink: #182b35;
+    --plan-muted: #526571;
+    --plan-line: #dce5e7;
+    --plan-paper: #fff;
+    --plan-background: #eef5f4;
+    --plan-accent: #006d62;
+    --plan-hero: #102f37;
+    --plan-highlight: #d2f6ab;
+    color: var(--plan-ink);
+}
+
+.clinic-plans-banner {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1.5rem;
+    padding: clamp(1.4rem, 5vw, 3.25rem);
+    border-radius: 1.35rem;
+    background: radial-gradient(ellipse at 94% -10%, #257a68 0, transparent 60%), var(--plan-hero);
+    color: #dceee7;
+}
+
+.clinic-plans-banner-public {
+    min-block-size: 14rem;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+}
+
+.clinic-plans-title {
+    margin-block: .4rem .65rem;
+    color: #fff;
+    font-size: clamp(1.9rem, 5vw, 3.45rem);
+    line-height: 1.12;
+    font-weight: 750;
+}
+
+.clinic-plans-banner p {
+    margin: 0;
+    max-inline-size: 42rem;
+    line-height: 1.65;
+}
+
+.clinic-plans-banner-public p {
+    margin-inline: auto;
+}
+
+.clinic-plans-back {
+    color: #cce9de;
+    text-decoration: underline;
+    text-underline-offset: .25em;
+}
+
+.clinic-plans-back:hover {
+    color: #fff;
+}
+
+.clinic-plans-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+    gap: 1rem;
+}
+
+.clinic-plans-grid-public {
+    margin-block-start: 1.25rem;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.clinic-plans-grid-public > .clinic-plan-card {
+    flex: 1 1 min(100%, 18rem);
+    max-inline-size: 26rem;
+}
+
+.clinic-plan-card,
+.clinic-plan-empty {
+    min-inline-size: 0;
+    padding: clamp(1rem, 4vw, 1.75rem);
+    background: var(--plan-paper);
+    border: 1px solid var(--plan-line);
+    border-radius: 1.15rem;
+    box-shadow: 0 8px 25px #1738370c;
+}
+
+.clinic-plan-card {
+    display: flex;
+    flex-direction: column;
+}
+
+.clinic-plan-card-selected {
+    border-color: var(--plan-accent);
+    box-shadow: 0 0 0 1px var(--plan-accent), 0 8px 25px #17383712;
+}
+
+.clinic-plan-period,
+.clinic-plan-selected-label {
+    border-radius: 999px;
+    padding: .24rem .65rem;
+    font-size: .82rem;
+    font-weight: 650;
+}
+
+.clinic-plan-period {
+    background: var(--plan-background);
+    color: var(--plan-ink);
+}
+
+.clinic-plan-selected-label {
+    background: var(--plan-highlight);
+    color: #234620;
+}
+
+.clinic-plan-name {
+    color: var(--plan-ink);
+    margin-block: .9rem .35rem;
+    font-size: 1.35rem;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.clinic-plan-price {
+    color: var(--plan-ink);
+    font-size: clamp(1.9rem, 4.5vw, 3rem);
+    font-weight: 750;
+    margin-block: .1rem .7rem;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+}
+
+.clinic-plan-price span {
+    color: var(--plan-muted);
+    font-size: .9rem;
+    font-weight: 650;
+}
+
+.clinic-plan-description {
+    color: var(--plan-muted);
+    overflow-wrap: anywhere;
+    margin-block-end: .8rem;
+}
+
+.clinic-plan-modules {
+    display: grid;
+    gap: .5rem;
+    border-block-start: 1px solid var(--plan-line);
+    margin-block: .4rem 1rem;
+    padding-block-start: 1rem;
+}
+
+.clinic-plan-modules li {
+    display: flex;
+    gap: .5rem;
+    align-items: baseline;
+}
+
+.clinic-plan-modules i {
+    color: var(--plan-accent);
+}
+
+.clinic-plans-action {
+    background-color: var(--plan-accent);
+    border-color: var(--plan-accent);
+    color: #fff;
+}
+
+.clinic-plans-action:hover,
+.clinic-plans-action:focus-visible {
+    background-color: #03564f;
+    border-color: #03564f;
+    color: #fff;
+}
+
+.clinic-plans-banner .clinic-plans-action {
+    background-color: var(--plan-highlight);
+    border-color: var(--plan-highlight);
+    color: var(--plan-hero);
+}
+
+.clinic-plans-preview {
+    color: #fff;
+    border: 1px solid #8eb9ad;
+}
+
+.clinic-plans-preview:hover {
+    color: #fff;
+    background: #28524e;
+}
+
+.clinic-plans-outline {
+    border: 1px solid var(--plan-accent);
+    color: var(--plan-accent);
+}
+
+.clinic-plans-outline:hover {
+    background: var(--plan-background);
+    color: var(--plan-accent);
+}
+
+.clinic-plans :is(a, button, input, select, textarea):focus-visible {
+    outline: 2px solid #147d6f;
+    outline-offset: 3px;
+}
+
+.clinic-plans-banner :is(a, button):focus-visible {
+    outline-color: var(--plan-highlight);
+}
+
+.clinic-plan-choose,
+.clinic-plan-admin-meta {
+    margin-block-start: auto;
+}
+
+.clinic-plan-admin-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem 1rem;
+    padding-block: .75rem;
+    color: var(--plan-muted);
+}
+
+.clinic-plan-actions {
+    padding-block-start: .6rem;
+}
+
+.clinic-plan-editor,
+.clinic-request-section {
+    max-inline-size: 47rem;
+    margin-inline: auto;
+}
+
+.clinic-request-section {
+    margin-block-start: 1.4rem;
+    scroll-margin-block-start: 1rem;
+}
+
+.clinic-request-selection {
+    color: var(--plan-accent);
+    font-weight: 650;
+}
+
+.clinic-plan-module-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+    gap: .65rem;
+}
+
+.clinic-plan-module-option {
+    display: flex;
+    align-items: baseline;
+    gap: .55rem;
+    padding: .6rem .75rem;
+    border: 1px solid var(--plan-line);
+    border-radius: .65rem;
+}
+
+.clinic-plan-internal,
+.clinic-plan-feedback.validation-summary-errors {
+    padding: .85rem 1rem;
+    border-radius: .65rem;
+    background-color: var(--plan-background);
+}
+
+.clinic-plan-internal input {
+    max-inline-size: 8rem;
+}
+
+.clinic-plan-feedback.validation-summary-errors {
+    margin-block-start: 1rem;
+}
+
+.clinic-plan-feedback ul {
+    margin: 0;
+}

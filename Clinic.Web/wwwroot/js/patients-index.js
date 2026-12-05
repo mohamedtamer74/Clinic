@@ -30,7 +30,7 @@ $(function () {
 
         offcanvas.show();
 
-        $.get('/Patients/DetailsPartial/' + id, function (html) {
+        $.get($('#patientsTable').data('details-url'), { id: id }, function (html) {
             $('#patientDetailsBody').html(html);
         }).fail(function () {
             $('#patientDetailsBody').html(

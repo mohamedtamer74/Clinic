@@ -1,0 +1,22 @@
+@model ClinicApprovalFormViewModel
+
+<form asp-action="Approve" method="post">
+    <input asp-for="RequestId" type="hidden" />
+    <p class="fw-semibold mb-1">@Model.Request?.Applicant.ClinicName</p>
+    <p class="text-body-secondary text-break mb-4">@Model.Request?.Applicant.OwnerName · <bdi>@Model.Request?.Applicant.OwnerEmail</bdi></p>
+    @if (Model.Request?.Plan is { } plan)
+    {
+        <p class="mb-4">@_localization["ClinicRequestedPlan"] <strong>@plan.Name</strong> · <bdi>@plan.Price.ToString("0.##") @_localization["Currency"]</bdi> · @_localization[$"ClinicPlan{plan.Period}"]</p>
+    }
+    <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+    <label asp-for="Slug" class="form-label"></label>
+    <div class="input-group" dir="ltr">
+        <span class="input-group-text">/clinic/</span>
+        <input asp-for="Slug" class="form-control" autocomplete="off" spellcheck="false" aria-describedby="slug-help" />
+    </div>
+    <div class="form-text" id="slug-help">@_localization["ClinicSlugHelp"]</div>
+    <span asp-validation-for="Slug" class="text-danger"></span>
+    <div class="modal-footer pt-5">
+        <button class="btn btn-primary" type="submit">@_localization["ClinicApproveAndCreate"]</button>
+    </div>
+</form>

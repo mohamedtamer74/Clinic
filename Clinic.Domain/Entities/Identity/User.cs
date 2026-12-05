@@ -4,6 +4,7 @@ namespace Clinic.Domain.Entities
 {
     public class User : IdentityUser<int>
     {
+        public int? ClinicId { get; set; }
         public string Name { get; set; } = null!;
         public override string? Email { get => base.Email; set => base.Email = value; }
         public override string? UserName { get => base.UserName; set => base.UserName = value; }

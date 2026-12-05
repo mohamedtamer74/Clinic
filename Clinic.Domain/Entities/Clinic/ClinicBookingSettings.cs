@@ -2,16 +2,15 @@ namespace Clinic.Domain.Entities;
 
 public sealed class ClinicBookingSettings
 {
-    public const int ClinicId = 1;
-
     private ClinicBookingSettings() { }
 
-    public ClinicBookingSettings(ClinicBookingMode mode)
+    public ClinicBookingSettings(int clinicId, ClinicBookingMode mode)
     {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(clinicId);
         if (mode is not (ClinicBookingMode.Queue or ClinicBookingMode.Timed))
             throw new ArgumentOutOfRangeException(nameof(mode));
 
-        Id = ClinicId;
+        Id = clinicId;
         Mode = mode;
     }
 

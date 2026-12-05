@@ -1,0 +1,12 @@
+@using Clinic.Domain.Enums
+@model ClinicPlanModule
+
+<ul class="clinic-plan-modules list-unstyled">
+    @foreach (var module in Enum.GetValues<ClinicPlanModule>().Where(module => module != ClinicPlanModule.None && Model.HasFlag(module)))
+    {
+        <li>
+            <i class="icon-base bx bx-check" aria-hidden="true"></i>
+            <span>@_localization[$"ClinicPlanModule{module}"]</span>
+        </li>
+    }
+</ul>

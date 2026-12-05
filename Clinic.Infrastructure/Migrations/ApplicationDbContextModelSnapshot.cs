@@ -171,6 +171,9 @@ namespace Clinic.Infrastructure.Migrations
                     b.Property<int>("BookingCount")
                         .HasColumnType("int");
 
+                    b.Property<int>("ClinicId")
+                        .HasColumnType("int");
+
                     b.Property<DateTime>("ConfirmedAtUtc")
                         .HasColumnType("datetime2");
 
@@ -211,7 +214,7 @@ namespace Clinic.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Status")
+                    b.HasIndex("ClinicId")
                         .IsUnique()
                         .HasFilter("[Status] = 0");
 
@@ -236,12 +239,73 @@ namespace Clinic.Infrastructure.Migrations
 
                     b.ToTable("ClinicBookingSettings", null, t =>
                         {
+                            t.HasCheckConstraint("CK_ClinicBookingSettings_ClinicId", "[Id] > 0");
+
                             t.HasCheckConstraint("CK_ClinicBookingSettings_Mode", "[Mode] IN (1, 2)");
 
                             t.HasCheckConstraint("CK_ClinicBookingSettings_ScheduledChange", "([ScheduledMode] IS NULL AND [ScheduledEffectiveDate] IS NULL) OR ([ScheduledMode] IS NOT NULL AND [ScheduledEffectiveDate] IS NOT NULL AND [ScheduledMode] IN (1, 2) AND [ScheduledMode] <> [Mode])");
-
-                            t.HasCheckConstraint("CK_ClinicBookingSettings_SingleClinic", "[Id] = 1");
                         });
+                });
+
+            modelBuilder.Entity("Clinic.Domain.Entities.ClinicCreationRequest", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime?>("ApprovedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ApprovedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("ApprovedClinicId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ClinicName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("OwnerEmail")
+                        .IsRequired()
+                        .HasMaxLength(254)
+                        .HasColumnType("nvarchar(254)");
+
+                    b.Property<string>("OwnerName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("OwnerPhone")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<int?>("RequestedPlanRevisionId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("SubmittedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<byte[]>("Version")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ApprovedByUserId");
+
+                    b.HasIndex("ApprovedClinicId");
+
+                    b.HasIndex("RequestedPlanRevisionId");
+
+                    b.HasIndex("ApprovedAtUtc", "SubmittedAtUtc");
+
+                    b.ToTable("ClinicCreationRequests");
                 });
 
             modelBuilder.Entity("Clinic.Domain.Entities.ClinicDevice", b =>
@@ -294,6 +358,167 @@ namespace Clinic.Infrastructure.Migrations
                     b.ToTable("ClinicDevices");
                 });
 
+            modelBuilder.Entity("Clinic.Domain.Entities.ClinicOwnerInvitation", b =>
+                {
+                    b.Property<int>("ClinicId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ActivatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("ExpiresAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("IssuedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("OwnerEmail")
+                        .IsRequired()
+                        .HasMaxLength(254)
+                        .HasColumnType("nvarchar(254)");
+
+                    b.Property<string>("OwnerName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("OwnerPhone")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("char(64)")
+                        .IsFixedLength();
+
+                    b.Property<byte[]>("Version")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.HasKey("ClinicId");
+
+                    b.HasIndex("IssuedByUserId");
+
+                    b.ToTable("ClinicOwnerInvitations");
+                });
+
+            modelBuilder.Entity("Clinic.Domain.Entities.ClinicSubscriptionPlan", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CurrentRevision")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsPublic")
+                        .HasColumnType("bit");
+
+                    b.Property<byte[]>("Version")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ClinicSubscriptionPlans");
+                });
+
+            modelBuilder.Entity("Clinic.Domain.Entities.ClinicSubscriptionPlanRevision", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<int>("GraceDays")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Modules")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("Period")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PlanId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("Price")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("Revision")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PlanId", "Revision")
+                        .IsUnique();
+
+                    b.ToTable("ClinicSubscriptionPlanRevisions", t =>
+                        {
+                            t.HasCheckConstraint("CK_ClinicPlanRevision_Grace", "[GraceDays] BETWEEN 0 AND 365");
+
+                            t.HasCheckConstraint("CK_ClinicPlanRevision_Modules", "[Modules] BETWEEN 1 AND 31");
+
+                            t.HasCheckConstraint("CK_ClinicPlanRevision_Period", "[Period] IN (1, 2)");
+
+                            t.HasCheckConstraint("CK_ClinicPlanRevision_Price", "[Price] >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("Clinic.Domain.Entities.ClinicTenant", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasMaxLength(63)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(63)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Slug")
+                        .IsUnique();
+
+                    b.ToTable("ClinicTenants");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Name = "Clinic",
+                            Slug = "legacy"
+                        });
+                });
+
             modelBuilder.Entity("Clinic.Domain.Entities.Contact", b =>
                 {
                     b.Property<int>("Id")
@@ -301,6 +526,9 @@ namespace Clinic.Infrastructure.Migrations
                         .HasColumnType("int");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ClinicId")
+                        .HasColumnType("int");
 
                     b.Property<DateTime>("CreateDate")
                         .HasColumnType("datetime2");
@@ -859,6 +1087,10 @@ namespace Clinic.Infrastructure.Migrations
                     b.Property<int>("Age")
                         .HasColumnType("int");
 
+                    b.Property<int>("ClinicId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
                     b.Property<int>("ContactId")
                         .HasColumnType("int");
 
@@ -887,13 +1119,13 @@ namespace Clinic.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ContactId");
-
                     b.HasIndex("CreatedById");
 
                     b.HasIndex("LastAction");
 
                     b.HasIndex("ModifiedUserId");
+
+                    b.HasIndex("ClinicId", "ContactId");
 
                     b.ToTable("Patients");
                 });
@@ -1118,6 +1350,10 @@ namespace Clinic.Infrastructure.Migrations
                     b.Property<int>("AccessFailedCount")
                         .HasColumnType("int");
 
+                    b.Property<int?>("ClinicId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
                     b.Property<string>("ConcurrencyStamp")
                         .IsConcurrencyToken()
                         .HasColumnType("nvarchar(max)");
@@ -1195,9 +1431,17 @@ namespace Clinic.Infrastructure.Migrations
                         .HasDatabaseName("EmailIndex");
 
                     b.HasIndex("NormalizedUserName")
+                        .HasDatabaseName("UserNameIndex");
+
+                    b.HasIndex("ClinicId", "NormalizedEmail");
+
+                    b.HasIndex("ClinicId", "NormalizedUserName")
                         .IsUnique()
-                        .HasDatabaseName("UserNameIndex")
-                        .HasFilter("[NormalizedUserName] IS NOT NULL");
+                        .HasFilter("[ClinicId] IS NOT NULL AND [NormalizedUserName] IS NOT NULL");
+
+                    b.HasIndex(new[] { "NormalizedUserName" }, "PlatformUserNameIndex")
+                        .IsUnique()
+                        .HasFilter("[ClinicId] IS NULL AND [NormalizedUserName] IS NOT NULL");
 
                     b.ToTable("Users", (string)null);
                 });
@@ -1422,6 +1666,37 @@ namespace Clinic.Infrastructure.Migrations
                     b.Navigation("ModifiedUser");
                 });
 
+            modelBuilder.Entity("Clinic.Domain.Entities.ClinicBookingForceOperation", b =>
+                {
+                    b.HasOne("Clinic.Domain.Entities.ClinicBookingSettings", null)
+                        .WithMany()
+                        .HasForeignKey("ClinicId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Clinic.Domain.Entities.ClinicCreationRequest", b =>
+                {
+                    b.HasOne("Clinic.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("ApprovedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Clinic.Domain.Entities.ClinicTenant", "ApprovedClinic")
+                        .WithMany()
+                        .HasForeignKey("ApprovedClinicId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Clinic.Domain.Entities.ClinicSubscriptionPlanRevision", "RequestedPlanRevision")
+                        .WithMany()
+                        .HasForeignKey("RequestedPlanRevisionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("ApprovedClinic");
+
+                    b.Navigation("RequestedPlanRevision");
+                });
+
             modelBuilder.Entity("Clinic.Domain.Entities.ClinicDevice", b =>
                 {
                     b.HasOne("Clinic.Domain.Entities.User", "CreatedBy")
@@ -1437,8 +1712,42 @@ namespace Clinic.Infrastructure.Migrations
                     b.Navigation("ModifiedUser");
                 });
 
+            modelBuilder.Entity("Clinic.Domain.Entities.ClinicOwnerInvitation", b =>
+                {
+                    b.HasOne("Clinic.Domain.Entities.ClinicTenant", "Clinic")
+                        .WithOne()
+                        .HasForeignKey("Clinic.Domain.Entities.ClinicOwnerInvitation", "ClinicId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Clinic.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("IssuedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Clinic");
+                });
+
+            modelBuilder.Entity("Clinic.Domain.Entities.ClinicSubscriptionPlanRevision", b =>
+                {
+                    b.HasOne("Clinic.Domain.Entities.ClinicSubscriptionPlan", "Plan")
+                        .WithMany()
+                        .HasForeignKey("PlanId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Plan");
+                });
+
             modelBuilder.Entity("Clinic.Domain.Entities.Contact", b =>
                 {
+                    b.HasOne("Clinic.Domain.Entities.ClinicTenant", null)
+                        .WithMany()
+                        .HasForeignKey("ClinicId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
                     b.HasOne("Clinic.Domain.Entities.User", "CreatedBy")
                         .WithMany()
                         .HasForeignKey("CreatedById");
@@ -1680,10 +1989,10 @@ namespace Clinic.Infrastructure.Migrations
 
             modelBuilder.Entity("Clinic.Domain.Entities.Patient", b =>
                 {
-                    b.HasOne("Clinic.Domain.Entities.Contact", "Contact")
-                        .WithMany("Patients")
-                        .HasForeignKey("ContactId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                    b.HasOne("Clinic.Domain.Entities.ClinicTenant", null)
+                        .WithMany()
+                        .HasForeignKey("ClinicId")
+                        .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
 
                     b.HasOne("Clinic.Domain.Entities.User", "CreatedBy")
@@ -1693,6 +2002,13 @@ namespace Clinic.Infrastructure.Migrations
                     b.HasOne("Clinic.Domain.Entities.User", "ModifiedUser")
                         .WithMany()
                         .HasForeignKey("ModifiedUserId");
+
+                    b.HasOne("Clinic.Domain.Entities.Contact", "Contact")
+                        .WithMany("Patients")
+                        .HasForeignKey("ClinicId", "ContactId")
+                        .HasPrincipalKey("ClinicId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.Navigation("Contact");
 
@@ -1764,6 +2080,11 @@ namespace Clinic.Infrastructure.Migrations
 
             modelBuilder.Entity("Clinic.Domain.Entities.User", b =>
                 {
+                    b.HasOne("Clinic.Domain.Entities.ClinicTenant", null)
+                        .WithMany()
+                        .HasForeignKey("ClinicId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
                     b.HasOne("Clinic.Domain.Entities.User", "CreatedBy")
                         .WithMany()
                         .HasForeignKey("CreatedById");

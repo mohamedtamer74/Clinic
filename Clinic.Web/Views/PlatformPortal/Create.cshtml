@@ -1,0 +1,16 @@
+@model ClinicCreationFormViewModel
+@{
+    ViewData["Title"] = _localization["ClinicCreateDirect"];
+}
+
+<section class="card mx-auto col-12 col-lg-8">
+    <div class="card-body">
+        <h1 class="h4 mb-4">@_localization["ClinicCreateDirect"]</h1>
+        <partial name="_CreateForm" model="Model" />
+        <a asp-action="Index" class="btn btn-label-secondary">@_localization["Back"]</a>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

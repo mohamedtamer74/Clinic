@@ -1,0 +1,38 @@
+@model ClinicActivationFormViewModel
+@inject Clinic.Web.Middlewares.ClinicPortalScope Portal
+@{
+    Layout = "_Authentication";
+    ViewData["Title"] = _localization["ClinicActivateOwner"];
+}
+
+<main class="container py-10" aria-labelledby="activation-title">
+    <section class="card mx-auto col-12 col-md-8 col-lg-6">
+        <div class="card-body p-5 p-md-8">
+            <p class="text-body-secondary mb-1">@Portal.Clinic?.Name</p>
+            <h1 id="activation-title" class="h3 mb-2">@_localization["ClinicActivateOwner"]</h1>
+            <p class="text-body-secondary mb-5">@_localization["ClinicOwnerPasswordPolicy"]</p>
+            <form asp-action="Index" method="post" data-clinic-activation-form>
+                <input asp-for="Token" type="hidden" />
+                <div asp-validation-summary="All" class="text-danger" role="alert"></div>
+                <p class="alert alert-warning d-none" data-clinic-activation-missing role="alert">@_localization["ClinicInvitationUnavailable"]</p>
+                <noscript><p class="alert alert-warning">@_localization["ClinicActivationJavaScript"]</p></noscript>
+                <div class="mb-4">
+                    <label asp-for="Password" class="form-label"></label>
+                    <input asp-for="Password" class="form-control" autocomplete="new-password" />
+                    <span asp-validation-for="Password" class="text-danger"></span>
+                </div>
+                <div class="mb-4">
+                    <label asp-for="ConfirmPassword" class="form-label"></label>
+                    <input asp-for="ConfirmPassword" class="form-control" autocomplete="new-password" />
+                    <span asp-validation-for="ConfirmPassword" class="text-danger"></span>
+                </div>
+                <button type="submit" class="btn btn-primary" disabled>@_localization["ClinicActivateOwner"]</button>
+            </form>
+        </div>
+    </section>
+</main>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/clinic-onboarding.js" asp-append-version="true"></script>
+}

@@ -197,7 +197,7 @@ public static class DemoDataSeeder
 
         // ───────── 3) Contacts & Patients ─────────
         var contacts = Enumerable.Range(0, ContactCount)
-            .Select(_ => new Contact { PhoneNumber = GeneratePhone() })
+            .Select(_ => new Contact { ClinicId = ClinicTenant.LegacyClinicId, PhoneNumber = GeneratePhone() })
             .ToList();
 
         db.Contacts.AddRange(contacts);
@@ -218,6 +218,7 @@ public static class DemoDataSeeder
 
                 patients.Add(new Patient
                 {
+                    ClinicId = ClinicTenant.LegacyClinicId,
                     Name = $"{firstName} {familyName}",
                     Age = Rnd.Next(1, 86),
                     Gender = gender,

@@ -1,4 +1,5 @@
 using Clinic.Web.Controllers;
+using Clinic.Web.Middlewares;
 using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.AspNetCore.Mvc.Filters;
 
@@ -6,12 +7,13 @@ namespace Clinic.Web.Filters;
 
 public sealed class RequireClinicSetupFilter(
     IClinicBookingConfiguration configuration,
-    IStringLocalizer<RequireClinicSetupFilter> localizer) : IAsyncResourceFilter
+    IStringLocalizer<RequireClinicSetupFilter> localizer,
+    ClinicPortalScope portal) : IAsyncResourceFilter
 {
     public async Task OnResourceExecutionAsync(ResourceExecutingContext context, ResourceExecutionDelegate next)
     {
         var http = context.HttpContext;
-        if (context.ActionDescriptor is not ControllerActionDescriptor action ||
+        if (portal.Enabled || context.ActionDescriptor is not ControllerActionDescriptor action ||
             action.ControllerTypeInfo.AsType() == typeof(AuthenticationController) ||
             action.ControllerTypeInfo.AsType() == typeof(ClinicSetupController) ||
             http.User.Identity?.IsAuthenticated != true ||

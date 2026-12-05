@@ -11,6 +11,7 @@ public enum ClinicBookingForceStatus
 public sealed class ClinicBookingForceOperation
 {
     public Guid Id { get; init; }
+    public int ClinicId { get; set; }
     public int ConfirmedById { get; init; }
     public DateTime ConfirmedAtUtc { get; init; }
     public DateOnly EffectiveDate { get; init; }

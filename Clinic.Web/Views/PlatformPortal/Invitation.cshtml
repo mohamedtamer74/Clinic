@@ -1,0 +1,31 @@
+@model ClinicInvitationViewModel
+@{
+    ViewData["Title"] = _localization["ClinicOwnerInvitation"];
+}
+
+<section class="card mx-auto col-12 col-lg-8" aria-labelledby="invitation-title">
+    <div class="card-body p-5 p-md-8">
+        <h1 id="invitation-title" class="h4 mb-2">@_localization["ClinicOwnerInvitation"]</h1>
+        <p class="mb-4">@_localization["ClinicShareInvitation"]</p>
+        <label for="clinic-invitation-url" class="form-label">@_localization["ClinicActivationLink"]</label>
+        <div class="input-group mb-2" dir="ltr">
+            <input id="clinic-invitation-url" class="form-control" type="text" value="@Model.ActivationUrl" readonly data-clinic-invitation-link />
+            <button type="button" class="btn btn-label-primary" data-clinic-copy-link>@_localization["ClinicCopyLink"]</button>
+        </div>
+        <span class="text-success" role="status" data-clinic-copy-status data-message="@_localization["ClinicLinkCopied"]"></span>
+        <p class="text-body-secondary mt-2">
+            @_localization["ClinicLinkExpires"]
+            <time datetime="@Model.ExpiresAtUtc.ToString("O", CultureInfo.InvariantCulture)" dir="ltr" data-clinic-expiry>
+                @Model.ExpiresAtUtc.ToString("yyyy-MM-dd HH:mm 'UTC'", CultureInfo.InvariantCulture)
+            </time>
+        </p>
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-action="Index" class="btn btn-primary">@_localization["PlatformPortal"]</a>
+            <a href="@Model.LoginUrl" class="btn btn-label-secondary">@_localization["ClinicOpenLogin"]</a>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script src="~/js/clinic-onboarding.js" asp-append-version="true"></script>
+}

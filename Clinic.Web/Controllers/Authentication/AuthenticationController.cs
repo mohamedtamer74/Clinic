@@ -1,4 +1,6 @@
-﻿namespace Clinic.Web.Controllers;
+﻿using Clinic.Web.Middlewares;
+
+namespace Clinic.Web.Controllers;
 
 [AllowAnonymous]
 [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
@@ -10,20 +12,20 @@ public class AuthenticationController : Controller
     private readonly UserManager<User> _userManager;
     private readonly IStringLocalizer<AuthenticationController> _localization;
     private readonly IClinicBookingConfiguration _bookingConfiguration;
+    private readonly ClinicPortalScope _portal;
     public AuthenticationController(SignInManager<User> signInManager, IStringLocalizer<AuthenticationController> localization,
-        UserManager<User> userManager, IClinicBookingConfiguration bookingConfiguration)
+        UserManager<User> userManager, IClinicBookingConfiguration bookingConfiguration, ClinicPortalScope portal)
     {
         _signInManager = signInManager;
         _localization = localization;
         _userManager = userManager;
         _bookingConfiguration = bookingConfiguration;
+        _portal = portal;
     }
     [HttpGet]
     public IActionResult SignIn(string returnUrl = null!)
     {
-        returnUrl ??= Url.Content("~/");
-
-        ViewData["ReturnUrl"] = returnUrl;
+        ViewData["ReturnUrl"] = GetReturnUrl(returnUrl);
 
         return View();
     }
@@ -31,7 +33,7 @@ public class AuthenticationController : Controller
     [HttpPost]
     public async Task<IActionResult> SignIn(LoginViewModel model, string returnUrl = null!)
     {
-        returnUrl = Url.IsLocalUrl(returnUrl) ? returnUrl : Url.Content("~/");
+        returnUrl = GetReturnUrl(returnUrl);
         ViewData["ReturnUrl"] = returnUrl;
 
         if (!ModelState.IsValid)
@@ -48,12 +50,13 @@ public class AuthenticationController : Controller
         if (user is null && matches.Count == 1)
             user = matches[0];
 
-        if (user is not null && _userManager.SupportsUserLockout && !await _userManager.IsLockedOutAsync(user))
+        if (user is not null && (!_portal.IsPlatform || await _userManager.IsInRoleAsync(user, AppRoles.PlatformAdmin)) &&
+            _userManager.SupportsUserLockout && !await _userManager.IsLockedOutAsync(user))
         {
             var result = await _signInManager.PasswordSignInAsync(user, model.Password, isPersistent: true, lockoutOnFailure: true);
             if (result.Succeeded)
             {
-                if (await _userManager.IsInRoleAsync(user, AppRoles.Admin) &&
+                if (!_portal.Enabled && await _userManager.IsInRoleAsync(user, AppRoles.Admin) &&
                     await _bookingConfiguration.GetModeAsync(HttpContext.RequestAborted) is null)
                 {
                     return RedirectToAction(nameof(ClinicSetupController.Index), "ClinicSetup");
@@ -77,12 +80,28 @@ public class AuthenticationController : Controller
     public async Task<IActionResult> Logout()
     {
         await _signInManager.SignOutAsync();
-        return RedirectToAction(nameof(SignIn));
+        return _portal.Enabled ? Redirect(_portal.LoginPath) : RedirectToAction(nameof(SignIn));
     }
 
     [HttpGet]
     public IActionResult AccessDenied()
     {
         return View();
+    }
+
+    private string GetReturnUrl(string? returnUrl)
+    {
+        if (Url.IsLocalUrl(returnUrl))
+        {
+            if (!_portal.Enabled)
+                return returnUrl!;
+
+            var path = returnUrl!.Split('?', '#')[0];
+            if (!path.Contains('%') && !path.Contains('\\') && !path.Split('/').Any(segment => segment is "." or "..") &&
+                new PathString(Url.Content(path)).StartsWithSegments(_portal.PortalPath))
+                return returnUrl;
+        }
+
+        return _portal.Enabled ? _portal.PortalPath.Add("/").Value! : Url.Content("~/");
     }
 }

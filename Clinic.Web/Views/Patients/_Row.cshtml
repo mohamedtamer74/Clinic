@@ -2,10 +2,15 @@
 
 <tr data-id="@Model.Id">
     <td>
-        <a asp-action="Details" asp-controller="Patients" asp-route-id="@Model.Id"
-           class="fw-semibold text-body text-decoration-none">
-            @Model.Name
-        </a>
+        @if (Model.LastAction == LastActionName.Delete)
+        {
+            <span class="fw-semibold">@Model.Name</span>
+        }
+        else
+        {
+            <a asp-action="Details" asp-controller="Patients" asp-route-id="@Model.Id"
+               class="fw-semibold text-body text-decoration-none">@Model.Name</a>
+        }
     </td>
     <td>@Model.PhoneNumber</td>
     <td>@Model.Age</td>
@@ -15,21 +20,27 @@
     </td>
 
     <td>
-        <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-sm btn-label-info">
-            @_localization["Details"]
-        </a>
+        @if (Model.LastAction != LastActionName.Delete)
+        {
+            <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-sm btn-label-info">
+                @_localization["Details"]
+            </a>
+        }
     </td>
     <td>
-        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-sm btn-label-primary">
-            @_localization[DisplayNames.Edit]
-        </a>
+        @if (Model.LastAction != LastActionName.Delete)
+        {
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-sm btn-label-primary">
+                @_localization[DisplayNames.Edit]
+            </a>
+        }
     </td>
     <td>
         @if (User.IsInRole(AppRoles.Admin))
         {
             @if (Model.LastAction != LastActionName.Delete)
             {
-                <a href="javascript:;" data-url="/Patients/Delete/@Model.Id"
+                <a href="javascript:;" data-url="@Url.Action("Delete", "Patients", new { id = Model.Id })"
                    class="btn btn-sm btn-label-danger item-edit js-toggle-status">
                     @_localization[DisplayNames.Delete]
                 </a>
@@ -37,7 +48,7 @@
             else
             {
 
-                <a href="javascript:;" data-url="/Patients/Restore/@Model.Id"
+                <a href="javascript:;" data-url="@Url.Action("Restore", "Patients", new { id = Model.Id })"
                    class="btn btn-sm btn-label-success item-edit js-restore">
                     @_localization[DisplayNames.Restore]
                 </a>
