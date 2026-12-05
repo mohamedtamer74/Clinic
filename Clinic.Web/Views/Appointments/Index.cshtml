@@ -1,4 +1,5 @@
 @inject Microsoft.AspNetCore.Antiforgery.IAntiforgery antiforgery
+@inject Clinic.Application.Services.IClinicSubscriptionAccess SubscriptionAccess
 @{
     ViewBag.Title = _localization["Appointments"];
     var canViewAffectedAppointments = User.IsInRole(AppRoles.Admin) || User.IsInRole(AppRoles.Assistant);
@@ -116,13 +117,17 @@
         </div>
     </div>
 
-    <div id="create-button-data"
+    @if (await SubscriptionAccess.GetAsync(Clinic.Domain.Enums.ClinicPlanModule.Appointments, Context.RequestAborted)
+        == Clinic.Application.Services.ClinicModuleAccess.Full)
+    {
+        <div id="create-button-data"
          data-address=@_localization["Appointments"]
          data-title="@_localization["AddAppointment"]"
          data-url="@Url.Action("SearchPhoneModal", "Appointments")"
          data-label="@_localization["AddAppointment"]"
          data-mode="modal">
-    </div>
+        </div>
+    }
 </div>
 
 

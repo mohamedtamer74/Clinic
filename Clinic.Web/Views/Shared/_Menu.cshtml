@@ -1,8 +1,20 @@
 @using Clinic.Domain.Models
+@inject Clinic.Web.Middlewares.ClinicPortalScope Portal
+@inject Clinic.Application.Services.IClinicSubscriptionAccess Subscription
+@{
+	var isAdmin = User.IsInRole(AppRoles.Admin);
+	var isReception = isAdmin || User.IsInRole(AppRoles.Assistant);
+	var showBookings = !Portal.Enabled || isReception &&
+		await Subscription.GetAsync(ClinicPlanModule.Appointments, Context.RequestAborted) != ClinicModuleAccess.None;
+	var showMedical = !Portal.Enabled ||
+		await Subscription.GetAsync(ClinicPlanModule.ClinicalRecords, Context.RequestAborted) != ClinicModuleAccess.None;
+	var showBilling = !Portal.Enabled ||
+		await Subscription.GetAsync(ClinicPlanModule.Billing, Context.RequestAborted) != ClinicModuleAccess.None;
+}
 
 <aside id="layout-menu" class="layout-menu menu-vertical menu">
 	<div class="app-brand demo">
-		<a href="/" class="app-brand-link">
+		<a asp-controller="@(Portal.IsPlatform ? "PlatformPortal" : "Home")" asp-action="Index" class="app-brand-link">
 			<span class="app-brand-logo">
 				<span class="app-brand-logo-badge" title="@_localization["AppName"]">
 					@* <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -13,8 +25,8 @@
 				</span>
 			</span>
 			<span class="app-brand-text menu-text">
-				<span class="app-brand-title">@_localization["AppName"]</span>
-				<span class="app-brand-subtitle">@_localization["ClinicManagement"]</span>
+				<span class="app-brand-title">@(Portal.Clinic?.Name ?? _localization["AppName"].Value)</span>
+				<span class="app-brand-subtitle">@_localization[Portal.IsPlatform ? "PlatformPortal" : "ClinicManagement"]</span>
 			</span>
 		</a>
 
@@ -27,172 +39,233 @@
 
 	<ul class="menu-inner py-1">
 
-		<li class="menu-header small text-uppercase">
-			<span class="menu-header-text">@_localization["Home"]</span>
-		</li>
-
-		<li class="menu-item" active-when="Home">
-			<a asp-controller="Home" asp-action="Index" class="menu-link">
-				<i class="menu-icon icon-base bx bx-desktop"></i>
-				<div data-i18n="Dashboard"></div>
-			</a>
-		</li>
-
-		@if (User.IsInRole(AppRoles.Doctor))
+		@if (Portal.IsPlatform)
 		{
-			<li class="menu-header small text-uppercase">
-				<span class="menu-header-text">@_localization["Doctor"]</span>
-			</li>
-
-			<li class="menu-item" active-when="Appointments" active-when-action="Queue">
-				<a asp-controller="Appointments" asp-action="Queue" class="menu-link">
-					<i class="menu-icon icon-base bx bx-list-ol"></i>
-					<div data-i18n="Queue">@_localization["Queue"]</div>
+			<li class="menu-item" active-when="PlatformPortal" active-when-action="Index">
+				<a asp-controller="PlatformPortal" asp-action="Index" class="menu-link">
+					<i class="menu-icon icon-base bx bx-desktop"></i>
+					<div>@_localization["PlatformPortal"]</div>
 				</a>
 			</li>
-		}
-
-		<li class="menu-header small text-uppercase">
-			<span class="menu-header-text">@_localization["DailyActivities"]</span>
-		</li>
-
-		<li class="menu-item" active-when="Appointments" active-when-action="Index">
-			<a asp-controller="Appointments" asp-action="Index" class="menu-link">
-				<i class="menu-icon icon-base bx bx-calendar"></i>
-				<div data-i18n="Appointments"></div>
-			</a>
-		</li>
-
-		<li class="menu-item" active-when="Visits">
-			<a asp-controller="Visits" asp-action="Index" class="menu-link">
-				<i class="menu-icon icon-base bx bx-calendar-check"></i>
-				<div data-i18n="Visits"></div>
-			</a>
-		</li>
-
-		@if (User.IsInRole(AppRoles.Admin) || User.IsInRole(AppRoles.Assistant) || User.IsInRole(AppRoles.Doctor))
-		{
-			<li class="menu-item" active-when="Prescriptions">
-				<a asp-controller="Prescriptions" asp-action="Index" class="menu-link">
-					<i class="menu-icon icon-base bx bx-capsule"></i>
-					<div data-i18n="Prescriptions"></div>
-				</a>
-			</li>
-		}
-
-		@if (User.IsInRole(AppRoles.Admin) || User.IsInRole(AppRoles.Assistant))
-		{
-			<li class="menu-item" active-when-group="Devices,DeviceCatalog">
-				<a asp-controller="DeviceCatalog" asp-action="Index" class="menu-link">
-					<i class="menu-icon icon-base bx bx-timer"></i>
-					<div>@_localization["Devices"]</div>
-				</a>
-			</li>
-			<li class="menu-item" active-when="Invoices">
-				<a asp-controller="Invoices" asp-action="Index" class="menu-link">
-					<i class="menu-icon icon-base bx bx-receipt"></i>
-					<div data-i18n="Invoices"></div>
-				</a>
-			</li>
-		}
-
-		@if (User.IsInRole(AppRoles.Admin) || User.IsInRole(AppRoles.Assistant))
-		{
-			<li class="menu-item" active-when="Patients">
-				<a asp-controller="Patients" asp-action="Index" class="menu-link">
-					<i class="menu-icon icon-base bx bx-user-pin"></i>
-					<div data-i18n="Patients"></div>
-				</a>
-			</li>
-		}
-
-		@if (User.IsInRole(AppRoles.Admin))
-		{
-			<li class="menu-header small text-uppercase">
-				<span class="menu-header-text">@_localization["Administration"]</span>
-			</li>
-			<li class="menu-item" active-when="BillableServices">
-				<a asp-controller="BillableServices" asp-action="Index" class="menu-link">
+			<li class="menu-item" active-when="PlatformPortal" active-when-action="Requests">
+				<a asp-controller="PlatformPortal" asp-action="Requests" class="menu-link">
 					<i class="menu-icon icon-base bx bx-list-check"></i>
-					<div>@_localization["BillableServices"]</div>
+					<div>@_localization["ClinicRequests"]</div>
 				</a>
 			</li>
-
-			<li class="menu-item" active-when="ClinicSetup">
-				<a asp-controller="ClinicSetup" asp-action="Index" class="menu-link">
-					<i class="menu-icon icon-base bx bx-cog"></i>
-					<div>@_localization["ClinicSetupSettings"]</div>
+			<li class="menu-item" active-when="PlatformPortal" active-when-action="Clinics">
+				<a asp-controller="PlatformPortal" asp-action="Clinics" class="menu-link">
+					<i class="menu-icon icon-base bx bx-clinic"></i>
+					<div>@_localization["PlatformClinics"]</div>
 				</a>
 			</li>
-
-			<li class="menu-item" active-when="Users">
-				<a asp-controller="Users" asp-action="Index" class="menu-link">
-					<i class="menu-icon icon-base bx bx-group"></i>
-					<div data-i18n="Users"></div>
-				</a>
-			</li>
-
-			<li class="menu-item" active-when="Doctors">
-				<a asp-controller="Doctors" asp-action="Index" class="menu-link">
-					<i class="menu-icon icon-base bx bx-plus-medical"></i>
-					<div data-i18n="Doctors"></div>
-				</a>
-			</li>
-
-			<li class="menu-item" active-when="Specialties">
-				<a asp-controller="Specialties" asp-action="Index" class="menu-link">
-					<i class="menu-icon icon-base bx bx-heart-square"></i>
-					<div data-i18n="Specialties"></div>
+			<li class="menu-item" active-when="ClinicPlans" active-when-action="Index">
+				<a asp-controller="ClinicPlans" asp-action="Index" class="menu-link">
+					<i class="menu-icon icon-base bx bx-package"></i>
+					<div>@_localization["ClinicPlans"]</div>
 				</a>
 			</li>
 		}
-
-		@if (User.IsInRole(AppRoles.Admin) || User.IsInRole(AppRoles.Assistant))
+		else
 		{
+
 			<li class="menu-header small text-uppercase">
-				<span class="menu-header-text">@_localization["Reports"]</span>
+				<span class="menu-header-text">@_localization["Home"]</span>
 			</li>
 
-			<li class="menu-item" active-when="Reports">
-				<a asp-controller="Reports" asp-action="Index" class="menu-link menu-toggle">
-					<i class="menu-icon icon-base bx bx-bar-chart-alt-2"></i>
-					<div data-i18n="Reports"></div>
+			<li class="menu-item" active-when="Home">
+				<a asp-controller="Home" asp-action="Index" class="menu-link">
+					<i class="menu-icon icon-base bx bx-desktop"></i>
+					<div data-i18n="Dashboard"></div>
 				</a>
-				<ul class="menu-sub">
-					<li class="menu-item" active-when="Reports" active-when-action="AppointmentsReport">
-						<a asp-controller="Reports" asp-action="AppointmentsReport" class="menu-link">
-							<i class="menu-icon icon-base bx bx-calendar"></i>
-							<div data-i18n="AppointmentsReport"></div>
+			</li>
+
+			@if (showMedical && User.IsInRole(AppRoles.Doctor))
+			{
+				<li class="menu-header small text-uppercase">
+					<span class="menu-header-text">@_localization["Doctor"]</span>
+				</li>
+
+				<li class="menu-item" active-when="Appointments" active-when-action="Queue">
+					<a asp-controller="Appointments" asp-action="Queue" class="menu-link">
+						<i class="menu-icon icon-base bx bx-list-ol"></i>
+						<div data-i18n="Queue">@_localization["Queue"]</div>
+					</a>
+				</li>
+			}
+
+			<li class="menu-header small text-uppercase">
+				<span class="menu-header-text">@_localization["DailyActivities"]</span>
+			</li>
+
+			@if (showBookings)
+			{
+				<li class="menu-item" active-when="Appointments" active-when-action="Index">
+					<a asp-controller="Appointments" asp-action="Index" class="menu-link">
+						<i class="menu-icon icon-base bx bx-calendar"></i>
+						<div data-i18n="Appointments"></div>
+					</a>
+				</li>
+			}
+
+			@if (showMedical)
+			{
+				<li class="menu-item" active-when="Visits">
+					<a asp-controller="Visits" asp-action="Index" class="menu-link">
+						<i class="menu-icon icon-base bx bx-calendar-check"></i>
+						<div data-i18n="Visits"></div>
+					</a>
+				</li>
+
+				@if (User.IsInRole(AppRoles.Admin) || User.IsInRole(AppRoles.Assistant) || User.IsInRole(AppRoles.Doctor))
+				{
+					<li class="menu-item" active-when="Prescriptions">
+						<a asp-controller="Prescriptions" asp-action="Index" class="menu-link">
+							<i class="menu-icon icon-base bx bx-capsule"></i>
+							<div data-i18n="Prescriptions"></div>
 						</a>
 					</li>
-					<li class="menu-item" active-when="Reports" active-when-action="InvoicesReport">
-						<a asp-controller="Reports" asp-action="InvoicesReport" class="menu-link">
+				}
+
+			}
+			@if (isReception)
+			{
+				@if (!Portal.Enabled)
+				{
+					<li class="menu-item" active-when-group="Devices,DeviceCatalog">
+						<a asp-controller="DeviceCatalog" asp-action="Index" class="menu-link">
+							<i class="menu-icon icon-base bx bx-timer"></i>
+							<div>@_localization["Devices"]</div>
+						</a>
+					</li>
+				}
+				@if (showBilling)
+				{
+					<li class="menu-item" active-when="Invoices">
+						<a asp-controller="Invoices" asp-action="Index" class="menu-link">
 							<i class="menu-icon icon-base bx bx-receipt"></i>
-							<div data-i18n="InvoicesReport"></div>
+							<div data-i18n="Invoices"></div>
 						</a>
 					</li>
-					<li class="menu-item" active-when="Reports" active-when-action="PatientVisitsReport">
-						<a asp-controller="Reports" asp-action="PatientVisitsReport" class="menu-link">
-							<i class="menu-icon icon-base bx bx-user-check"></i>
-							<div data-i18n="PatientVisitsReport"></div>
+				}
+			}
+
+			@if (User.IsInRole(AppRoles.Admin) || User.IsInRole(AppRoles.Assistant))
+			{
+				<li class="menu-item" active-when="Patients">
+					<a asp-controller="Patients" asp-action="Index" class="menu-link">
+						<i class="menu-icon icon-base bx bx-user-pin"></i>
+						<div data-i18n="Patients"></div>
+					</a>
+				</li>
+			}
+
+			@if (isAdmin)
+			{
+				<li class="menu-header small text-uppercase">
+					<span class="menu-header-text">@_localization["Administration"]</span>
+				</li>
+				@if (!Portal.Enabled)
+				{
+					<li class="menu-item" active-when="BillableServices">
+						<a asp-controller="BillableServices" asp-action="Index" class="menu-link">
+							<i class="menu-icon icon-base bx bx-list-check"></i>
+							<div>@_localization["BillableServices"]</div>
 						</a>
 					</li>
-				</ul>
-			</li>
-		}
+				}
+				@if (showBookings)
+				{
+				<li class="menu-item" active-when="ClinicSetup">
+					<a asp-controller="ClinicSetup" asp-action="Index" class="menu-link">
+						<i class="menu-icon icon-base bx bx-cog"></i>
+						<div>@_localization["ClinicSetupSettings"]</div>
+					</a>
+				</li>
 
-		@if (User.IsInRole(AppRoles.Doctor))
-		{
-			<li class="menu-header small text-uppercase">
-				<span class="menu-header-text">@_localization["DoctorReports"]</span>
-			</li>
+				<li class="menu-item" active-when="Doctors">
+					<a asp-controller="Doctors" asp-action="Index" class="menu-link">
+						<i class="menu-icon icon-base bx bx-plus-medical"></i>
+						<div data-i18n="Doctors"></div>
+					</a>
+				</li>
 
-			<li class="menu-item" active-when="Reports">
-				<a asp-controller="Reports" asp-action="Index" class="menu-link">
-					<i class="menu-icon icon-base bx bx-wallet-alt"></i>
-					<div data-i18n="DoctorEarnings"></div>
-				</a>
-			</li>
+				<li class="menu-item" active-when="Specialties">
+					<a asp-controller="Specialties" asp-action="Index" class="menu-link">
+						<i class="menu-icon icon-base bx bx-heart-square"></i>
+						<div data-i18n="Specialties"></div>
+					</a>
+				</li>
+				}
+				<li class="menu-item" active-when="Users">
+					<a asp-controller="Users" asp-action="Index" class="menu-link">
+						<i class="menu-icon icon-base bx bx-group"></i>
+						<div>@_localization[Portal.Enabled ? "ClinicAssistants" : "Users"]</div>
+					</a>
+				</li>
+			}
+
+			@if (Portal.Enabled && isReception && showBookings &&
+				await Subscription.GetAsync(ClinicPlanModule.Reports, Context.RequestAborted) != ClinicModuleAccess.None)
+			{
+				<li class="menu-header small text-uppercase">
+					<span class="menu-header-text">@_localization["Reports"]</span>
+				</li>
+				<li class="menu-item" active-when="Reports">
+					<a asp-controller="Reports" asp-action="AppointmentsReport" class="menu-link">
+						<i class="menu-icon icon-base bx bx-bar-chart-alt-2"></i>
+						<div>@_localization["AppointmentsReport"]</div>
+					</a>
+				</li>
+			}
+
+			@if (!Portal.Enabled && isReception)
+			{
+				<li class="menu-header small text-uppercase">
+					<span class="menu-header-text">@_localization["Reports"]</span>
+				</li>
+
+				<li class="menu-item" active-when="Reports">
+					<a asp-controller="Reports" asp-action="Index" class="menu-link menu-toggle">
+						<i class="menu-icon icon-base bx bx-bar-chart-alt-2"></i>
+						<div data-i18n="Reports"></div>
+					</a>
+					<ul class="menu-sub">
+						<li class="menu-item" active-when="Reports" active-when-action="AppointmentsReport">
+							<a asp-controller="Reports" asp-action="AppointmentsReport" class="menu-link">
+								<i class="menu-icon icon-base bx bx-calendar"></i>
+								<div data-i18n="AppointmentsReport"></div>
+							</a>
+						</li>
+						<li class="menu-item" active-when="Reports" active-when-action="InvoicesReport">
+							<a asp-controller="Reports" asp-action="InvoicesReport" class="menu-link">
+								<i class="menu-icon icon-base bx bx-receipt"></i>
+								<div data-i18n="InvoicesReport"></div>
+							</a>
+						</li>
+						<li class="menu-item" active-when="Reports" active-when-action="PatientVisitsReport">
+							<a asp-controller="Reports" asp-action="PatientVisitsReport" class="menu-link">
+								<i class="menu-icon icon-base bx bx-user-check"></i>
+								<div data-i18n="PatientVisitsReport"></div>
+							</a>
+						</li>
+					</ul>
+				</li>
+			}
+
+			@if (!Portal.Enabled && User.IsInRole(AppRoles.Doctor))
+			{
+				<li class="menu-header small text-uppercase">
+					<span class="menu-header-text">@_localization["DoctorReports"]</span>
+				</li>
+
+				<li class="menu-item" active-when="Reports">
+					<a asp-controller="Reports" asp-action="Index" class="menu-link">
+						<i class="menu-icon icon-base bx bx-wallet-alt"></i>
+						<div data-i18n="DoctorEarnings"></div>
+					</a>
+				</li>
+			}
 		}
 	</ul>
 </aside>

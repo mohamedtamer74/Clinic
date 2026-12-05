@@ -151,7 +151,7 @@ public static class DemoDataSeeder
         var now = DateTime.UtcNow;
 
         // ───────── 1) Specialties ─────────
-        var specialties = SpecialtyNames.Select(n => new Specialty { Name = n }).ToList();
+        var specialties = SpecialtyNames.Select(n => new Specialty { ClinicId = ClinicTenant.LegacyClinicId, Name = n }).ToList();
         db.Specialties.AddRange(specialties);
         await db.SaveChangesAsync();
 
@@ -182,6 +182,7 @@ public static class DemoDataSeeder
 
             var doctor = new Doctor
             {
+                ClinicId = ClinicTenant.LegacyClinicId,
                 UserId = user.Id,
                 SpecialtyId = specialties[seed.SpecialtyIndex].Id,
                 ExaminationPrice = seed.ExaminationPrice,
@@ -523,6 +524,7 @@ public static class DemoDataSeeder
 
         var appointment = new Appointment
         {
+            ClinicId = patient.ClinicId,
             PatientId = patient.Id,
             ContactId = patient.ContactId,
             DoctorId = doctorId,

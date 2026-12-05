@@ -1,5 +1,14 @@
 @model AppointmentViewModel
-@{ var reception = User.IsInRole(AppRoles.Admin) || User.IsInRole(AppRoles.Assistant); }
+@inject Clinic.Application.Services.IClinicSubscriptionAccess SubscriptionAccess
+@{
+    var reception = User.IsInRole(AppRoles.Admin) || User.IsInRole(AppRoles.Assistant);
+    var canWrite = await SubscriptionAccess.GetAsync(Clinic.Domain.Enums.ClinicPlanModule.Appointments, Context.RequestAborted)
+        == Clinic.Application.Services.ClinicModuleAccess.Full;
+    var canCheckInWithoutInvoice = await SubscriptionAccess.GetAsync(ClinicPlanModule.Billing, Context.RequestAborted)
+        == ClinicModuleAccess.None && await SubscriptionAccess.GetAsync(ClinicPlanModule.ClinicalRecords, Context.RequestAborted)
+        == ClinicModuleAccess.Full && Model.AppointmentDate.Date == ClinicBookingCalendar.Now.Date &&
+        Model.Status == AppointmentStatus.Booked && !Model.CheckInTime.HasValue;
+}
 <tr>
     <td>@Model.PatientName</td>
     @if (reception)
@@ -16,13 +25,13 @@
     {
         <td><a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-sm btn-label-info">@_localization["Details"]</a></td>
         <td>
-            @if (Model.Status == AppointmentStatus.Booked || Model.Status == AppointmentStatus.Waiting || Model.Status == AppointmentStatus.Skipped || Model.Status == AppointmentStatus.AttendedNotSeen)
+            @if (canWrite && Model.Status is AppointmentStatus.Booked or AppointmentStatus.Waiting or AppointmentStatus.Skipped or AppointmentStatus.AttendedNotSeen)
             {
                 @if (Model.InvoiceStatus != InvoiceStatus.RefundPending)
                 {
                     <a asp-action="Reschedule" asp-route-id="@Model.Id" class="btn btn-sm btn-label-primary">@_localization["Reschedule"]</a>
                 }
-                <a href="javascript:;" data-url="/Appointments/Cancel/@Model.Id"
+                <a href="javascript:;" data-url="@Url.Action("Cancel", new { id = Model.Id })"
                    data-confirm-message="@_localization["ConfirmCancelBooking"]"
                    data-success-message="@_localization["BookingCancelledSettlementPending"]"
                    data-error-message="@_localization["CannotCancel"]"
@@ -30,15 +39,21 @@
             }
         </td>
         <td>
-            @if (Model.CanCheckIn)
+            @if (canWrite && Model.CanCheckIn)
             {
-                <a href="javascript:;" data-url="/Invoices/MarkAsPaid/@Model.InvoiceId"
+                <a href="javascript:;" data-url="@Url.Action("MarkAsPaid", "Invoices", new { id = Model.InvoiceId })"
                    data-confirm-message="@_localization["ConfirmCollectAndCheckIn"]"
                    data-success-message="@_localization["PatientCheckedIn"]"
                    data-error-message="@_localization["CannotMarkAsPaid"]"
                    class="btn btn-sm btn-label-success js-toggle-status">
                     @_localization[Model.InvoiceStatus == InvoiceStatus.Unpaid ? "CollectAndCheckIn" : "CheckIn"]
                 </a>
+            }
+            else if (canWrite && canCheckInWithoutInvoice)
+            {
+                <a href="javascript:;" data-url="@Url.Action("CheckIn", "Appointments", new { id = Model.Id })"
+                   data-success-message="@_localization["PatientCheckedIn"]"
+                   class="btn btn-sm btn-label-success js-toggle-status">@_localization["CheckIn"]</a>
             }
             else if (Model.InvoiceStatus.HasValue)
             {

@@ -1,5 +1,12 @@
 ﻿@model UserViewModel
 
+@inject Clinic.Web.Middlewares.ClinicPortalScope Portal
+@inject Clinic.Application.Services.IClinicSubscriptionAccess Subscription
+@{
+    var canManageStaff = !Portal.Enabled ||
+        (await Subscription.GetStatusAsync(Context.RequestAborted))?.State != ClinicSubscriptionState.Expired;
+}
+
 <tr data-user-id="@Model.Id">
     <td>@Model.Name</td>
     <td>@Model.UserName</td>
@@ -10,18 +17,21 @@
     </td>
 
     <td>
-        <a href="javascript:;" data-url="/Users/Edit/@Model.Id"
-           class="btn btn-sm btn-label-primary item-edit js-render-modal"
-           data-title="@_localization[DisplayNames.Edit]" data-update="true">
-            @_localization[DisplayNames.Edit]
-        </a>
+        @if (canManageStaff)
+        {
+            <a href="javascript:;" data-url="@Url.Action("Edit", "Users", new { id = Model.Id })"
+               class="btn btn-sm btn-label-primary item-edit js-render-modal"
+               data-title="@_localization[DisplayNames.Edit]" data-update="true">
+                @_localization[DisplayNames.Edit]
+            </a>
+        }
     </td>
     <td>
-        @if (User.IsInRole(AppRoles.Admin))
+        @if (canManageStaff && User.IsInRole(AppRoles.Admin))
         {
             @if (Model.LastAction != LastActionName.Delete)
             {
-                <a href="javascript:;" data-url="/Users/Delete/@Model.Id"
+                <a href="javascript:;" data-url="@Url.Action("Delete", "Users", new { id = Model.Id })"
                    class="btn btn-sm btn-label-danger item-edit js-toggle-status">
                     @_localization[DisplayNames.Delete]
                 </a>
@@ -29,7 +39,7 @@
             else
             {
 
-                <a href="javascript:;" data-url="/Users/Restore/@Model.Id"
+                <a href="javascript:;" data-url="@Url.Action("Restore", "Users", new { id = Model.Id })"
                    class="btn btn-sm btn-label-success item-edit js-restore">
                     @_localization[DisplayNames.Restore]
                 </a>

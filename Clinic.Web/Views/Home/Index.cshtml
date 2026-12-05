@@ -7,6 +7,8 @@
     ViewData["Title"] = _localization["Dashboard"];
 
     var isDoctor = User.IsInRole(AppRoles.Doctor);
+    var showBookings = ViewData["ShowBookings"] is true;
+    var showLegacyFinancials = ViewData["ShowLegacyFinancials"] is true;
     var culture = CultureInfo.CurrentCulture.Name;
 
     var dashboardI18n = new Dictionary<string, object>
@@ -46,21 +48,32 @@
 <div id="dashboard-root"
      data-is-doctor="@(isDoctor ? "true" : "false")"
      data-doctor-id="@(Model.DoctorId?.ToString() ?? "")"
-     data-culture="@culture">
+     data-culture="@culture"
+     data-dashboard-url="@Url.Action("GetDashboardData", "Dashboard")"
+     data-doctors-url="@Url.Action("GetDoctors", "Dashboard")">
 
     <partial name="_DashboardHero" />
-    <partial name="_DashboardToolbar" />
-    <partial name="_DashboardFlowKpi" />
-    <partial name="_DashboardFinanceKpi" />
-    <partial name="_DashboardCharts" />
-    <partial name="_DashboardRankedLists" />
-    <partial name="_DashboardInsights" />
+    @if (showBookings)
+    {
+        <partial name="_DashboardToolbar" />
+        <partial name="_DashboardFlowKpi" />
+        @if (showLegacyFinancials)
+        {
+            <partial name="_DashboardFinanceKpi" />
+        }
+        <partial name="_DashboardCharts" />
+        <partial name="_DashboardRankedLists" />
+        <partial name="_DashboardInsights" />
+    }
 </div>
 
 @section Scripts {
-    <script src="~/assets/vendor/libs/apex-charts/apexcharts.js"></script>
-    <script>
-        window.dashboardI18n = @Html.Raw(JsonSerializer.Serialize(dashboardI18n));
-    </script>
-    <script src="~/js/dashboard.js" asp-append-version="true"></script>
+    @if (showBookings)
+    {
+        <script src="~/assets/vendor/libs/apex-charts/apexcharts.js"></script>
+        <script>
+            window.dashboardI18n = @Html.Raw(JsonSerializer.Serialize(dashboardI18n));
+        </script>
+        <script src="~/js/dashboard.js" asp-append-version="true"></script>
+    }
 }

@@ -1,4 +1,6 @@
 @using Clinic.Domain.Models
+@inject Clinic.Web.Middlewares.ClinicPortalScope Portal
+@inject Clinic.Application.Services.IClinicSubscriptionAccess Subscription
 @{
     var isAuthenticated = User.Identity!.IsAuthenticated;
     var userName = isAuthenticated ? User.Identity.Name : "Guest";
@@ -14,10 +16,21 @@
     var isAdmin = User.IsInRole(AppRoles.Admin);
     var isDoctor = User.IsInRole(AppRoles.Doctor);
     var isAssistant = User.IsInRole(AppRoles.Assistant);
+    var showBookings = (isAdmin || isAssistant) && (!Portal.Enabled ||
+        await Subscription.GetAsync(ClinicPlanModule.Appointments, Context.RequestAborted) != ClinicModuleAccess.None);
+    var showMedical = !Portal.Enabled ||
+        await Subscription.GetAsync(ClinicPlanModule.ClinicalRecords, Context.RequestAborted) != ClinicModuleAccess.None;
+    var showBilling = !Portal.Enabled ||
+        await Subscription.GetAsync(ClinicPlanModule.Billing, Context.RequestAborted) != ClinicModuleAccess.None;
 
     string roleDisplayName = "غير محدد";
     string roleBadgeClass = "bg-label-secondary";
-    if (isAdmin)
+    if (Portal.IsPlatform)
+    {
+        roleDisplayName = _localization["PlatformPortal"].Value;
+        roleBadgeClass = "bg-label-primary";
+    }
+    else if (isAdmin)
     {
         roleDisplayName = _localization["Admin"].Value;
         roleBadgeClass = "bg-label-danger";
@@ -44,7 +57,7 @@
 
     <div class="navbar-nav-right d-flex align-items-center justify-content-between" id="navbar-collapse">
         <div class="d-flex align-items-center gap-2 d-none d-sm-flex">
-            @if (isDoctor)
+            @if (showMedical && isDoctor)
             {
                 <a asp-controller="Appointments" asp-action="Queue"
                    class="btn btn-sm btn-primary d-flex align-items-center gap-1">
@@ -52,7 +65,7 @@
                     <span>@_localization["Queue"]</span>
                 </a>
             }
-            @if (isAdmin || isAssistant)
+            @if (showBookings)
             {
                 <a asp-controller="Appointments" asp-action="Index"
                    class="btn btn-sm btn-outline-primary d-flex align-items-center gap-1">
@@ -118,55 +131,64 @@
                 </ul>
             </li>
 
-            <li class="nav-item dropdown pe-2 me-2 me-xl-0 d-none d-sm-block">
-                <a class="nav-link dropdown-toggle hide-arrow" data-bs-toggle="dropdown" title="خيارات سريعة">
-                    <i class="icon-base bx bx-dots-vertical-rounded icon-md"></i>
-                </a>
-                <ul class="dropdown-menu dropdown-menu-end">
-                    @if (isAdmin || isAssistant)
-                    {
-                        <li>
-                            <a class="dropdown-item" asp-controller="Patients" asp-action="Index">
-                                <i class="icon-base bx bx-user-pin icon-md me-3"></i><span>@_localization["Patients"]</span>
-                            </a>
-                        </li>
-                        <li>
-                            <a class="dropdown-item" asp-controller="Invoices" asp-action="Index">
-                                <i class="icon-base bx bx-receipt icon-md me-3"></i><span>@_localization["Invoices"]</span>
-                            </a>
-                        </li>
-                    }
-                    @if (isAdmin || isAssistant || isDoctor)
-                    {
-                        <li>
-                            <a class="dropdown-item" asp-controller="Prescriptions" asp-action="Index">
-                                <i class="icon-base bx bx-capsule icon-md me-3"></i><span>@_localization["Prescriptions"]</span>
-                            </a>
-                        </li>
-                    }
-                    @if (isAdmin)
-                    {
-                        <li>
-                            <div class="dropdown-divider my-1"></div>
-                        </li>
-                        <li>
-                            <a class="dropdown-item" asp-controller="Users" asp-action="Index">
-                                <i class="icon-base bx bx-group icon-md me-3"></i><span>@_localization["Users"]</span>
-                            </a>
-                        </li>
-                        <li>
-                            <a class="dropdown-item" asp-controller="Doctors" asp-action="Index">
-                                <i class="icon-base bx bx-plus-medical icon-md me-3"></i><span>@_localization["Doctors"]</span>
-                            </a>
-                        </li>
-                        <li>
-                            <a class="dropdown-item" asp-controller="Specialties" asp-action="Index">
-                                <i class="icon-base bx bx-heart-square icon-md me-3"></i><span>@_localization["Specialties"]</span>
-                            </a>
-                        </li>
-                    }
-                </ul>
-            </li>
+            @if (!Portal.IsPlatform)
+            {
+                <li class="nav-item dropdown pe-2 me-2 me-xl-0 d-none d-sm-block">
+                    <a class="nav-link dropdown-toggle hide-arrow" data-bs-toggle="dropdown" title="خيارات سريعة">
+                        <i class="icon-base bx bx-dots-vertical-rounded icon-md"></i>
+                    </a>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        @if (isAdmin || isAssistant)
+                        {
+                            <li>
+                                <a class="dropdown-item" asp-controller="Patients" asp-action="Index">
+                                    <i class="icon-base bx bx-user-pin icon-md me-3"></i><span>@_localization["Patients"]</span>
+                                </a>
+                            </li>
+                            @if (showBilling)
+                            {
+                                <li>
+                                    <a class="dropdown-item" asp-controller="Invoices" asp-action="Index">
+                                        <i class="icon-base bx bx-receipt icon-md me-3"></i><span>@_localization["Invoices"]</span>
+                                    </a>
+                                </li>
+                            }
+                        }
+                        @if (showMedical && (isAdmin || isAssistant || isDoctor))
+                        {
+                            <li>
+                                <a class="dropdown-item" asp-controller="Prescriptions" asp-action="Index">
+                                    <i class="icon-base bx bx-capsule icon-md me-3"></i><span>@_localization["Prescriptions"]</span>
+                                </a>
+                            </li>
+                        }
+                        @if (isAdmin && showBookings)
+                        {
+                            <li>
+                                <div class="dropdown-divider my-1"></div>
+                            </li>
+                            @if (!Portal.Enabled)
+                            {
+                                <li>
+                                    <a class="dropdown-item" asp-controller="Users" asp-action="Index">
+                                        <i class="icon-base bx bx-group icon-md me-3"></i><span>@_localization["Users"]</span>
+                                    </a>
+                                </li>
+                            }
+                            <li>
+                                <a class="dropdown-item" asp-controller="Doctors" asp-action="Index">
+                                    <i class="icon-base bx bx-plus-medical icon-md me-3"></i><span>@_localization["Doctors"]</span>
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item" asp-controller="Specialties" asp-action="Index">
+                                    <i class="icon-base bx bx-heart-square icon-md me-3"></i><span>@_localization["Specialties"]</span>
+                                </a>
+                            </li>
+                        }
+                    </ul>
+                </li>
+            }
 
             <li class="nav-item navbar-dropdown pe-2 dropdown-user dropdown">
                 <a class="nav-link dropdown-toggle hide-arrow p-0"
@@ -182,31 +204,34 @@
                     </div>
                 </a>
                 <ul class="dropdown-menu dropdown-menu-end">
-                    <li>
-                        <a class="dropdown-item" asp-controller="Profile" asp-action="Me">
-                            <div class="d-flex">
-                                <div class="avatar flex-shrink-0 me-3">
-                                    <span class="avatar-initial rounded-circle bg-label-primary fw-medium">
-                                        @userInitials
-                                    </span>
+                    @if (!Portal.IsPlatform)
+                    {
+                        <li>
+                            <a class="dropdown-item" asp-controller="Profile" asp-action="Me">
+                                <div class="d-flex">
+                                    <div class="avatar flex-shrink-0 me-3">
+                                        <span class="avatar-initial rounded-circle bg-label-primary fw-medium">
+                                            @userInitials
+                                        </span>
+                                    </div>
+                                    <div class="flex-grow-1">
+                                        <h6 class="mb-0">@userName</h6>
+                                        <small class="d-block">
+                                            <span class="badge @roleBadgeClass mt-1">@roleDisplayName</span>
+                                        </small>
+                                    </div>
                                 </div>
-                                <div class="flex-grow-1">
-                                    <h6 class="mb-0">@userName</h6>
-                                    <small class="d-block">
-                                        <span class="badge @roleBadgeClass mt-1">@roleDisplayName</span>
-                                    </small>
-                                </div>
-                            </div>
-                        </a>
-                    </li>
-                    <li>
-                        <div class="dropdown-divider my-1"></div>
-                    </li>
-                    <li>
-                        <a class="dropdown-item" asp-controller="Profile" asp-action="Me">
-                            <i class="icon-base bx bx-user-circle icon-md me-3"></i><span>@_localization["PersonalFile"]</span>
-                        </a>
-                    </li>
+                            </a>
+                        </li>
+                        <li>
+                            <div class="dropdown-divider my-1"></div>
+                        </li>
+                        <li>
+                            <a class="dropdown-item" asp-controller="Profile" asp-action="Me">
+                                <i class="icon-base bx bx-user-circle icon-md me-3"></i><span>@_localization["PersonalFile"]</span>
+                            </a>
+                        </li>
+                    }
                     @if (!isAuthenticated)
                     {
                         <li>
@@ -217,6 +242,8 @@
                     }
                     else
                     {
+                        @if (!Portal.IsPlatform)
+                        {
                         <li>
                             <a class="dropdown-item" asp-controller="Profile" asp-action="EditProfile">
                                 <i class="icon-base bx bx-edit icon-md me-3"></i><span data-i18n="EditProfile">@_localization["EditProfile"]</span>
@@ -225,6 +252,7 @@
                         <li>
                             <div class="dropdown-divider my-1"></div>
                         </li>
+                        }
                         <li>
                             <form method="post" asp-controller="Authentication" asp-action="Logout">
                                 <button class="dropdown-item" type="submit">

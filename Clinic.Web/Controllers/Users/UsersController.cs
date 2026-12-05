@@ -1,5 +1,6 @@
 using Clinic.Application.ExtensionMethods;
 using Clinic.Infrastructure.Filters;
+using Clinic.Web.Middlewares;
 
 namespace Clinic.Web.Controllers;
 
@@ -11,27 +12,27 @@ public class UsersController : Controller
     protected IUnitOfWork _unitOfWork;
     public readonly IStringLocalizer _localization;
     private readonly IBaseRepository<Doctor> _doctorRepository;
-    private readonly IBaseRepository<DoctorSchedule> _doctorScheduleRepository;
+    private readonly ClinicPortalScope _portal;
+    private readonly ApplicationDbContext _db;
+    private readonly IClinicSubscriptionAccess _subscription;
 
-    public UsersController(UserManager<User> userManager, IStringLocalizer<AuthenticationController> localization, RoleManager<Role> roleManager, IUnitOfWork unitOfWork, IBaseRepository<Doctor> doctorRepository, IBaseRepository<DoctorSchedule> doctorScheduleRepository)
+    public UsersController(UserManager<User> userManager, IStringLocalizer<AuthenticationController> localization,
+        RoleManager<Role> roleManager, IUnitOfWork unitOfWork, IBaseRepository<Doctor> doctorRepository,
+        ClinicPortalScope portal, ApplicationDbContext db, IClinicSubscriptionAccess subscription)
     {
         _userManager = userManager;
         _roleManager = roleManager;
         _unitOfWork = unitOfWork;
         _localization = localization;
         _doctorRepository = doctorRepository;
-        _doctorScheduleRepository = doctorScheduleRepository;
+        _portal = portal;
+        _db = db;
+        _subscription = subscription;
     }
 
     public async Task<IActionResult> Index()
     {
-        // جيب الـ IDs للدكاتره عشان نستثنيهم (بما فيهم المحذوفين)
-        var doctorUserIds = await _doctorRepository.AsQueryable(includeSoftDeleted: true)
-            .Select(d => d.UserId)
-            .ToListAsync();
-
-        var userEntities = await _userManager.Users.IncludeSoftDeleted()
-            .Where(u => !doctorUserIds.Contains(u.Id))
+        var userEntities = await ManagedUsers(includeSoftDeleted: true).AsNoTracking()
             .Select(u => new
             {
                 u.Id,
@@ -40,14 +41,14 @@ public class UsersController : Controller
                 u.PhoneNumber,
                 u.LastAction,
             })
-            .ToListAsync();
+            .ToListAsync(HttpContext.RequestAborted);
 
         var users = new List<UserViewModel>();
 
         foreach (var u in userEntities)
         {
             var user = new User { Id = u.Id };
-            var roles = await _userManager.GetRolesAsync(user);
+            var roles = _portal.Enabled ? new[] { AppRoles.Assistant } : await _userManager.GetRolesAsync(user);
             users.Add(new UserViewModel
             {
                 Id = u.Id,
@@ -66,12 +67,19 @@ public class UsersController : Controller
     public async Task<IActionResult> Create(CancellationToken cancellationToken)
     {
         var roles = await AssignableRoles().ToListAsync(cancellationToken);
-        return PartialView("_Form", new UserFormViewModel { Roles = RoleOptions(roles) });
+        return PartialView("_Form", new UserFormViewModel
+        {
+            Roles = RoleOptions(roles),
+            SelectedRole = _portal.Enabled ? roles.SingleOrDefault()?.Id ?? 0 : 0
+        });
     }
 
     [HttpPost]
     public async Task<IActionResult> Create(UserFormViewModel viewModel)
     {
+        if (!await CanManageStaffAsync())
+            return Forbid();
+
         if (string.IsNullOrWhiteSpace(viewModel.Password))
             ModelState.AddModelError(nameof(viewModel.Password), _localization[Errors.RequiredField].Value);
 
@@ -107,7 +115,7 @@ public class UsersController : Controller
     [HttpGet, ValidateAjaxOnly]
     public async Task<IActionResult> Edit(int id, CancellationToken cancellationToken)
     {
-        var user = await EditableUsers().AsNoTracking()
+        var user = await ManagedUsers().AsNoTracking()
             .FirstOrDefaultAsync(candidate => candidate.Id == id, cancellationToken);
         if (user is null)
             return NotFound();
@@ -128,6 +136,9 @@ public class UsersController : Controller
     [HttpPost]
     public async Task<IActionResult> Edit(UserFormViewModel viewModel)
     {
+        if (!await CanManageStaffAsync())
+            return Forbid();
+
         var changingPassword = !string.IsNullOrWhiteSpace(viewModel.Password);
         if (changingPassword && string.IsNullOrEmpty(viewModel.CurrentPassword))
             ModelState.AddModelError(nameof(viewModel.CurrentPassword), _localization["CurrentPasswordRequired"].Value);
@@ -137,7 +148,7 @@ public class UsersController : Controller
 
         var cancellationToken = HttpContext.RequestAborted;
         await using var transaction = await _unitOfWork.BeginTransactionAsync();
-        var user = await EditableUsers().FirstOrDefaultAsync(candidate => candidate.Id == viewModel.UserId, cancellationToken);
+        var user = await ManagedUsers().FirstOrDefaultAsync(candidate => candidate.Id == viewModel.UserId, cancellationToken);
         if (user is null)
             return NotFound();
 
@@ -179,7 +190,11 @@ public class UsersController : Controller
     [HttpPost]
     public async Task<IActionResult> Delete(int id)
     {
-        var result = await _userManager.Users.AsQueryable().IncludeSoftDeleted().SoftDeleteAsync(id, User.GetUserId() ?? 0);
+        if (!await CanManageStaffAsync())
+            return Forbid();
+
+        var users = _portal.Enabled ? ManagedUsers(includeSoftDeleted: true) : _userManager.Users.IncludeSoftDeleted();
+        var result = await users.SoftDeleteAsync(id, User.GetUserId() ?? 0);
 
         if (result <= 0)
             return BadRequest();
@@ -194,7 +209,11 @@ public class UsersController : Controller
     [HttpPost]
     public async Task<IActionResult> Restore(int id)
     {
-        var result = await _userManager.Users.AsQueryable().IncludeSoftDeleted().RestoreAsync(id, User.GetUserId() ?? 0);
+        if (!await CanManageStaffAsync())
+            return Forbid();
+
+        var users = _portal.Enabled ? ManagedUsers(includeSoftDeleted: true) : _userManager.Users.IncludeSoftDeleted();
+        var result = await users.RestoreAsync(id, User.GetUserId() ?? 0);
 
         if (result <= 0)
             return BadRequest();
@@ -217,15 +236,31 @@ public class UsersController : Controller
         return Ok();
     }
 
-    private IQueryable<User> EditableUsers()
+    private IQueryable<User> ManagedUsers(bool includeSoftDeleted = false)
     {
+        var users = includeSoftDeleted ? _userManager.Users.IncludeSoftDeleted() : _userManager.Users;
+        if (_portal.Enabled)
+        {
+            var assistant = _roleManager.NormalizeKey(AppRoles.Assistant);
+            var memberships = from link in _db.UserRoles
+                              join role in _db.Roles on link.RoleId equals role.Id
+                              select new { link.UserId, role.NormalizedName };
+            return users.Where(user =>
+                memberships.Any(role => role.UserId == user.Id && role.NormalizedName == assistant) &&
+                !memberships.Any(role => role.UserId == user.Id && role.NormalizedName != assistant));
+        }
+
         var doctorUserIds = _doctorRepository.AsQueryable(includeSoftDeleted: true).Select(doctor => doctor.UserId);
-        return _userManager.Users.Where(user => !doctorUserIds.Contains(user.Id));
+        return users.Where(user => !doctorUserIds.Contains(user.Id));
     }
 
     private IQueryable<Role> AssignableRoles() => _roleManager.Roles.AsNoTracking()
-        .Where(role => role.Name != null && role.Name != AppRoles.Doctor)
+        .Where(role => _portal.Enabled ? role.Name == AppRoles.Assistant :
+            role.Name != null && role.Name != AppRoles.Doctor && role.Name != AppRoles.PlatformAdmin)
         .OrderBy(role => role.Name);
+
+    private async Task<bool> CanManageStaffAsync() => !_portal.Enabled ||
+        (await _subscription.GetStatusAsync(HttpContext.RequestAborted))?.State != ClinicSubscriptionState.Expired;
 
     private List<SelectListItem> RoleOptions(IEnumerable<Role> roles) => roles
         .Select(role => new SelectListItem(role.Name is null ? string.Empty : _localization[role.Name].Value, role.Id.ToString()))

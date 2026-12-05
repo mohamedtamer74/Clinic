@@ -1,7 +1,9 @@
 namespace Clinic.Domain.Entities;
 
-public class Doctor : EntityBase
+public class Doctor : EntityBase, Clinic.Domain.Interfaces.IClinicOwnedData
 {
+    public int ClinicId { get; set; }
+
     public decimal ExaminationPrice { get; set; } // سعر الكشف العادي
 
     public decimal FollowUpPrice { get; set; }

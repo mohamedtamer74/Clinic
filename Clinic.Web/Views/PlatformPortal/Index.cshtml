@@ -1,167 +1,98 @@
-@model PlatformOnboardingViewModel
-@inject Clinic.Web.Middlewares.ClinicPortalScope Portal
+@model Clinic.Application.Services.PlatformOverview
+@using System.Text.Json
 @{
     ViewData["Title"] = _localization["PlatformPortal"];
-    var requestUrl = Portal.ApplicationPath.Add("/clinic-request");
-    var requests = Model.Dashboard.Requests;
-    var clinics = Model.Dashboard.Clinics;
+    var days = (int)ViewData["Days"]!;
+    var today = ClinicBookingCalendar.Today;
+    var cards = new[]
+    {
+        (Action: "Requests", Status: "pending", Label: "PlatformPending", Count: Model.Pending, Icon: "bx-list-check", Color: "warning"),
+        (Action: "Clinics", Status: "awaiting", Label: "PlatformAwaiting", Count: Model.AwaitingActivation, Icon: "bx-user-plus", Color: "info"),
+        (Action: "Clinics", Status: "active", Label: "PlatformActive", Count: Model.Active, Icon: "bx-check-circle", Color: "success"),
+        (Action: "Clinics", Status: "ending", Label: "PlatformEnding", Count: Model.EndingSoon, Icon: "bx-calendar", Color: "primary")
+    };
+    var trend = JsonSerializer.Serialize(Model.Trend.Select(point => new
+    {
+        label = point.Start.ToString("dd/MM"),
+        submitted = point.Submitted,
+        approved = point.Approved
+    }));
 }
 
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-6">
-    <h1 id="platform-title" class="h3 mb-0">@_localization["PlatformPortal"]</h1>
-    <div class="d-flex flex-wrap gap-2">
-        <a href="@requestUrl" class="btn btn-label-primary">@_localization["ClinicPublicForm"]</a>
-        <a asp-controller="ClinicPlans" asp-action="Index" class="btn btn-label-primary">@_localization["ClinicPlans"]</a>
-        <button type="button" class="btn btn-primary js-render-modal"
-                data-url="@Url.Action("Create")" data-title="@_localization["ClinicCreateDirect"]">
-            @_localization["ClinicCreateDirect"]
-        </button>
-    </div>
+<h1 class="h3 mb-4">@ViewData["Title"]</h1>
+<div class="row g-4 mb-4">
+    @foreach (var card in cards)
+    {
+        <div class="col-6 col-xl-3">
+            <a asp-action="@card.Action" asp-route-status="@card.Status" class="card card-body h-100 text-body">
+                <span class="avatar mb-3"><span class="avatar-initial rounded bg-label-@card.Color"><i class="bx @card.Icon fs-4" aria-hidden="true"></i></span></span>
+                <span class="small text-body-secondary">@_localization[card.Label]</span>
+                <span class="h3 mb-0">@card.Count.ToString("N0")</span>
+            </a>
+        </div>
+    }
 </div>
 
-<section class="card mb-6" aria-labelledby="clinic-requests-title">
-    <div class="card-header"><h2 id="clinic-requests-title" class="h5 mb-0">@_localization["ClinicRequests"]</h2></div>
-    @if (requests.Count == 0)
-    {
-        <p class="px-5 pb-5 mb-0 text-body-secondary">@_localization["ClinicNoRequests"]</p>
-    }
-    else
-    {
-        <div class="table-responsive">
-            <table class="table align-middle">
-                <thead>
-                    <tr>
-                        <th scope="col">@_localization["OnboardingClinicName"]</th>
-                        <th scope="col">@_localization["OnboardingOwnerName"]</th>
-                        <th scope="col">@_localization["ClinicRequestedPlan"]</th>
-                        <th scope="col">@_localization["Status"]</th>
-                        <th scope="col"><span class="visually-hidden">@_localization["Details"]</span></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var request in requests.Take(25))
-                    {
-                        <tr>
-                            <th scope="row" class="fw-semibold text-break">@request.Applicant.ClinicName</th>
-                            <td class="text-break">
-                                <div>@request.Applicant.OwnerName</div>
-                                <small class="text-body-secondary"><bdi>@request.Applicant.OwnerEmail</bdi></small>
-                                @if (!string.IsNullOrEmpty(request.Applicant.OwnerPhone))
-                                {
-                                    <small class="d-block text-body-secondary"><bdi>@request.Applicant.OwnerPhone</bdi></small>
-                                }
-                            </td>
-                            <td>
-                                @if (request.Plan is { } plan)
-                                {
-                                    <div class="fw-medium">@plan.Name</div>
-                                    <small class="text-body-secondary"><bdi>@plan.Price.ToString("0.##") @_localization["Currency"]</bdi> · @_localization[$"ClinicPlan{plan.Period}"]</small>
-                                }
-                                else
-                                {
-                                    <span aria-label="@_localization["ClinicNoRequestedPlan"]">—</span>
-                                }
-                            </td>
-                            <td>
-                                <span class="badge @(request.ApprovedSlug is null ? "bg-label-warning" : "bg-label-success")">
-                                    @_localization[request.ApprovedSlug is null ? "ClinicRequestPending" : "ClinicRequestApproved"]
-                                </span>
-                            </td>
-                            <td class="text-end">
-                                @if (request.ApprovedSlug is null)
-                                {
-                                    <button type="button" class="btn btn-sm btn-label-primary js-render-modal"
-                                            data-url="@Url.Action("Approve", new { id = request.Id })"
-                                            data-title="@_localization["ClinicApproveRequest"]">
-                                        @_localization["ClinicApproveRequest"]
-                                    </button>
-                                }
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
+<section class="card mb-4" aria-labelledby="platform-trend-heading">
+    <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-3">
+        <h2 id="platform-trend-heading" class="h5 mb-0">@_localization["PlatformRequestTrend"]</h2>
+        <div class="btn-group" aria-label="@_localization["PlatformTrendPeriod"]">
+            @foreach (var period in new[] { 30, 90 })
+            {
+                <a asp-action="Index" asp-route-days="@period" aria-current="@(days == period ? "page" : null)"
+                   class="btn btn-sm @(days == period ? "btn-primary" : "btn-outline-primary")">@period @_localization["ClinicSubscriptionDays"]</a>
+            }
         </div>
-    }
-    @if (Model.RequestsPage > 1 || requests.Count > 25)
-    {
-        <nav class="card-footer d-flex gap-2" aria-label="@_localization["ClinicRequests"]">
-            @if (Model.RequestsPage > 1)
-            {
-                <a asp-action="Index" asp-route-requestsPage="@(Model.RequestsPage - 1)" asp-route-clinicsPage="@Model.ClinicsPage"
-                   class="btn btn-sm btn-label-secondary">@_localization["ClinicPreviousPage"]</a>
-            }
-            @if (requests.Count > 25)
-            {
-                <a asp-action="Index" asp-route-requestsPage="@(Model.RequestsPage + 1)" asp-route-clinicsPage="@Model.ClinicsPage"
-                   class="btn btn-sm btn-label-primary">@_localization["ClinicNextPage"]</a>
-            }
-        </nav>
-    }
+    </div>
+    <div class="card-body">
+        @if (Model.Trend.All(point => point.Submitted == 0 && point.Approved == 0))
+        {
+            <p class="text-body-secondary mb-0">@_localization["NoDataInPeriod"]</p>
+        }
+        else
+        {
+            <div id="platform-request-chart" data-points="@trend" data-submitted="@_localization["PlatformSubmitted"]"
+                 data-approved="@_localization["ClinicRequestApproved"]"></div>
+        }
+    </div>
 </section>
 
-<section class="card" aria-labelledby="clinics-title">
-    <div class="card-header"><h2 id="clinics-title" class="h5 mb-0">@_localization["PlatformClinics"]</h2></div>
-    @if (clinics.Count == 0)
+<section class="card" aria-labelledby="platform-reminders-heading">
+    <div class="card-header"><h2 id="platform-reminders-heading" class="h5 mb-0">@_localization["PlatformSubscriptionFollowUp"]</h2></div>
+    @if (Model.Reminders.Count == 0)
     {
-        <p class="px-5 pb-5 mb-0 text-body-secondary">@_localization["ClinicNoClinics"]</p>
+        <p class="px-4 pb-4 mb-0 text-body-secondary">@_localization["PlatformNoReminders"]</p>
     }
     else
     {
         <div class="table-responsive">
             <table class="table align-middle">
-                <thead>
-                    <tr>
-                        <th scope="col">@_localization["OnboardingClinicName"]</th>
-                        <th scope="col">@_localization["ClinicSlug"]</th>
-                        <th scope="col">@_localization["Status"]</th>
-                        <th scope="col"><span class="visually-hidden">@_localization["Details"]</span></th>
-                    </tr>
-                </thead>
+                <thead><tr>
+                    <th scope="col">@_localization["OnboardingClinicName"]</th>
+                    <th scope="col">@_localization["ClinicSubscriptionPlan"]</th>
+                    <th scope="col">@_localization["Status"]</th>
+                    <th scope="col">@_localization["ClinicSubscriptionEnd"]</th>
+                </tr></thead>
                 <tbody>
-                    @foreach (var clinic in clinics.Take(25))
+                    @foreach (var reminder in Model.Reminders)
                     {
-                        var waiting = clinic.InvitationExpiresAtUtc.HasValue && !clinic.ActivatedAtUtc.HasValue;
-                        var loginPath = Portal.ApplicationPath.Add($"/clinic/{clinic.Slug}/login");
+                        var inGrace = reminder.EndsOn <= today;
                         <tr>
-                            <th scope="row" class="fw-semibold text-break">@clinic.Name</th>
-                            <td><a href="@loginPath"><bdi>@clinic.Slug</bdi></a></td>
-                            <td>
-                                <span class="badge @(waiting ? "bg-label-warning" : "bg-label-success")">
-                                    @_localization[waiting ? "ClinicWaitingActivation" : "Active"]
-                                </span>
-                            </td>
-                            <td class="text-end">
-                                @if (waiting)
-                                {
-                                    <form asp-action="Reissue" asp-route-id="@clinic.Id" method="post">
-                                        <button type="submit" class="btn btn-sm btn-label-secondary">@_localization["ClinicNewInvitation"]</button>
-                                    </form>
-                                }
-                            </td>
+                            <th scope="row"><a asp-action="Clinics" asp-route-search="@reminder.Slug">@reminder.ClinicName</a></th>
+                            <td>@reminder.PlanName</td>
+                            <td><span class="badge @(inGrace ? "bg-label-warning" : "bg-label-primary")">
+                                @_localization[inGrace ? "ClinicSubscriptionGrace" : "PlatformEndingStatus"]
+                            </span></td>
+                            <td><bdi>@reminder.EndsOn.ToString("dd/MM/yyyy")</bdi></td>
                         </tr>
                     }
                 </tbody>
             </table>
         </div>
-    }
-    @if (Model.ClinicsPage > 1 || clinics.Count > 25)
-    {
-        <nav class="card-footer d-flex gap-2" aria-label="@_localization["PlatformClinics"]">
-            @if (Model.ClinicsPage > 1)
-            {
-                <a asp-action="Index" asp-route-requestsPage="@Model.RequestsPage" asp-route-clinicsPage="@(Model.ClinicsPage - 1)"
-                   class="btn btn-sm btn-label-secondary">@_localization["ClinicPreviousPage"]</a>
-            }
-            @if (clinics.Count > 25)
-            {
-                <a asp-action="Index" asp-route-requestsPage="@Model.RequestsPage" asp-route-clinicsPage="@(Model.ClinicsPage + 1)"
-                   class="btn btn-sm btn-label-primary">@_localization["ClinicNextPage"]</a>
-            }
-        </nav>
     }
 </section>
 
 @section Scripts {
-    <partial name="_ValidationScriptsPartial" />
+    <script src="~/assets/vendor/libs/apex-charts/apexcharts.js"></script>
+    <script src="~/js/platform-overview.js" asp-append-version="true"></script>
 }

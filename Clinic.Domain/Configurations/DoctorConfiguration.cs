@@ -41,7 +41,8 @@ public class DoctorConfiguration : IEntityTypeConfiguration<Doctor>
         // One Doctor → Many Appointments
         builder.HasMany(d => d.Appointments)
             .WithOne(a => a.Doctor)
-            .HasForeignKey(a => a.DoctorId)
+            .HasForeignKey(a => new { a.ClinicId, a.DoctorId })
+            .HasPrincipalKey(d => new { d.ClinicId, d.Id })
             .OnDelete(DeleteBehavior.Restrict);
 
         // One Doctor → Many Visits

@@ -1,7 +1,12 @@
 ﻿@model IEnumerable<UserViewModel>
 @inject Microsoft.AspNetCore.Antiforgery.IAntiforgery antiforgery
+@inject Clinic.Web.Middlewares.ClinicPortalScope Portal
+@inject Clinic.Application.Services.IClinicSubscriptionAccess Subscription
 @{
-    ViewBag.Title = _localization["Users"];
+    var title = _localization[Portal.Enabled ? "ClinicAssistants" : "Users"];
+    ViewBag.Title = title;
+    var canManageStaff = !Portal.Enabled ||
+        (await Subscription.GetStatusAsync(Context.RequestAborted))?.State != ClinicSubscriptionState.Expired;
 }
 
 <div class="card">
@@ -27,13 +32,16 @@
         </table>
     </div>
 </div>
-<div id="create-button-data"
-     data-address=@_localization["Users"]
-     data-title=@_localization["AddNew"]
-     data-url="@Url.Action("Create", "Users")"
-     data-label="@_localization["AddUser"]"
-     data-mode="modal">
-</div>
+@if (canManageStaff)
+{
+    <div id="create-button-data"
+         data-address="@title"
+         data-title="@_localization[Portal.Enabled ? "ClinicAddAssistant" : "AddNew"]"
+         data-url="@Url.Action("Create", "Users")"
+         data-label="@_localization[Portal.Enabled ? "ClinicAddAssistant" : "AddUser"]"
+         data-mode="modal">
+    </div>
+}
 
 <input type="hidden" name="__RequestVerificationToken" value="@antiforgery.GetAndStoreTokens(Context).RequestToken" />
 

@@ -1,16 +1,22 @@
 @model List<AppointmentViewModel>
 @inject Microsoft.AspNetCore.Antiforgery.IAntiforgery antiforgery
+@inject Clinic.Web.Middlewares.ClinicPortalScope Portal
+@inject Clinic.Application.Services.IClinicSubscriptionAccess Subscription
 @{
     ViewBag.Title = _localization["Queue"];
+    var canWorkQueue = await Subscription.GetAsync(ClinicPlanModule.ClinicalRecords, Context.RequestAborted) == ClinicModuleAccess.Full;
 }
 
 <div class="card">
     <div class="card-body">
         <div class="d-flex justify-content-between align-items-center mb-4">
             <h5 class="card-title mb-0">@_localization["PatientQueue"]</h5>
+            @if (canWorkQueue)
+            {
             <button id="callNextBtn" class="btn btn-primary">
                 <i class="bx bx-right-arrow-alt"></i> @_localization["CallNext"]
             </button>
+            }
         </div>
 
         <div id="queueContainer">
@@ -35,19 +41,19 @@
                                 </div>
                             </div>
                             <div class="d-flex gap-2">
-                                @if (appointment.Status == AppointmentStatus.InProgress)
+                                @if (canWorkQueue && appointment.Status == AppointmentStatus.InProgress)
                                 {
                                     <button class="btn btn-sm btn-label-warning skip-btn" data-id="@appointment.Id">
                                         @_localization["Skip"]
                                     </button>
                                 }
-                                @if (appointment.Status == AppointmentStatus.InProgress)
+                                @if (canWorkQueue && appointment.Status == AppointmentStatus.InProgress)
                                 {
                                     <a asp-action="Checkup" asp-controller="Visits" asp-route-appointmentId="@appointment.Id" class="btn btn-sm btn-label-primary">
                                         @_localization["GoCheckup"]
                                     </a>
                                 }
-                                @if (appointment.Status == AppointmentStatus.Skipped)
+                                @if (canWorkQueue && appointment.Status == AppointmentStatus.Skipped)
                                 {
                                     <button type="button" class="btn btn-sm btn-label-primary resume-btn" data-id="@appointment.Id">@_localization["ResumePatient"]</button>
                                 }
@@ -70,6 +76,8 @@
         $(function () {
             const antiforgeryToken = $('#antiforgeryToken').val();
             const doctorId = @(ViewBag.DoctorId ?? 0);
+            const checkupUrl = '@Url.Action("Checkup", "Visits")';
+            const canWorkQueue = @(canWorkQueue ? "true" : "false");
 
             function refreshQueue() {
                 $.get('@Url.Action("GetQueue", "Appointments")', function (data) {
@@ -101,7 +109,7 @@
                         <button class="btn btn-sm btn-label-warning skip-btn" data-id="${appointment.id}">
                             @_localization["Skip"]
                         </button>
-                        <a href="/Visits/Checkup?appointmentId=${appointment.id}" class="btn btn-sm btn-label-primary">@_localization["GoCheckup"]</a>
+                        <a href="${checkupUrl}?appointmentId=${appointment.id}" class="btn btn-sm btn-label-primary">@_localization["GoCheckup"]</a>
                     `;
                 } else if (appointment.status === 7) { // Skipped
                     statusBadge = '<span class="badge status-badge" data-status="Skipped">@_localization["Skipped"]</span>';
@@ -122,7 +130,7 @@
                                     </div>
                                 </div>
                                 <div class="d-flex gap-2">
-                                    ${actionButtons}
+                                    ${canWorkQueue ? actionButtons : ''}
                                 </div>
                             </div>
                         </div>
@@ -152,7 +160,7 @@
                         url: '@Url.Action("Resume", "Appointments")', type: 'POST',
                         data: { __RequestVerificationToken: antiforgeryToken, id: $(this).data('id') },
                         success: function (result) {
-                            window.location.href = '/Visits/Checkup?appointmentId=' + result.appointmentId;
+                            window.location.href = checkupUrl + '?appointmentId=' + result.appointmentId;
                         },
                         error: showErrorMessage
                     });
@@ -167,7 +175,7 @@
                     data: { __RequestVerificationToken: antiforgeryToken },
                     success: function (result) {
                         if (result.success) {
-                            window.location.href = '/Visits/Checkup?appointmentId=' + result.appointmentId;
+                            window.location.href = checkupUrl + '?appointmentId=' + result.appointmentId;
                         } else {
                             refreshQueue();
                         }
@@ -180,7 +188,7 @@
             attachEventListeners();
 
             // Initialize SignalR connection for real-time queue updates
-            if (doctorId > 0 && window.signalR) {
+            if (@(!Portal.Enabled ? "true" : "false") && doctorId > 0 && window.signalR) {
                 const connection = new signalR.HubConnectionBuilder()
                     .withUrl('/appointmentHub')
                     .withAutomaticReconnect()

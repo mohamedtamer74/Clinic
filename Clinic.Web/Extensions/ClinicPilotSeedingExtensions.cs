@@ -13,7 +13,6 @@ public static class ClinicPilotSeedingExtensions
         if (string.IsNullOrWhiteSpace(firstPassword) && string.IsNullOrWhiteSpace(secondPassword) && string.IsNullOrWhiteSpace(platformPassword))
             return;
 
-        await EnsureOnboardingRolesAsync(app.Services);
         await SeedAccountAsync(app.Services, firstPassword, "al-shifa", "عيادة الشفاء");
         await SeedAccountAsync(app.Services, secondPassword, "al-noor", "عيادة النور");
         await SeedAccountAsync(app.Services, platformPassword);
@@ -23,12 +22,12 @@ public static class ClinicPilotSeedingExtensions
     {
         var username = app.Configuration["Tenancy:PlatformAdmin:Username"];
         var password = app.Configuration["Tenancy:PlatformAdmin:Password"];
+        await EnsureOnboardingRolesAsync(app.Services);
         if (string.IsNullOrWhiteSpace(username) && string.IsNullOrWhiteSpace(password))
             return;
         if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(password))
             throw new InvalidOperationException("Platform administrator bootstrap requires a username and password.");
 
-        await EnsureOnboardingRolesAsync(app.Services);
         await SeedAccountAsync(app.Services, password, platformUsername: username.Trim());
     }
 
@@ -36,7 +35,7 @@ public static class ClinicPilotSeedingExtensions
     {
         await using var serviceScope = services.CreateAsyncScope();
         var roles = serviceScope.ServiceProvider.GetRequiredService<RoleManager<Role>>();
-        foreach (var name in new[] { AppRoles.Admin, AppRoles.PlatformAdmin })
+        foreach (var name in new[] { AppRoles.Admin, AppRoles.Assistant, AppRoles.Doctor, AppRoles.PlatformAdmin })
         {
             if (await roles.RoleExistsAsync(name))
                 continue;

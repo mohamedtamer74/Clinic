@@ -239,7 +239,7 @@ var ServerDataTable = (function () {
             select.className = 'form-select';
             select.id = $table.attr('id') + '_length';
             select.setAttribute('aria-controls', $table.attr('id'));
-            [10, 50, 100, -1].forEach(function (length) {
+            (options.pagedOnly ? [10, 50, 100] : [10, 50, 100, -1]).forEach(function (length) {
                 select.add(new Option(length === -1 ? 'All' : length, length));
             });
             select.value = selectedLength;
@@ -303,6 +303,7 @@ var ServerDataTable = (function () {
                 serverSide: true,
                 lengthMenu: [[10, 50, 100, -1], [10, 50, 100, 'All']],
                 pageLength: virtualMode ? 50 : selectedLength,
+                search: { search: options.initialSearch || "" },
                 lengthChange: false,
                 deferRender: true,
                 autoWidth: !virtualMode && options.autoWidth !== false,

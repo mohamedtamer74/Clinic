@@ -1,0 +1,34 @@
+@inject Clinic.Application.Services.IClinicSubscriptionAccess Subscription
+@{
+    var subscription = await Subscription.GetStatusAsync(Context.RequestAborted);
+    var style = subscription?.State switch
+    {
+        ClinicSubscriptionState.Active => "bg-label-success",
+        ClinicSubscriptionState.Grace => "bg-label-warning",
+        ClinicSubscriptionState.Expired => "bg-label-danger",
+        _ => "bg-label-secondary"
+    };
+}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3" aria-label="@_localization["ClinicSubscriptionPlan"]">
+    @if (subscription is not null)
+    {
+        <span class="fw-semibold"><bdi>@subscription.PlanName</bdi></span>
+        <span class="badge @style">@_localization[$"ClinicSubscription{subscription.State}"]</span>
+        <span class="small text-body-secondary">
+            @if (subscription.State == ClinicSubscriptionState.Scheduled)
+            {
+                @_localization["ClinicSubscriptionStart"]
+                <time datetime="@subscription.StartsOn.ToString("yyyy-MM-dd")">@subscription.StartsOn.ToString("d")</time>
+            }
+            else
+            {
+                @_localization["ClinicSubscriptionEnd"]
+                <time datetime="@subscription.EndsOnExclusive.ToString("yyyy-MM-dd")">@subscription.EndsOnExclusive.ToString("d")</time>
+            }
+        </span>
+    }
+    else
+    {
+        <span class="badge @style">@_localization["ClinicSubscriptionUnassigned"]</span>
+    }
+</div>

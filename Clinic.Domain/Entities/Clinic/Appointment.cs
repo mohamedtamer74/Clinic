@@ -2,8 +2,10 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Clinic.Domain.Entities;
 
-public class Appointment : EntityBase
+public class Appointment : EntityBase, Clinic.Domain.Interfaces.IClinicOwnedData
 {
+    public int ClinicId { get; set; }
+
     [ConcurrencyCheck]
     public Guid Version { get; set; } = Guid.NewGuid();
 

@@ -6,16 +6,19 @@ namespace Clinic.Application.Services;
 public class DashboardService : IDashboardService
 {
     private readonly IUnitOfWork _unitOfWork;
+    private readonly IClinicDataScope _clinicScope;
 
-    public DashboardService(IUnitOfWork unitOfWork)
+    public DashboardService(IUnitOfWork unitOfWork, IClinicDataScope clinicScope)
     {
         _unitOfWork = unitOfWork;
+        _clinicScope = clinicScope;
     }
 
     public async Task<DashboardViewModel> GetDashboardDataAsync(int? doctorId = null, DateTime? startDate = null, DateTime? endDate = null, CancellationToken cancellationToken = default)
     {
         // ── Selected period (defaults to today) ──────────────────────────────
-        var start = (startDate ?? DateTime.UtcNow.Date).Date;
+        var legacyClinic = _clinicScope.ClinicId == ClinicTenant.LegacyClinicId;
+        var start = (startDate ?? (legacyClinic ? DateTime.UtcNow.Date : ClinicBookingCalendar.Now.Date)).Date;
         var end = (endDate ?? start).Date;
         if (end < start)
         {
@@ -24,10 +27,8 @@ public class DashboardService : IDashboardService
 
         // ── Previous period of the same length (for comparison) ──────────────
         var periodDays = (end - start).Days + 1;
-        var previousEnd = start.AddDays(-1);
-        var previousStart = previousEnd.AddDays(-(periodDays - 1));
-
-        var periodEndExclusive = end.AddDays(1);
+        var previousStart = start.AddDays(-Math.Min(periodDays, (start - DateTime.MinValue).Days));
+        var periodEndExclusive = end == DateTime.MaxValue.Date ? DateTime.MaxValue : end.AddDays(1);
 
 
         var appointmentRepo = _unitOfWork.Repository<Appointment>();
@@ -66,7 +67,7 @@ public class DashboardService : IDashboardService
             .ToDictionaryAsync(period => period.Current, cancellationToken);
         var current = periods.GetValueOrDefault(true);
         var previous = periods.GetValueOrDefault(false);
-        var financialPeriods = await datedInvoices.GroupBy(i => i.Date >= start)
+        var financialPeriods = legacyClinic ? await datedInvoices.GroupBy(i => i.Date >= start)
             .Select(group => new
             {
                 Current = group.Key,
@@ -75,14 +76,14 @@ public class DashboardService : IDashboardService
                 Refunded = group.Count(i => i.Status == InvoiceStatus.Refunded),
                 Revenue = group.Sum(i => i.PaidAmount),
                 NetRevenue = group.Sum(i => i.PaidAmount - i.RefundedAmount)
-            }).ToDictionaryAsync(period => period.Current, cancellationToken);
-        var currentMoney = financialPeriods.GetValueOrDefault(true);
-        var previousMoney = financialPeriods.GetValueOrDefault(false);
+            }).ToDictionaryAsync(period => period.Current, cancellationToken) : null;
+        var currentMoney = financialPeriods?.GetValueOrDefault(true);
+        var previousMoney = financialPeriods?.GetValueOrDefault(false);
         // ── Average Waiting Time (completed visits that checked in) ──────────
-        var completedAppointments = await appointmentsQuery
+        var completedAppointments = legacyClinic ? await appointmentsQuery
             .Where(a => a.Status == AppointmentStatus.Completed && a.CheckInTime.HasValue && a.Visit != null)
             .Select(a => new { CheckIn = a.CheckInTime.Value, VisitStart = a.Visit.VisitDate })
-            .ToListAsync(cancellationToken);
+            .ToListAsync(cancellationToken) : [];
 
         var averageWaitingTimeMinutes = completedAppointments.Count > 0
             ? completedAppointments.Average(a => (a.VisitStart - a.CheckIn).TotalMinutes)
@@ -97,7 +98,7 @@ public class DashboardService : IDashboardService
             .OrderBy(h => h.Hour)
             .ToListAsync(cancellationToken);
 
-        var hourlyRevenue = await datedInvoices.Where(invoice => invoice.Date >= start)
+        var hourlyRevenue = legacyClinic ? await datedInvoices.Where(invoice => invoice.Date >= start)
             .GroupBy(i => i.Date.Hour)
             .Select(g => new HourlyRevenueViewModel
             {
@@ -105,7 +106,7 @@ public class DashboardService : IDashboardService
                 Revenue = g.Sum(i => i.PaidAmount - i.RefundedAmount)
             })
             .OrderBy(h => h.Hour)
-            .ToListAsync(cancellationToken);
+            .ToListAsync(cancellationToken) : [];
 
         var statusDistribution = await appointmentsQuery
             .GroupBy(a => a.Status)

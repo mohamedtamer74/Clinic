@@ -1,5 +1,9 @@
 @model Invoice
-@{ ViewBag.Title = _localization["InvoiceHistory"]; }
+@inject Clinic.Application.Services.IClinicSubscriptionAccess Subscription
+@{
+    ViewBag.Title = _localization["InvoiceHistory"];
+    var canWrite = await Subscription.GetAsync(ClinicPlanModule.Billing, Context.RequestAborted) == ClinicModuleAccess.Full;
+}
 <div class="card">
     <div class="card-body">
         <h4>@_localization["InvoiceHistory"] #@Model.Id — @Model.Patient.Name</h4>
@@ -40,7 +44,7 @@
                 </table>
             </div>
         }
-        @if (Model.Status == InvoiceStatus.Unpaid && Model.DeviceBooking?.Status is DeviceBookingStatus.Confirmed or DeviceBookingStatus.Completed)
+        @if (canWrite && Model.Status == InvoiceStatus.Unpaid && Model.DeviceBooking?.Status is (DeviceBookingStatus.Confirmed or DeviceBookingStatus.Completed))
         {
             <form asp-action="MarkAsPaid" method="post" class="mb-4">
                 <input type="hidden" name="id" value="@Model.Id" />
@@ -48,7 +52,7 @@
                 <button type="submit" class="btn btn-success">@_localization["DeviceCollectPayment"] (@Model.NetAmount.ToString("N2"))</button>
             </form>
         }
-        @if (Model.Status == InvoiceStatus.RefundPending && Model.RefundDue > 0)
+        @if (canWrite && Model.Status == InvoiceStatus.RefundPending && Model.RefundDue > 0)
         {
             <form asp-action="MarkAsRefunded" method="post" class="mb-4">
                 @Html.AntiForgeryToken()

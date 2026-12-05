@@ -5,7 +5,7 @@ function initDoctorsIndex(options) {
 
     // ── Details Offcanvas ───────────────────────────────────────────────
     $(document).on('click', '.js-show-details', function () {
-        var id = $(this).data('id');
+        var url = $(this).data('url');
         var name = $(this).find('.fw-semibold').text().trim();
         var offcanvas = new bootstrap.Offcanvas(document.getElementById('doctorDetailsOffcanvas'));
 
@@ -16,7 +16,7 @@ function initDoctorsIndex(options) {
 
         offcanvas.show();
 
-        $.get('/Doctors/DetailsPartial/' + id, function (html) {
+        $.get(url, function (html) {
             $('#doctorDetailsBody').html(html);
         }).fail(function () {
             $('#doctorDetailsBody').html(
@@ -90,7 +90,7 @@ function initDoctorsIndex(options) {
             encodeURIComponent($('input[name="__RequestVerificationToken"]').val());
 
         $.ajax({
-            url: $form.attr('action') || '/Doctors/AddSchedule',
+            url: $form.attr('action'),
             type: 'POST',
             data: formData,
             success: function (res) {
@@ -117,7 +117,7 @@ function initDoctorsIndex(options) {
         $btn.prop('disabled', true);
 
         $.ajax({
-            url: $btn.data('url') || '/Doctors/DeleteSchedule',
+            url: $btn.data('url'),
             type: 'POST',
             data: {
                 id: $btn.data('id'),

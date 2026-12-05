@@ -14,8 +14,10 @@ public static class InfrastractureServiceExtensions
         services.AddScoped<IClinicDataScope>(sp => sp.GetRequiredService<ClinicPortalScope>());
         services.AddScoped<IClinicOnboarding, ClinicOnboarding>();
         services.AddScoped<IClinicPlanCatalog, ClinicPlanCatalog>();
+        services.AddScoped<IClinicSubscriptionAccess, ClinicSubscriptionAccess>();
         services.AddSingleton(TimeProvider.System);
-        services.AddScoped<IClinicBookingScope>(_ => new SingleClinicBookingScope(1));
+        services.AddScoped<IClinicBookingScope>(sp => new ClinicBookingScope(
+            sp.GetRequiredService<IClinicDataScope>().ClinicId.GetValueOrDefault()));
         services.AddScoped<IClinicBookingConfiguration, ClinicBookingConfiguration>();
         services.AddScoped<IClinicBookingForceOperations, ClinicBookingForceOperations>();
         services.AddScoped(typeof(IBaseRepository<>), typeof(BaseRepository<>));
@@ -23,7 +25,7 @@ public static class InfrastractureServiceExtensions
 
         return services;
     }
-    private sealed record SingleClinicBookingScope(int ClinicId) : IClinicBookingScope;
+    private sealed record ClinicBookingScope(int ClinicId) : IClinicBookingScope;
 
     public static IServiceCollection AddServiceDependencies(this IServiceCollection services)
     {

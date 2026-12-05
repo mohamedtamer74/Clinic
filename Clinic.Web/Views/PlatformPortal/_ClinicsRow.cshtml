@@ -1,0 +1,39 @@
+@model Clinic.Application.Services.PlatformClinicItem
+@inject Clinic.Web.Middlewares.ClinicPortalScope Portal
+@{
+    var waiting = Model.InvitationExpiresAtUtc.HasValue && !Model.ActivatedAtUtc.HasValue;
+    var loginPath = Portal.ApplicationPath.Add($"/clinic/{Model.Slug}/login");
+}
+<tr>
+    <th scope="row" class="fw-semibold text-break">@Model.Name</th>
+    <td><a href="@loginPath"><bdi>@Model.Slug</bdi></a></td>
+    <td>
+        <span class="badge @(waiting ? "bg-label-warning" : "bg-label-success")">
+            @_localization[waiting ? "ClinicWaitingActivation" : "Active"]
+        </span>
+    </td>
+    <td>
+        @if (Model.PlanName is null)
+        {
+            <a asp-action="AssignSubscription" asp-route-id="@Model.Id" class="btn btn-sm btn-label-primary">
+                @_localization["ClinicSubscriptionAssign"]
+            </a>
+        }
+        else
+        {
+            <span class="badge bg-label-primary">@Model.PlanName</span>
+        }
+    </td>
+    <td>@(Model.Period is { } period ? _localization[$"ClinicPlan{period}"].Value : "—")</td>
+    <td><bdi>@(Model.StartsOn?.ToString("dd/MM/yyyy") ?? "—")</bdi></td>
+    <td><bdi>@(Model.EndsOnExclusive?.ToString("dd/MM/yyyy") ?? "—")</bdi></td>
+    <td>@(Model.GraceDays?.ToString() ?? "—") @if (Model.GraceDays.HasValue) { @_localization["ClinicSubscriptionDays"] }</td>
+    <td class="text-end">
+        @if (waiting)
+        {
+            <form asp-action="Reissue" asp-route-id="@Model.Id" method="post">
+                <button type="submit" class="btn btn-sm btn-label-secondary">@_localization["ClinicNewInvitation"]</button>
+            </form>
+        }
+    </td>
+</tr>

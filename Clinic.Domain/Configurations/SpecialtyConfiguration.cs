@@ -10,7 +10,8 @@ public class SpecialtyConfiguration : IEntityTypeConfiguration<Specialty>
         // One Specialty → Many Doctors
         builder.HasMany(s => s.Doctors)
             .WithOne(d => d.Specialty)
-            .HasForeignKey(d => d.SpecialtyId)
+            .HasForeignKey(d => new { d.ClinicId, d.SpecialtyId })
+            .HasPrincipalKey(s => new { s.ClinicId, s.Id })
             .OnDelete(DeleteBehavior.Restrict);
     }
 }

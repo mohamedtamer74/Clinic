@@ -49,10 +49,17 @@ namespace Clinic.Infrastructure.Repositories
 
 
         public async Task AddAsync(T entity)
-        => await _context.Set<T>().AddAsync(entity);
+        {
+            _context.SetClinicOnNewRecord(entity);
+            await _context.Set<T>().AddAsync(entity);
+        }
 
         public async Task AddAsync(List<T> entity)
-        => await _context.Set<T>().AddRangeAsync(entity);
+        {
+            foreach (var record in entity)
+                _context.SetClinicOnNewRecord(record);
+            await _context.Set<T>().AddRangeAsync(entity);
+        }
 
         public void Update(T entity)
             => _context.Set<T>().Update(entity);

@@ -1,6 +1,6 @@
 namespace Clinic.Domain.Interfaces;
 
-public interface IClinicOwnedPatientData
+public interface IClinicOwnedData
 {
     int ClinicId { get; set; }
 }

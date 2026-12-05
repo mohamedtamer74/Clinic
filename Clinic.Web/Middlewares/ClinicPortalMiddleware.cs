@@ -1,4 +1,5 @@
 using Clinic.Web.Controllers;
+using Clinic.Web.Controllers.Prescriptions;
 using Microsoft.AspNetCore.Mvc.Controllers;
 
 namespace Clinic.Web.Middlewares;
@@ -27,7 +28,7 @@ public sealed class ClinicPortalMiddleware(RequestDelegate next)
             }
 
             var portalPath = context.Request.PathBase.Add("/clinic" + segment);
-            var portalRequest = new PathString(separator < 0 || separator == path.Length - 1 ? "/Patients" : path[separator..]);
+            var portalRequest = new PathString(separator < 0 || separator == path.Length - 1 ? "/Home" : path[separator..]);
             if (IsPublicAsset(portalRequest))
             {
                 context.Request.PathBase = portalPath;
@@ -75,7 +76,38 @@ public sealed class ClinicPortalMiddleware(RequestDelegate next)
                     controller != typeof(ClinicRequestsController) && controller != typeof(ClinicActivationController)
                 : scope.IsPlatform ? controller == typeof(AuthenticationController) || controller == typeof(PlatformPortalController) || controller == typeof(ClinicPlansController)
                 : scope.Clinic is null ? controller == typeof(ClinicRequestsController)
-                : controller == typeof(AuthenticationController) || controller == typeof(PatientsController) || controller == typeof(ClinicActivationController);
+                : controller == typeof(AuthenticationController) || controller == typeof(PatientsController) || controller == typeof(ClinicActivationController)
+                    || controller == typeof(HomeController) && action.ActionName == nameof(HomeController.Index)
+                    || controller == typeof(DashboardController)
+                    || controller == typeof(ProfileController) && action.ActionName is nameof(ProfileController.Me) or nameof(ProfileController.EditProfile)
+                    || controller == typeof(DoctorsController) || controller == typeof(SpecialtiesController)
+                    || controller == typeof(UsersController) && action.ActionName is
+                        nameof(UsersController.Index) or nameof(UsersController.Create) or nameof(UsersController.Edit) or
+                        nameof(UsersController.Delete) or nameof(UsersController.Restore) or
+                        nameof(UsersController.AllowUserName) or nameof(UsersController.AllowPhoneNumber)
+                    || controller == typeof(ReportsController) && action.ActionName is
+                        nameof(ReportsController.AppointmentsReport) or nameof(ReportsController.AppointmentsList)
+                    || controller == typeof(InvoicesController) && action.ActionName is
+                        nameof(InvoicesController.Index) or nameof(InvoicesController.List) or nameof(InvoicesController.Create) or
+                        nameof(InvoicesController.GetDoctorsForFilter) or nameof(InvoicesController.GetPatientAppointments) or
+                        nameof(InvoicesController.MarkAsPaid) or nameof(InvoicesController.MarkAsRefunded) or
+                        nameof(InvoicesController.History) or nameof(InvoicesController.Export)
+                    || controller == typeof(VisitsController) && action.ActionName is
+                        nameof(VisitsController.Index) or nameof(VisitsController.List) or nameof(VisitsController.Details) or
+                        nameof(VisitsController.Checkup) or nameof(VisitsController.GetDoctorsForFilter)
+                    || controller == typeof(PrescriptionsController) && action.ActionName is
+                        nameof(PrescriptionsController.Index) or nameof(PrescriptionsController.List) or
+                        nameof(PrescriptionsController.Print) or nameof(PrescriptionsController.Create) or
+                        nameof(PrescriptionsController.GetDoctorsForFilter)
+                    || controller == typeof(ClinicSetupController) && action.ActionName is nameof(ClinicSetupController.Index) or nameof(ClinicSetupController.Save)
+                    || controller == typeof(AppointmentsController) && action.ActionName is
+                        nameof(AppointmentsController.Index) or nameof(AppointmentsController.List) or nameof(AppointmentsController.Details) or
+                        nameof(AppointmentsController.Create) or nameof(AppointmentsController.GetAvailableDays) or nameof(AppointmentsController.GetAvailableTimes) or
+                        nameof(AppointmentsController.GetDoctorsForFilter) or nameof(AppointmentsController.SearchByPhone) or
+                        nameof(AppointmentsController.SearchPhoneModal) or nameof(AppointmentsController.Cancel) or nameof(AppointmentsController.Reschedule) or
+                        nameof(AppointmentsController.CheckIn) or nameof(AppointmentsController.Queue) or nameof(AppointmentsController.GetQueue) or
+                        nameof(AppointmentsController.CallNext) or nameof(AppointmentsController.Skip) or nameof(AppointmentsController.Resume) or
+                        nameof(AppointmentsController.MarkAsNoShow);
             if (!allowed)
             {
                 context.Response.StatusCode = StatusCodes.Status404NotFound;

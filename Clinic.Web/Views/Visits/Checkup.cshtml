@@ -1,4 +1,6 @@
 @model VisitFormViewModel
+@inject Clinic.Web.Middlewares.ClinicPortalScope Portal
+@inject Clinic.Application.Services.IClinicSubscriptionAccess Subscription
 @{
     ViewBag.Title = _localization["Checkup"];
 }
@@ -80,12 +82,15 @@
                     <span asp-validation-for="Notes" class="text-danger"></span>
                 </div>
 
+                @if (await Subscription.GetAsync(ClinicPlanModule.Billing, Context.RequestAborted) == ClinicModuleAccess.Full)
+                {
                 <div class="col-md-6 mb-5">
                     <label asp-for="Discount" class="form-label"></label>
                     <input asp-for="Discount" type="number" min="0" step="0.01" placeholder="@_localization[DisplayNames.Discount]" class="form-control" />
                     <small class="text-muted">@_localization["DiscountSettlementHint"]</small>
                     <span asp-validation-for="Discount" class="text-danger"></span>
                 </div>
+                }
 
                 <div class="col-md-6 mb-5">
                     <label asp-for="AllowedDays" class="form-label"></label>
@@ -98,8 +103,11 @@
                 <button type="submit" class="btn btn-primary">
                     @_localization["GoToPrescription"]
                 </button>
-                <button type="submit" name="bookDevice" value="true" class="btn btn-outline-primary">@_localization["VisitSaveAndBookDevice"]</button>
-                <a asp-action="Index" asp-controller="Appointments" class="btn btn-label-secondary">
+                @if (!Portal.Enabled)
+                {
+                    <button type="submit" name="bookDevice" value="true" class="btn btn-outline-primary">@_localization["VisitSaveAndBookDevice"]</button>
+                }
+                <a asp-action="Queue" asp-controller="Appointments" class="btn btn-label-secondary">
                     @_localization["Back"]
                 </a>
             </div>

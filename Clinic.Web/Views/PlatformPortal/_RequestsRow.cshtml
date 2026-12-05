@@ -1,0 +1,34 @@
+@model Clinic.Application.Services.ClinicRequestItem
+<tr>
+    <th scope="row" class="fw-semibold text-break">@Model.Applicant.ClinicName</th>
+    <td class="text-break">
+        <div>@Model.Applicant.OwnerName</div>
+        <small class="text-body-secondary"><bdi>@Model.Applicant.OwnerEmail</bdi></small>
+    </td>
+    <td>
+        @if (Model.Plan is { } plan)
+        {
+            <div class="fw-medium">@plan.Name</div>
+            <small class="text-body-secondary"><bdi>@plan.Price.ToString("0.##") @_localization["Currency"]</bdi></small>
+        }
+        else
+        {
+            <span aria-label="@_localization["ClinicNoRequestedPlan"]">—</span>
+        }
+    </td>
+    <td>
+        <span class="badge @(Model.ApprovedSlug is null ? "bg-label-warning" : "bg-label-success")">
+            @_localization[Model.ApprovedSlug is null ? "ClinicRequestPending" : "ClinicRequestApproved"]
+        </span>
+    </td>
+    <td class="text-end">
+        @if (Model.ApprovedSlug is null)
+        {
+            <button type="button" class="btn btn-sm btn-label-primary js-render-modal"
+                    data-url="@Url.Action("Approve", new { id = Model.Id })"
+                    data-title="@_localization["ClinicApproveRequest"]">
+                @_localization["ClinicApproveRequest"]
+            </button>
+        }
+    </td>
+</tr>

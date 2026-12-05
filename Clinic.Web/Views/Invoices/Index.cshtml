@@ -1,13 +1,15 @@
 
 @inject Microsoft.AspNetCore.Antiforgery.IAntiforgery antiforgery
+@inject Clinic.Application.Services.IClinicSubscriptionAccess Subscription
 @{
     ViewBag.Title = _localization["Invoices"];
+    var canWrite = await Subscription.GetAsync(ClinicPlanModule.Billing, Context.RequestAborted) == ClinicModuleAccess.Full;
 }
 
 <div id="create-button-data"
      data-address="@_localization["Invoices"]"
      data-title="@_localization["AddNewInvoice"]"
-     data-url="@Url.Action("Create", "Invoices")"
+     data-url="@(canWrite ? Url.Action("Create", "Invoices") : null)"
      data-label="@_localization["AddInvoice"]"
      data-mode="modal">
 </div>
@@ -42,7 +44,7 @@
 <div class="card">
     <div class="card-datatable text-nowrap p-2">
         <table id="invoicesTable"
-               class="datatables-server table table-bordered table-responsive"
+               class="datatables-server table table-bordered table-responsive @(!canWrite ? "js-hide-create" : "")"
                data-list-url="@Url.Action("List", "Invoices")"
                data-default-order="4,desc">
             <thead>

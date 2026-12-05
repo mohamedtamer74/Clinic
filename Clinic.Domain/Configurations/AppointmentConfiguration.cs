@@ -17,7 +17,13 @@ public class AppointmentConfiguration : IEntityTypeConfiguration<Appointment>
         // One Patient → Many Appointments
         builder.HasOne(a => a.Patient)
             .WithMany(p => p.Appointments)
-            .HasForeignKey(a => a.PatientId)
+            .HasForeignKey(a => new { a.ClinicId, a.PatientId })
+            .HasPrincipalKey(p => new { p.ClinicId, p.Id })
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne(a => a.Contact).WithMany()
+            .HasForeignKey(a => new { a.ClinicId, a.ContactId })
+            .HasPrincipalKey(c => new { c.ClinicId, c.Id })
             .OnDelete(DeleteBehavior.Restrict);
 
         // One Appointment → One Visit (optional)

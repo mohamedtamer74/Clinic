@@ -30,6 +30,8 @@ public class AppointmentService : IAppointmentService
     private readonly IBaseRepository<DoctorSchedule> _scheduleRepository;
     private readonly AppointmentAvailabilityService _availability;
     private readonly IClinicBookingForceOperations _forceOperations;
+    private readonly IClinicDataScope _clinicScope;
+    private readonly IClinicSubscriptionAccess _subscription;
 
     public AppointmentService(
         IUnitOfWork unitOfWork,
@@ -38,7 +40,8 @@ public class AppointmentService : IAppointmentService
         IBaseRepository<FollowUp> followUpRepository,
         IBaseRepository<DoctorSchedule> scheduleRepository,
         AppointmentAvailabilityService availability,
-        IClinicBookingForceOperations forceOperations)
+        IClinicBookingForceOperations forceOperations,
+        IClinicDataScope clinicScope, IClinicSubscriptionAccess subscription)
     {
         _unitOfWork = unitOfWork;
         _contactRepository = _unitOfWork.Repository<Contact>();
@@ -51,6 +54,8 @@ public class AppointmentService : IAppointmentService
         _scheduleRepository = scheduleRepository;
         _availability = availability;
         _forceOperations = forceOperations;
+        _clinicScope = clinicScope;
+        _subscription = subscription;
     }
 
     public Task<List<AvailableDayDto>> GetAvailableDaysAsync(int doctorId, CancellationToken cancellationToken = default, int? excludeAppointmentId = null) =>
@@ -175,6 +180,7 @@ public class AppointmentService : IAppointmentService
 
         var appointment = new Appointment
         {
+            ClinicId = patient.ClinicId,
             PatientId = viewModel.PatientId,
             ContactId = viewModel.ContactId,
             DoctorId = viewModel.DoctorId,
@@ -183,16 +189,15 @@ public class AppointmentService : IAppointmentService
             SlotDurationMinutes = selection.Duration,
             Type = type,
             Status = AppointmentStatus.Booked,
-            QueueNumber = 0, // Queue number assigned only at check-in
-            Invoice = new Invoice
-            {
-                TotalAmount = totalAmount,
-                PatientId = patient.Id
-            }
+            QueueNumber = 0 // Queue number assigned only at check-in
         };
 
         appointment.SetCreatedOn(currentUserId);
-        appointment.Invoice.RecordIssue(currentUserId);
+        if (await _subscription.GetAsync(ClinicPlanModule.Billing) == ClinicModuleAccess.Full)
+        {
+            appointment.Invoice = new Invoice { TotalAmount = totalAmount, PatientId = patient.Id };
+            appointment.Invoice.RecordIssue(currentUserId);
+        }
 
         await _appointmentRepository.AddAsync(appointment);
         await _unitOfWork.Complete();
@@ -230,8 +235,9 @@ public class AppointmentService : IAppointmentService
         var date = model.AppointmentDate.Date;
         string? error = null;
         AppointmentAvailabilityService.BookingSelection? selection = null;
-        if (appointment == null || !appointment.CanChangeBooking || appointment.Invoice == null ||
-            appointment.Invoice.Status == InvoiceStatus.RefundPending)
+        if (appointment == null || !appointment.CanChangeBooking ||
+            (appointment.Invoice == null && _clinicScope.ClinicId == ClinicTenant.LegacyClinicId) ||
+            appointment.Invoice?.Status == InvoiceStatus.RefundPending)
             error = "CannotReschedule";
         else if (appointment.Version != model.Version)
             error = "WorkflowChanged";
@@ -261,7 +267,7 @@ public class AppointmentService : IAppointmentService
 
         var type = await GetAppointmentTypeAsync(appointment!.PatientId, model.DoctorId, selection!.StartsAt);
         var amount = type == AppointmentType.New ? doctor!.ExaminationPrice : doctor!.FollowUpPrice;
-        if ((appointment.Invoice!.Discount ?? 0m) > amount)
+        if ((appointment.Invoice?.Discount ?? 0m) > amount)
         {
             modelState.AddModelError(string.Empty, _localization["DiscountExceedsNewPrice"]);
             model.PatientId = appointment.PatientId;
@@ -277,7 +283,7 @@ public class AppointmentService : IAppointmentService
         appointment.Status = AppointmentStatus.Booked;
         appointment.QueueNumber = 0;
         appointment.CheckInTime = null;
-        appointment.Invoice.Reprice(amount, userId);
+        appointment.Invoice?.Reprice(amount, userId);
         appointment.SetLastUpdatedOn(userId);
         await _unitOfWork.Complete();
         await transaction.CommitAsync();

@@ -15,8 +15,11 @@ public class AppointmentsController : BaseController<Appointment, AppointmentVie
     private readonly IBaseRepository<Appointment> _appointmentRepository;
     private readonly IHubContext<AppointmentHub> _hubContext;
     private readonly IClinicBookingConfiguration _bookingConfiguration;
+    private readonly IInvoiceService _invoiceService;
+    private readonly IClinicSubscriptionAccess _subscription;
 
-    public AppointmentsController(IServiceProvider _serviceProvider, IStringLocalizer<Appointment> localization, IAppointmentService appointmentService, IBaseRepository<DoctorSchedule> scheduleRepository, IBaseRepository<Appointment> appointmentRepository, IDoctorService doctorService, IHubContext<AppointmentHub> hubContext, IClinicBookingConfiguration bookingConfiguration) : base(_serviceProvider, localization)
+    public AppointmentsController(IServiceProvider _serviceProvider, IStringLocalizer<Appointment> localization, IAppointmentService appointmentService, IBaseRepository<DoctorSchedule> scheduleRepository, IBaseRepository<Appointment> appointmentRepository, IDoctorService doctorService, IHubContext<AppointmentHub> hubContext, IClinicBookingConfiguration bookingConfiguration,
+        IInvoiceService invoiceService, IClinicSubscriptionAccess subscription) : base(_serviceProvider, localization)
     {
         _appointmentService = appointmentService;
         _scheduleRepository = scheduleRepository;
@@ -24,6 +27,19 @@ public class AppointmentsController : BaseController<Appointment, AppointmentVie
         _doctorService = doctorService;
         _hubContext = hubContext;
         _bookingConfiguration = bookingConfiguration;
+        _invoiceService = invoiceService;
+        _subscription = subscription;
+    }
+
+    [HttpPost]
+    [Authorize(Roles = $"{AppRoles.Admin},{AppRoles.Assistant}")]
+    public async Task<IActionResult> CheckIn(int id, CancellationToken cancellationToken)
+    {
+        if (await _subscription.GetAsync(ClinicPlanModule.Billing, cancellationToken) != ClinicModuleAccess.None)
+            return BadRequest(_localization["InvalidInvoice"].Value);
+
+        var result = await _invoiceService.CheckInWithoutInvoiceAsync(id, User.GetUserId(), cancellationToken);
+        return result.Success ? Ok() : BadRequest(_localization[result.Error!].Value);
     }
 
     [HttpGet]

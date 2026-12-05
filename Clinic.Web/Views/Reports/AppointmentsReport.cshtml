@@ -1,4 +1,5 @@
 @inject Microsoft.AspNetCore.Antiforgery.IAntiforgery antiforgery
+@inject Clinic.Web.Middlewares.ClinicPortalScope Portal
 
 @{
     ViewBag.Title = _localization["AppointmentsReport"];
@@ -21,8 +22,8 @@
             <span class="rp-page-sub">@_localization["AppointmentsReportDescription"]</span>
         </div>
     </div>
-    <a href="@Url.Action("Index")" class="btn btn-label-secondary d-flex align-items-center gap-2">
-        <i class="bx bx-undo"></i><span>@_localization["BackToReports"]</span>
+    <a asp-controller="@(Portal.Enabled ? "Home" : "Reports")" asp-action="Index" class="btn btn-label-secondary d-flex align-items-center gap-2">
+        <i class="bx bx-undo"></i><span>@_localization[Portal.Enabled ? "Dashboard" : "BackToReports"]</span>
     </a>
 </div>
 
@@ -134,7 +135,7 @@
     <script>
         $(function () {
             initReportsIndex({
-                getDoctorsUrl: '@Url.Action("GetDoctorsForFilter", "Invoices")',
+                getDoctorsUrl: '@Url.Action("GetDoctorsForFilter", "Appointments")',
                 doctorId: '@ViewBag.DoctorId',
                 tableTitle: '@_localization["AppointmentsReport"]'
             });

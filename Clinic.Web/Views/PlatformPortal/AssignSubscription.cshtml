@@ -1,0 +1,17 @@
+@model ClinicSubscriptionFormViewModel
+@{
+    ViewData["Title"] = _localization["ClinicSubscriptionAssign"];
+}
+<section class="card mx-auto col-12 col-lg-8">
+    <div class="card-body">
+        <h1 class="h4">@_localization["ClinicSubscriptionAssign"]</h1>
+        <form asp-action="AssignSubscription" asp-route-id="@ViewData["ClinicId"]" method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+            @Html.EditorForModel()
+            <div class="d-flex gap-2 mt-5">
+                <button class="btn btn-primary" type="submit">@_localization["save"]</button>
+                <a asp-action="Clinics" class="btn btn-label-secondary">@_localization["Back"]</a>
+            </div>
+        </form>
+    </div>
+</section>

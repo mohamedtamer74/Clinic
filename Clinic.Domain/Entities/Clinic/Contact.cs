@@ -1,6 +1,6 @@
 namespace Clinic.Domain.Entities;
 
-public class Contact : EntityBase, Clinic.Domain.Interfaces.IClinicOwnedPatientData
+public class Contact : EntityBase, Clinic.Domain.Interfaces.IClinicOwnedData
 {
     public int ClinicId { get; set; }
 

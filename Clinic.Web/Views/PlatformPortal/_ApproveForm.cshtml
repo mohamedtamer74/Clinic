@@ -16,6 +16,7 @@
     </div>
     <div class="form-text" id="slug-help">@_localization["ClinicSlugHelp"]</div>
     <span asp-validation-for="Slug" class="text-danger"></span>
+    @Html.EditorFor(model => model.Subscription)
     <div class="modal-footer pt-5">
         <button class="btn btn-primary" type="submit">@_localization["ClinicApproveAndCreate"]</button>
     </div>

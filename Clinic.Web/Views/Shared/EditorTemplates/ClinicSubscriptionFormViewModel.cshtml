@@ -1,0 +1,16 @@
+@model ClinicSubscriptionFormViewModel
+
+<div class="row g-3 mt-3">
+    <div class="col-12 col-md-7">
+        <label asp-for="RevisionId" class="form-label">@_localization["ClinicSubscriptionPlan"]</label>
+        <select asp-for="RevisionId" asp-items="Model.Plans" class="form-select">
+            <option value="">@_localization["ClinicNoRequestedPlan"]</option>
+        </select>
+        <span asp-validation-for="RevisionId" class="text-danger"></span>
+    </div>
+    <div class="col-12 col-md-5">
+        <label asp-for="StartsOn" class="form-label">@_localization["ClinicSubscriptionStart"]</label>
+        <input asp-for="StartsOn" type="date" class="form-control" />
+        <span asp-validation-for="StartsOn" class="text-danger"></span>
+    </div>
+</div>

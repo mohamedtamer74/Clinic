@@ -315,10 +315,12 @@
         byId('kpiInProgress').textContent = fmtInt(model.inProgressToday);
         byId('kpiNoShow').textContent = fmtInt(model.noShowToday);
         byId('kpiCancelled').textContent = fmtInt(model.cancellationCount);
-        byId('kpiRevenue').innerHTML = fmtMoney(model.totalRevenueToday) + ` <small class="fs-6 fw-normal">${i18n.currency}</small>`;
-        byId('kpiNetRevenue').innerHTML = fmtMoney(model.netRevenueToday) + ` <small class="fs-6 fw-normal">${i18n.currency}</small>`;
-        byId('kpiAvgWait').innerHTML = Math.round(model.averageWaitingTimeMinutes || 0) + ` <small class="fs-6 fw-normal">${i18n.minutes}</small>`;
-        byId('kpiPaidInvoices').textContent = fmtInt(model.paidInvoicesToday);
+        if (byId('kpiRevenue')) {
+            byId('kpiRevenue').innerHTML = fmtMoney(model.totalRevenueToday) + ` <small class="fs-6 fw-normal">${i18n.currency}</small>`;
+            byId('kpiNetRevenue').innerHTML = fmtMoney(model.netRevenueToday) + ` <small class="fs-6 fw-normal">${i18n.currency}</small>`;
+            byId('kpiAvgWait').innerHTML = Math.round(model.averageWaitingTimeMinutes || 0) + ` <small class="fs-6 fw-normal">${i18n.minutes}</small>`;
+            byId('kpiPaidInvoices').textContent = fmtInt(model.paidInvoicesToday);
+        }
 
         /* Comparison */
         const cmp = model.comparison || {};
@@ -328,8 +330,10 @@
 
         byId('compPatientsToday').textContent = fmtInt(cmp.totalPatientsToday);
         byId('compPatientsYesterday').textContent = fmtInt(cmp.totalPatientsYesterday);
-        byId('compRevenueToday').textContent = fmtMoney(cmp.revenueToday);
-        byId('compRevenueYesterday').textContent = fmtMoney(cmp.revenueYesterday);
+        if (byId('compRevenueToday')) {
+            byId('compRevenueToday').textContent = fmtMoney(cmp.revenueToday);
+            byId('compRevenueYesterday').textContent = fmtMoney(cmp.revenueYesterday);
+        }
         byId('compCompletedToday').textContent = fmtInt(cmp.completedToday);
         byId('compCompletedYesterday').textContent = fmtInt(cmp.completedYesterday);
 
@@ -341,14 +345,16 @@
         setBar(byId('cmpRevenueBar'), cmp.revenueToday, cmp.revenueYesterday);
         setBar(byId('cmpCompletedBar'), cmp.completedToday, cmp.completedYesterday);
 
-        /* Financial summary */
-        byId('finPaid').textContent = fmtInt(model.paidInvoicesToday);
-        byId('finUnpaid').textContent = fmtInt(model.unpaidInvoicesToday);
-        byId('finRefunded').textContent = fmtInt(model.refundedInvoicesToday);
-        byId('finNet').textContent = Number(model.netRevenueToday || 0).toLocaleString('en-US', { maximumFractionDigits: 0 });
-        byId('finTotal').textContent = fmtInt(
-            (model.paidInvoicesToday || 0) + (model.unpaidInvoicesToday || 0) + (model.refundedInvoicesToday || 0)
-        );
+        if (byId('finPaid')) {
+            /* Financial summary */
+            byId('finPaid').textContent = fmtInt(model.paidInvoicesToday);
+            byId('finUnpaid').textContent = fmtInt(model.unpaidInvoicesToday);
+            byId('finRefunded').textContent = fmtInt(model.refundedInvoicesToday);
+            byId('finNet').textContent = Number(model.netRevenueToday || 0).toLocaleString('en-US', { maximumFractionDigits: 0 });
+            byId('finTotal').textContent = fmtInt(
+                (model.paidInvoicesToday || 0) + (model.unpaidInvoicesToday || 0) + (model.refundedInvoicesToday || 0)
+            );
+        }
 
         /* Charts + lists */
         renderPatientsChart(model.hourlyPatients);
@@ -370,7 +376,8 @@
         if (isDoctor || !doctorFilter) return;
 
         try {
-            const res = await fetch('/api/Dashboard/doctors');
+            const res = await fetch(root.dataset.doctorsUrl);
+            if (!res.ok) return;
             const doctors = await res.json();
 
             suppressFilterChange = true;
@@ -401,7 +408,8 @@
         if (endDate) params.set('endDate', endDate);
 
         try {
-            const res = await fetch('/api/Dashboard?' + params.toString());
+            const res = await fetch(root.dataset.dashboardUrl + '?' + params.toString());
+            if (!res.ok) return;
             const model = await res.json();
             if (fetchId !== activeFetchId) return; // Stale request, ignore
             applyDashboard(model);

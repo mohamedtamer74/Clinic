@@ -26,6 +26,7 @@ public class ClinicRequestFormViewModel
 
 public sealed class ClinicCreationFormViewModel : ClinicRequestFormViewModel
 {
+    public ClinicSubscriptionFormViewModel Subscription { get; set; } = new();
     [Required(ErrorMessage = Errors.RequiredField), RegularExpression(ClinicTenant.SlugPattern, ErrorMessage = "ClinicSlugInvalid")]
     [Display(Name = "ClinicSlug")]
     public string Slug { get; set; } = string.Empty;
@@ -33,6 +34,7 @@ public sealed class ClinicCreationFormViewModel : ClinicRequestFormViewModel
 
 public sealed class ClinicApprovalFormViewModel
 {
+    public ClinicSubscriptionFormViewModel Subscription { get; set; } = new();
     public int RequestId { get; set; }
 
     [Required(ErrorMessage = Errors.RequiredField), RegularExpression(ClinicTenant.SlugPattern, ErrorMessage = "ClinicSlugInvalid")]
@@ -40,6 +42,15 @@ public sealed class ClinicApprovalFormViewModel
     public string Slug { get; set; } = string.Empty;
 
     public ClinicRequestItem? Request { get; set; }
+}
+
+public sealed class ClinicSubscriptionFormViewModel
+{
+    public int? RevisionId { get; set; }
+    public DateOnly? StartsOn { get; set; } = ClinicBookingCalendar.Today;
+    public IReadOnlyList<SelectListItem> Plans { get; set; } = [];
+
+    public ClinicSubscriptionSelection ToSelection() => new(RevisionId, StartsOn);
 }
 
 public sealed class ClinicActivationFormViewModel
@@ -59,4 +70,3 @@ public sealed class ClinicActivationFormViewModel
 }
 
 public sealed record ClinicInvitationViewModel(string ActivationUrl, string LoginUrl, DateTime ExpiresAtUtc);
-public sealed record PlatformOnboardingViewModel(ClinicOnboardingDashboard Dashboard, int RequestsPage, int ClinicsPage);

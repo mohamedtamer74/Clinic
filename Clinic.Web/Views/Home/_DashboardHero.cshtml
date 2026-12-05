@@ -1,5 +1,7 @@
 @using Clinic.Domain.Models
 @{
+    var showBookings = ViewData["ShowBookings"] is true;
+    var showLegacyFinancials = ViewData["ShowLegacyFinancials"] is true;
     var isDoctor = User.IsInRole(AppRoles.Doctor);
 
     var fullName = User.Identity?.Name ?? "";
@@ -24,14 +26,14 @@
                 <div class="d-flex align-items-center gap-4 flex-wrap">
                     <div class="d-flex align-items-center gap-2">
                         <i class="bx bx-calendar-event"></i>
-                        <span class="fw-semibold" id="heroDate">—</span>
+                        <span class="fw-semibold" id="heroDate">@ClinicBookingCalendar.Now.ToString("D")</span>
                     </div>
                 </div>
             </div>
 
             <div class="col-lg-5">
                 <div class="d-flex flex-wrap justify-content-lg-end gap-2">
-                    @if (isDoctor)
+                    @if (showLegacyFinancials && isDoctor)
                     {
                         <a asp-controller="Appointments" asp-action="Queue" class="btn btn-hero d-flex align-items-center gap-2">
                             <i class="bx bx-list-ol"></i><span>@_localization["Queue"]</span>
@@ -40,17 +42,23 @@
                             <i class="bx bx-capsule"></i><span>@_localization["Prescriptions"]</span>
                         </a>
                     }
-                    else
+                    else if (showLegacyFinancials || User.IsInRole(AppRoles.Admin) || User.IsInRole(AppRoles.Assistant))
                     {
-                        <a asp-controller="Appointments" asp-action="Index" class="btn btn-hero d-flex align-items-center gap-2">
-                            <i class="bx bx-calendar"></i><span>@_localization["Appointments"]</span>
-                        </a>
+                        @if (showBookings)
+                        {
+                            <a asp-controller="Appointments" asp-action="Index" class="btn btn-hero d-flex align-items-center gap-2">
+                                <i class="bx bx-calendar"></i><span>@_localization["Appointments"]</span>
+                            </a>
+                        }
                         <a asp-controller="Patients" asp-action="Index" class="btn btn-hero d-flex align-items-center gap-2">
                             <i class="bx bx-user-pin"></i><span>@_localization["Patients"]</span>
                         </a>
-                        <a asp-controller="Invoices" asp-action="Index" class="btn btn-hero d-flex align-items-center gap-2">
-                            <i class="bx bx-receipt"></i><span>@_localization["Invoices"]</span>
-                        </a>
+                        @if (showLegacyFinancials)
+                        {
+                            <a asp-controller="Invoices" asp-action="Index" class="btn btn-hero d-flex align-items-center gap-2">
+                                <i class="bx bx-receipt"></i><span>@_localization["Invoices"]</span>
+                            </a>
+                        }
                     }
                 </div>
             </div>

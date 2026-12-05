@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Data;
 using Clinic.Application.Services;
+using Clinic.Domain.Enums;
 using Microsoft.Data.SqlClient;
 
 namespace Clinic.Infrastructure.DataConfig;
@@ -35,22 +36,100 @@ public sealed class ClinicOnboarding(ApplicationDbContext db, IClinicDataScope s
         return true;
     }
 
-    public async Task<ClinicOnboardingDashboard> GetDashboardAsync(int requestsPage, int clinicsPage, CancellationToken cancellationToken)
+    public async Task<PlatformOverview> GetOverviewAsync(int days, CancellationToken cancellationToken)
     {
-        var requests = await RequestItems(db.ClinicCreationRequests.AsNoTracking()
-            .OrderBy(request => request.ApprovedAtUtc.HasValue)
-            .ThenByDescending(request => request.SubmittedAtUtc).ThenByDescending(request => request.Id)
-            .Skip((requestsPage - 1) * 25).Take(26)).ToListAsync(cancellationToken);
-        var clinics = await (
-            from clinic in db.ClinicTenants.AsNoTracking()
-            where clinic.Id != ClinicTenant.LegacyClinicId
+        var today = ClinicBookingCalendar.Today;
+        var through = today.AddDays(30);
+        var start = UtcNow.Date.AddDays(1 - days);
+        var end = start.AddDays(days);
+        var requests = db.ClinicCreationRequests.AsNoTracking();
+        var pending = await requests.CountAsync(row => row.ApprovedAtUtc == null, cancellationToken);
+        var awaiting = await db.ClinicOwnerInvitations.CountAsync(row => row.ActivatedAtUtc == null, cancellationToken);
+        var subscriptions = db.ClinicSubscriptions.AsNoTracking().Where(row => row.ClinicId != ClinicTenant.LegacyClinicId);
+        var active = await subscriptions.CountAsync(row => row.StartsOn <= today && row.EndsOnExclusive > today, cancellationToken);
+        var soon = subscriptions.Where(row => row.StartsOn <= today && row.EndsOnExclusive > today && row.EndsOnExclusive <= through);
+        var ending = await soon.CountAsync(cancellationToken);
+        var reminders = await subscriptions
+            .Where(row => row.StartsOn <= today && row.EndsOnExclusive <= through &&
+                (row.EndsOnExclusive > today || EF.Functions.DateDiffDay(row.EndsOnExclusive, today) < row.PlanRevision.GraceDays))
+            .OrderBy(row => row.EndsOnExclusive).ThenBy(row => row.ClinicId).Take(8)
+            .Select(row => new PlatformSubscriptionReminder(row.Clinic.Name, row.Clinic.Slug, row.PlanRevision.Name,
+                row.EndsOnExclusive, row.PlanRevision.GraceDays)).ToListAsync(cancellationToken);
+        var submitted = await requests.Where(row => row.SubmittedAtUtc >= start && row.SubmittedAtUtc < end)
+            .GroupBy(row => row.SubmittedAtUtc.Date).ToDictionaryAsync(group => group.Key, group => group.Count(), cancellationToken);
+        var approved = await requests.Where(row => row.ApprovedAtUtc >= start && row.ApprovedAtUtc < end)
+            .GroupBy(row => row.ApprovedAtUtc!.Value.Date).ToDictionaryAsync(group => group.Key, group => group.Count(), cancellationToken);
+        var trend = new List<PlatformTrendPoint>();
+        for (var offset = 0; offset < days; offset += 7)
+        {
+            var dates = Enumerable.Range(offset, Math.Min(7, days - offset)).Select(day => start.AddDays(day));
+            trend.Add(new(DateOnly.FromDateTime(start.AddDays(offset)), dates.Sum(date => submitted.GetValueOrDefault(date)),
+                dates.Sum(date => approved.GetValueOrDefault(date))));
+        }
+        return new(pending, awaiting, active, ending, trend, reminders);
+    }
+
+    public async Task<PlatformPage<ClinicRequestItem>> ListRequestsAsync(PlatformTableQuery filters, CancellationToken cancellationToken)
+    {
+        var query = db.ClinicCreationRequests.AsNoTracking();
+        var total = await query.CountAsync(cancellationToken);
+        if (filters.Status == "pending")
+            query = query.Where(row => row.ApprovedAtUtc == null);
+        if (!string.IsNullOrEmpty(filters.Search))
+        {
+            var search = filters.Search;
+            query = query.Where(row => row.ClinicName.Contains(search) || row.OwnerName.Contains(search) ||
+                row.OwnerEmail.Contains(search) || (row.OwnerPhone != null && row.OwnerPhone.Contains(search)));
+        }
+        var filtered = await query.CountAsync(cancellationToken);
+        var sorted = filters.SortColumn switch
+        {
+            "ClinicName" => filters.Descending ? query.OrderByDescending(row => row.ClinicName) : query.OrderBy(row => row.ClinicName),
+            "OwnerName" => filters.Descending ? query.OrderByDescending(row => row.OwnerName) : query.OrderBy(row => row.OwnerName),
+            _ => query.OrderBy(row => row.ApprovedAtUtc.HasValue).ThenByDescending(row => row.SubmittedAtUtc)
+        };
+        var items = await RequestItems(sorted.ThenByDescending(row => row.Id).Skip(filters.Skip).Take(filters.Take))
+            .ToListAsync(cancellationToken);
+        return new(items, total, filtered);
+    }
+
+    public async Task<PlatformPage<PlatformClinicItem>> ListClinicsAsync(PlatformTableQuery filters, CancellationToken cancellationToken)
+    {
+        var query = db.ClinicTenants.AsNoTracking().Where(clinic => clinic.Id != ClinicTenant.LegacyClinicId);
+        var total = await query.CountAsync(cancellationToken);
+        var today = ClinicBookingCalendar.Today;
+        var through = today.AddDays(30);
+        query = filters.Status switch
+        {
+            "awaiting" => query.Where(row => db.ClinicOwnerInvitations.Any(invitation => invitation.ClinicId == row.Id && invitation.ActivatedAtUtc == null)),
+            "active" => query.Where(row => db.ClinicSubscriptions.Any(subscription => subscription.ClinicId == row.Id &&
+                subscription.StartsOn <= today && subscription.EndsOnExclusive > today)),
+            "ending" => query.Where(row => db.ClinicSubscriptions.Any(subscription => subscription.ClinicId == row.Id &&
+                subscription.StartsOn <= today && subscription.EndsOnExclusive > today && subscription.EndsOnExclusive <= through)),
+            _ => query
+        };
+        if (!string.IsNullOrEmpty(filters.Search))
+        {
+            var search = filters.Search;
+            query = query.Where(row => row.Name.Contains(search) || row.Slug.Contains(search));
+        }
+        var filtered = await query.CountAsync(cancellationToken);
+        var sorted = filters.SortColumn == "Slug"
+            ? (filters.Descending ? query.OrderByDescending(row => row.Slug) : query.OrderBy(row => row.Slug))
+            : (filters.Descending ? query.OrderByDescending(row => row.Name) : query.OrderBy(row => row.Name));
+        var items = await (
+            from clinic in sorted.ThenBy(row => row.Id).Skip(filters.Skip).Take(filters.Take)
             join invitation in db.ClinicOwnerInvitations.AsNoTracking() on clinic.Id equals invitation.ClinicId into invitations
             from invitation in invitations.DefaultIfEmpty()
-            orderby clinic.Name, clinic.Id
+            join subscription in db.ClinicSubscriptions.AsNoTracking() on clinic.Id equals subscription.ClinicId into subscriptions
+            from subscription in subscriptions.DefaultIfEmpty()
             select new PlatformClinicItem(clinic.Id, clinic.Name, clinic.Slug,
-                invitation == null ? null : invitation.ExpiresAtUtc, invitation == null ? null : invitation.ActivatedAtUtc))
-            .Skip((clinicsPage - 1) * 25).Take(26).ToListAsync(cancellationToken);
-        return new(requests, clinics);
+                invitation == null ? null : invitation.ExpiresAtUtc, invitation == null ? null : invitation.ActivatedAtUtc,
+                subscription == null ? null : subscription.PlanRevision.Name,
+                subscription == null ? null : subscription.StartsOn, subscription == null ? null : subscription.EndsOnExclusive,
+                subscription == null ? null : subscription.PlanRevision.GraceDays,
+                subscription == null ? null : subscription.PlanRevision.Period)).ToListAsync(cancellationToken);
+        return new(items, total, filtered);
     }
 
     public Task<ClinicRequestItem?> GetRequestAsync(int id, CancellationToken cancellationToken) =>
@@ -61,24 +140,26 @@ public sealed class ClinicOnboarding(ApplicationDbContext db, IClinicDataScope s
         requests.Select(request => new ClinicRequestItem(request.Id,
             new ClinicApplicant(request.ClinicName, request.OwnerName, request.OwnerEmail, request.OwnerPhone), request.SubmittedAtUtc,
             request.ApprovedClinic == null ? null : request.ApprovedClinic.Slug,
-            request.RequestedPlanRevision == null ? null : new ClinicRequestedPlan(request.RequestedPlanRevision.Name,
+            request.RequestedPlanRevision == null ? null : new ClinicRequestedPlan(request.RequestedPlanRevision.Id, request.RequestedPlanRevision.Name,
                 request.RequestedPlanRevision.Price, request.RequestedPlanRevision.Period, request.RequestedPlanRevision.Revision)));
 
-    public Task<ClinicInvitationResult> CreateAsync(ClinicApplicant applicant, string slug, int actorId, CancellationToken cancellationToken) =>
-        ProvisionAsync(applicant, slug, actorId, request: null, cancellationToken);
+    public Task<ClinicInvitationResult> CreateAsync(ClinicApplicant applicant, string slug, int actorId,
+        ClinicSubscriptionSelection selection, CancellationToken cancellationToken) =>
+        ProvisionAsync(applicant, slug, actorId, selection, request: null, cancellationToken);
 
-    public async Task<ClinicInvitationResult> ApproveAsync(int requestId, string slug, int actorId, CancellationToken cancellationToken)
+    public async Task<ClinicInvitationResult> ApproveAsync(int requestId, string slug, int actorId,
+        ClinicSubscriptionSelection selection, CancellationToken cancellationToken)
     {
         var request = await db.ClinicCreationRequests.SingleOrDefaultAsync(request => request.Id == requestId, cancellationToken);
         if (request is null || request.ApprovedClinicId.HasValue)
             return new(Error: "ClinicRequestNotPending");
 
         return await ProvisionAsync(new(request.ClinicName, request.OwnerName, request.OwnerEmail, request.OwnerPhone),
-            slug, actorId, request, cancellationToken);
+            slug, actorId, selection, request, cancellationToken);
     }
 
     private async Task<ClinicInvitationResult> ProvisionAsync(ClinicApplicant applicant, string slug, int actorId,
-        ClinicCreationRequest? request, CancellationToken cancellationToken)
+        ClinicSubscriptionSelection selection, ClinicCreationRequest? request, CancellationToken cancellationToken)
     {
         slug = slug.Trim().ToLowerInvariant();
         if (!ClinicTenant.IsValidSlug(slug))
@@ -88,6 +169,12 @@ public sealed class ClinicOnboarding(ApplicationDbContext db, IClinicDataScope s
             return new(Error: "ClinicSlugTaken");
 
         var clinic = new ClinicTenant { Name = applicant.ClinicName.Trim(), Slug = slug };
+        if (selection.RevisionId.HasValue)
+        {
+            var error = await AddSubscriptionAsync(clinic, actorId, selection, cancellationToken);
+            if (error is not null)
+                return new(Error: error);
+        }
         var invitation = new ClinicOwnerInvitation
         {
             Clinic = clinic,
@@ -103,6 +190,59 @@ public sealed class ClinicOnboarding(ApplicationDbContext db, IClinicDataScope s
         }
         db.ClinicOwnerInvitations.Add(invitation);
         return await IssueAsync(invitation, clinic.Slug, actorId, cancellationToken);
+    }
+
+    public async Task<string?> AssignSubscriptionAsync(int clinicId, int actorId,
+        ClinicSubscriptionSelection selection, CancellationToken cancellationToken)
+    {
+        var clinic = await db.ClinicTenants.SingleOrDefaultAsync(c => c.Id == clinicId && c.Id != ClinicTenant.LegacyClinicId, cancellationToken);
+        if (clinic is null)
+            return "ClinicSubscriptionInvalid";
+        if (await db.ClinicSubscriptions.AnyAsync(subscription => subscription.ClinicId == clinicId, cancellationToken))
+            return "ClinicSubscriptionExists";
+
+        var error = await AddSubscriptionAsync(clinic, actorId, selection, cancellationToken);
+        if (error is not null)
+            return error;
+
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+            return null;
+        }
+        catch (DbUpdateException exception) when (exception.InnerException is SqlException { Number: 2601 or 2627 })
+        {
+            return "ClinicSubscriptionExists";
+        }
+    }
+
+    private async Task<string?> AddSubscriptionAsync(ClinicTenant clinic, int actorId,
+        ClinicSubscriptionSelection selection, CancellationToken cancellationToken)
+    {
+        if (selection is not { RevisionId: int revisionId, StartsOn: DateOnly start })
+            return "ClinicSubscriptionInvalid";
+        var revision = await db.ClinicSubscriptionPlanRevisions.AsNoTracking()
+            .SingleOrDefaultAsync(revision => revision.Id == revisionId, cancellationToken);
+        if (revision is null)
+            return "ClinicSubscriptionInvalid";
+
+        DateOnly end;
+        try
+        {
+            end = start.AddMonths(revision.Period == ClinicPlanPeriod.Annual ? 12 : 1);
+            _ = end.AddDays(revision.GraceDays);
+        }
+        catch (ArgumentOutOfRangeException)
+        {
+            return "ClinicSubscriptionInvalid";
+        }
+
+        db.ClinicSubscriptions.Add(new ClinicSubscription
+        {
+            Clinic = clinic, ApprovedByUserId = actorId, PlanRevisionId = revisionId,
+            StartsOn = start, EndsOnExclusive = end
+        });
+        return null;
     }
 
     public async Task<ClinicInvitationResult> ReissueAsync(int clinicId, int actorId, CancellationToken cancellationToken)

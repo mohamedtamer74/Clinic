@@ -4,7 +4,7 @@
     <td>
         <a href="javascript:;"
            class="d-flex align-items-center gap-3 text-decoration-none js-show-details"
-           data-id="@Model.Id">
+           data-url="@Url.Action("DetailsPartial", "Doctors", new { id = Model.Id })">
             <div class="d-flex flex-column">
                 <span class="fw-semibold text-body patient-name">@Model.Name</span>
             </div>
@@ -52,14 +52,14 @@
         {
             @if (Model.LastAction != LastActionName.Delete)
             {
-                <a href="javascript:;" data-url="/Doctors/Delete/@Model.Id"
+                <a href="javascript:;" data-url="@Url.Action("Delete", "Doctors", new { id = Model.Id })"
                    class="btn btn-sm btn-label-danger js-toggle-status">
                     @_localization[DisplayNames.Delete]
                 </a>
             }
             else
             {
-                <a href="javascript:;" data-url="/Doctors/Restore/@Model.Id"
+                <a href="javascript:;" data-url="@Url.Action("Restore", "Doctors", new { id = Model.Id })"
                    class="btn btn-sm btn-label-success js-restore">
                     @_localization[DisplayNames.Restore]
                 </a>

@@ -19,6 +19,7 @@ builder.Services.AddControllersWithViews(options =>
 {
     options.Filters.Add(new Microsoft.AspNetCore.Mvc.Authorization.AuthorizeFilter());
     options.Filters.Add<AutoValidateAntiforgeryTokenAttribute>();
+    options.Filters.Add<ClinicBookingsAccessFilter>();
     options.Filters.Add<RequireClinicSetupFilter>();
     options.Filters.Add<WorkflowConcurrencyFilter>();
 });

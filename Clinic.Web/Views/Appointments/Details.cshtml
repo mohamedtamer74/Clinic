@@ -1,6 +1,9 @@
 @model AppointmentDetailsViewModel
+@inject Clinic.Application.Services.IClinicSubscriptionAccess SubscriptionAccess
 @{
     ViewBag.Title = _localization["AppointmentDetails"];
+    var canWrite = await SubscriptionAccess.GetAsync(ClinicPlanModule.Appointments, Context.RequestAborted)
+        == Clinic.Application.Services.ClinicModuleAccess.Full;
 }
 
 <!-- Page Header -->
@@ -21,8 +24,15 @@
             </ol>
         </nav>
     </div>
+    @if (canWrite && Model.Status is (AppointmentStatus.Booked or AppointmentStatus.Waiting or AppointmentStatus.Skipped or AppointmentStatus.AttendedNotSeen)
+        && Model.InvoiceStatus != InvoiceStatus.RefundPending)
+    {
+        <a asp-action="Reschedule" asp-route-id="@Model.Id" class="btn btn-label-primary">@_localization["Reschedule"]</a>
+    }
 </div>
 
+@if (Model.InvoiceId.HasValue)
+{
 <div class="card mb-4"><div class="card-body d-flex gap-3 flex-wrap">
     <span>@_localization["NetAmount"]: @Model.NetAmount.ToString("N2")</span>
     <span>@_localization["PaidAmount"]: @Model.PaidAmount.ToString("N2")</span>
@@ -32,11 +42,8 @@
     {
         <a asp-action="History" asp-controller="Invoices" asp-route-id="@Model.InvoiceId">@_localization["InvoiceHistory"]</a>
     }
-    @if ((Model.Status == AppointmentStatus.Booked || Model.Status == AppointmentStatus.Waiting || Model.Status == AppointmentStatus.Skipped || Model.Status == AppointmentStatus.AttendedNotSeen) && Model.InvoiceStatus != InvoiceStatus.RefundPending)
-    {
-        <a asp-action="Reschedule" asp-route-id="@Model.Id">@_localization["Reschedule"]</a>
-    }
 </div></div>
+}
 
 <!-- Row 1: Appointment Info + Patient Info -->
 <div class="row mb-4">
@@ -164,6 +171,8 @@
     </div>
 
     <!-- Invoice Info -->
+    @if (Model.InvoiceId.HasValue)
+    {
     <div class="col-md-6">
         <div class="card h-100">
             <div class="card-header">
@@ -203,6 +212,7 @@
             </div>
         </div>
     </div>
+    }
 
 </div>
 

@@ -1,0 +1,47 @@
+@using Clinic.Web.Controllers
+@inject Clinic.Web.Middlewares.ClinicPortalScope Portal
+@{
+    ViewData["Title"] = _localization["PlatformClinics"];
+}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <h1 class="h3 mb-0">@ViewData["Title"]</h1>
+    <button type="button" class="btn btn-primary js-render-modal" data-url="@Url.Action("Create")" data-title="@_localization["ClinicCreateDirect"]">@_localization["ClinicCreateDirect"]</button>
+</div>
+@if (Context.Request.Query.ContainsKey("status") || Context.Request.Query.ContainsKey("search"))
+{
+    <a asp-action="Clinics" class="btn btn-sm btn-label-secondary mb-3">@_localization["PlatformClearFilter"]</a>
+}
+<div class="card"><div class="table-responsive">
+            <table id="platformClinicsTable" class="datatables-server table align-middle js-hide-create" data-default-order="server"
+                   data-status="@Context.Request.Query["status"]" data-initial-search="@Context.Request.Query["search"]"
+                   data-list-url="@Url.Action(nameof(PlatformPortalController.ClinicsList))">
+                <thead>
+                    <tr>
+                        <th scope="col" data-name="Name">@_localization["OnboardingClinicName"]</th>
+                        <th scope="col" data-name="Slug">@_localization["ClinicSlug"]</th>
+                        <th scope="col" class="js-no-sort js-no-search">@_localization["Status"]</th>
+                        <th scope="col" class="js-no-sort js-no-search">@_localization["ClinicSubscriptionPlan"]</th>
+                        <th scope="col" class="js-no-sort js-no-search">@_localization["ClinicPlanBilling"]</th>
+                        <th scope="col" class="js-no-sort js-no-search">@_localization["ClinicSubscriptionStart"]</th>
+                        <th scope="col" class="js-no-sort js-no-search">@_localization["ClinicSubscriptionEnd"]</th>
+                        <th scope="col" class="js-no-sort js-no-search">@_localization["ClinicPlanGrace"]</th>
+                        <th scope="col" class="js-no-sort js-no-search js-no-export"><span class="visually-hidden">@_localization["Details"]</span></th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+</div></div>
+<div id="platformTableToken" hidden>@Html.AntiForgeryToken()</div>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/server-datatable.js" asp-append-version="true"></script>
+    <script>
+        $(function () {
+            ServerDataTable.init({ tableSelector: "#platformClinicsTable",
+                antiForgeryToken: $("#platformTableToken input").val(), pagedOnly: true,
+                initialSearch: $("#platformClinicsTable").attr("data-initial-search"),
+                customDataFn: function () { return { status: $("#platformClinicsTable").attr("data-status") }; },
+                errorMessage: localization.errorMessage });
+        });
+    </script>
+}

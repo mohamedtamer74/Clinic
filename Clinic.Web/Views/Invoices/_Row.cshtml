@@ -1,5 +1,9 @@
 @model InvoiceViewModel
-@{ var reception = User.IsInRole(AppRoles.Admin) || User.IsInRole(AppRoles.Assistant); }
+@inject Clinic.Application.Services.IClinicSubscriptionAccess Subscription
+@{
+    var reception = User.IsInRole(AppRoles.Admin) || User.IsInRole(AppRoles.Assistant);
+    var canWrite = await Subscription.GetAsync(ClinicPlanModule.Billing, Context.RequestAborted) == ClinicModuleAccess.Full;
+}
 <tr>
     <td>@Model.PatientName</td>
     @if (reception) { <td>@(Model.DeviceName ?? Model.DoctorName)</td> }
@@ -16,9 +20,9 @@
     {
         <td>
             <a asp-action="History" asp-route-id="@Model.Id" class="btn btn-sm btn-label-info">@_localization["InvoiceHistory"]</a>
-            @if (Model.CanCheckIn)
+            @if (canWrite && Model.CanCheckIn)
             {
-                <a href="javascript:;" data-url="/Invoices/MarkAsPaid/@Model.Id"
+                <a href="javascript:;" data-url="@Url.Action("MarkAsPaid", "Invoices", new { id = Model.Id })"
                    data-confirm-message="@_localization["ConfirmCollectAndCheckIn"]"
                    data-success-message="@_localization["PatientCheckedIn"]"
                    data-error-message="@_localization["CannotMarkAsPaid"]"

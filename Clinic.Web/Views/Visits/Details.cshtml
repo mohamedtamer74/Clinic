@@ -1,4 +1,5 @@
 @model VisitDetailsViewModel
+@inject Clinic.Web.Middlewares.ClinicPortalScope Portal
 @{
     ViewBag.Title = _localization["VisitDetails"].Value;
 }
@@ -19,7 +20,10 @@
     <a asp-action="Index" asp-controller="Visits" class="btn btn-label-secondary">
         <i class="bx bx-arrow-back me-1"></i>@_localization["BackToList"]
     </a>
-    <a asp-controller="Devices" asp-action="Reserve" asp-route-visitId="@Model.Id" class="btn btn-outline-primary">@_localization["DeviceBook"]</a>
+    @if (!Portal.Enabled)
+    {
+        <a asp-controller="Devices" asp-action="Reserve" asp-route-visitId="@Model.Id" class="btn btn-outline-primary">@_localization["DeviceBook"]</a>
+    }
 </div>
 @if (TempData["DeviceBookingSaved"] is true)
 {

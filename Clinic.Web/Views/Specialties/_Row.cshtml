@@ -7,7 +7,7 @@
     </td>
 
     <td>
-        <a href="javascript:;" data-url="/Specialties/Edit/@Model.Id"
+        <a href="javascript:;" data-url="@Url.Action("Edit", "Specialties", new { id = Model.Id })"
            class="btn btn-sm btn-label-primary item-edit js-render-modal"
            data-title="@_localization[DisplayNames.Edit]" data-update="true">
             @_localization[DisplayNames.Edit]
@@ -18,7 +18,7 @@
         <td>
             @if (Model.LastAction != LastActionName.Delete)
             {
-                <a href="javascript:;" data-url="/Specialties/Delete/@Model.Id"
+                <a href="javascript:;" data-url="@Url.Action("Delete", "Specialties", new { id = Model.Id })"
                    class="btn btn-sm btn-label-danger item-edit js-toggle-status">
                     @_localization[DisplayNames.Delete]
                 </a>
@@ -26,7 +26,7 @@
             else
             {
 
-                <a href="javascript:;" data-url="/Specialties/Restore/@Model.Id"
+                <a href="javascript:;" data-url="@Url.Action("Restore", "Specialties", new { id = Model.Id })"
                    class="btn btn-sm btn-label-success item-edit js-restore">
                     @_localization[DisplayNames.Restore]
                 </a>

@@ -1,0 +1,41 @@
+@using Clinic.Web.Controllers
+@{
+    ViewData["Title"] = _localization["ClinicRequests"];
+}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <h1 class="h3 mb-0">@ViewData["Title"]</h1>
+</div>
+@if (Context.Request.Query.ContainsKey("status") || Context.Request.Query.ContainsKey("search"))
+{
+    <a asp-action="Requests" class="btn btn-sm btn-label-secondary mb-3">@_localization["PlatformClearFilter"]</a>
+}
+<div class="card"><div class="table-responsive">
+            <table id="platformRequestsTable" class="datatables-server table align-middle js-hide-create" data-default-order="server"
+                   data-status="@Context.Request.Query["status"]" data-initial-search="@Context.Request.Query["search"]"
+                   data-list-url="@Url.Action(nameof(PlatformPortalController.RequestsList))">
+                <thead>
+                    <tr>
+                        <th scope="col" data-name="ClinicName">@_localization["OnboardingClinicName"]</th>
+                        <th scope="col" data-name="OwnerName">@_localization["OnboardingOwnerName"]</th>
+                        <th scope="col" class="js-no-sort js-no-search">@_localization["ClinicRequestedPlan"]</th>
+                        <th scope="col" class="js-no-sort js-no-search">@_localization["Status"]</th>
+                        <th scope="col" class="js-no-sort js-no-search js-no-export"><span class="visually-hidden">@_localization["Details"]</span></th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+</div></div>
+<div id="platformTableToken" hidden>@Html.AntiForgeryToken()</div>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/server-datatable.js" asp-append-version="true"></script>
+    <script>
+        $(function () {
+            ServerDataTable.init({ tableSelector: "#platformRequestsTable",
+                antiForgeryToken: $("#platformTableToken input").val(), pagedOnly: true,
+                initialSearch: $("#platformRequestsTable").attr("data-initial-search"),
+                customDataFn: function () { return { status: $("#platformRequestsTable").attr("data-status") }; },
+                errorMessage: localization.errorMessage });
+        });
+    </script>
+}

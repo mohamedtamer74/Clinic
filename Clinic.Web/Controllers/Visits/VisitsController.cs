@@ -1,6 +1,7 @@
 using Clinic.Controllers.Common;
 using Clinic.Web.Extensions;
 using Clinic.Web.Hubs;
+using Clinic.Web.Middlewares;
 using Microsoft.AspNetCore.SignalR;
 
 namespace Clinic.Web.Controllers;
@@ -13,6 +14,8 @@ public class VisitsController : BaseController<Visit, VisitViewModel, VisitFormV
     private readonly IVisitService _visitService;
     private readonly IDoctorService _doctorService;
     private readonly IHubContext<AppointmentHub> _hubContext;
+    private readonly ClinicPortalScope _portal;
+    private readonly IClinicSubscriptionAccess _subscription;
 
     public VisitsController(
         IServiceProvider serviceProvider,
@@ -21,13 +24,16 @@ public class VisitsController : BaseController<Visit, VisitViewModel, VisitFormV
         IBaseRepository<Doctor> doctorsRepository,
         IVisitService visitService,
         IDoctorService doctorService,
-        IHubContext<AppointmentHub> hubContext) : base(serviceProvider, localization)
+        IHubContext<AppointmentHub> hubContext, ClinicPortalScope portal,
+        IClinicSubscriptionAccess subscription) : base(serviceProvider, localization)
     {
         _appointmentsRepository = appointmentsRepository;
         _doctorsRepository = doctorsRepository;
         _visitService = visitService;
         _doctorService = doctorService;
         _hubContext = hubContext;
+        _portal = portal;
+        _subscription = subscription;
     }
 
     [HttpGet]
@@ -51,6 +57,8 @@ public class VisitsController : BaseController<Visit, VisitViewModel, VisitFormV
         {
             var userId = User.GetUserId();
             doctorId = await _doctorService.GetDoctorIdByUserIdAsync(userId ?? 0, cancellationToken: HttpContext.RequestAborted);
+            if (!doctorId.HasValue)
+                return Forbid();
         }
 
         var isTodayOnly = form["isTodayOnly"].FirstOrDefault()?.ToLower() == "true";
@@ -126,6 +134,9 @@ public class VisitsController : BaseController<Visit, VisitViewModel, VisitFormV
     [Authorize(Roles = AppRoles.Doctor)]
     public async Task<IActionResult> Checkup(VisitFormViewModel viewModel, int appointmentId, bool bookDevice = false)
     {
+        if (bookDevice && _portal.Enabled)
+            return NotFound();
+
         await using var transaction = await _unitOfWork.BeginTransactionAsync();
         var appointment = await _appointmentsRepository.AsQueryable()
             .Include(a => a.Patient)
@@ -169,20 +180,23 @@ public class VisitsController : BaseController<Visit, VisitViewModel, VisitFormV
             return View(viewModel);
         }
 
-        if (appointment.Invoice == null)
-            return BadRequest();
-        var discount = viewModel.Discount ?? appointment.Invoice.Discount ?? 0m;
-        if (discount < 0 || discount > appointment.Invoice.TotalAmount || decimal.Round(discount, 2) != discount)
+        if (await _subscription.GetAsync(ClinicPlanModule.Billing, HttpContext.RequestAborted) == ClinicModuleAccess.Full)
         {
-            ModelState.AddModelError(nameof(viewModel.Discount), _localization["InvalidDiscount"]);
-            return View(viewModel);
+            if (appointment.Invoice == null)
+                return BadRequest(_localization["InvalidInvoice"].Value);
+            var discount = viewModel.Discount ?? appointment.Invoice.Discount ?? 0m;
+            if (discount < 0 || discount > appointment.Invoice.TotalAmount || decimal.Round(discount, 2) != discount)
+            {
+                ModelState.AddModelError(nameof(viewModel.Discount), _localization["InvalidDiscount"]);
+                return View(viewModel);
+            }
+            if (appointment.Invoice.CashHeld < appointment.Invoice.TotalAmount - discount)
+            {
+                ModelState.AddModelError(nameof(viewModel.Discount), _localization["InvoiceNotFullyPaid"]);
+                return View(viewModel);
+            }
+            appointment.Invoice.ApplyDiscount(discount, User.GetUserId());
         }
-        if (appointment.Invoice.CashHeld < appointment.Invoice.TotalAmount - discount)
-        {
-            ModelState.AddModelError(nameof(viewModel.Discount), _localization["InvoiceNotFullyPaid"]);
-            return View(viewModel);
-        }
-        appointment.Invoice.ApplyDiscount(discount, User.GetUserId());
 
         var visit = new Visit
         {

@@ -1,6 +1,7 @@
 ﻿using Clinic.Controllers.Common;
 using Clinic.Web.Extensions;
 using Clinic.Web.Middlewares;
+using Clinic.Application.Services;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Clinic.Web.Controllers;
@@ -12,17 +13,19 @@ public class PatientsController : BaseController<Patient, PatientViewModel, Pati
     private readonly IBaseRepository<Contact> _contactRepository;
     private readonly IPatientService _patientService;
     private readonly ClinicPortalScope _portal;
+    private readonly IClinicSubscriptionAccess _subscriptionAccess;
 
     public PatientsController(
         IServiceProvider _serviceProvider,
         IStringLocalizer<Patient> localization,
         IBaseRepository<Contact> contactRepository,
         IPatientService patientService,
-        ClinicPortalScope portal) : base(_serviceProvider, localization)
+        ClinicPortalScope portal, IClinicSubscriptionAccess subscriptionAccess) : base(_serviceProvider, localization)
     {
         _contactRepository = contactRepository;
         _patientService = patientService;
         _portal = portal;
+        _subscriptionAccess = subscriptionAccess;
     }
 
     public override Task<IActionResult> Index() => Task.FromResult<IActionResult>(View());
@@ -83,7 +86,8 @@ public class PatientsController : BaseController<Patient, PatientViewModel, Pati
         await _baseRepository.AddAsync(patient);
         await _unitOfWork.Complete();
 
-        return _portal.Enabled
+        var canBook = await _subscriptionAccess.GetAsync(ClinicPlanModule.Appointments, HttpContext.RequestAborted) == ClinicModuleAccess.Full;
+        return _portal.Enabled && !canBook
             ? RedirectToAction(nameof(Details), new { id = patient.Id })
             : RedirectToAction(ActionName.Create, ControllerName.Appointments, new { patientId = patient.Id, contactId = patient.ContactId });
     }
@@ -141,7 +145,7 @@ public class PatientsController : BaseController<Patient, PatientViewModel, Pati
     [HttpGet]
     public override async Task<IActionResult> Details(int id)
     {
-        var viewModel = await _patientService.GetPatientDetailsAsync(id, HttpContext.RequestAborted, includeClinicalHistory: !_portal.Enabled);
+        var viewModel = await LoadPatientDetailsAsync(id);
         if (viewModel is null)
             return NotFound();
 
@@ -151,11 +155,17 @@ public class PatientsController : BaseController<Patient, PatientViewModel, Pati
     [HttpGet]
     public async Task<IActionResult> DetailsPartial(int id)
     {
-        var viewModel = await _patientService.GetPatientDetailsAsync(id, HttpContext.RequestAborted, includeClinicalHistory: !_portal.Enabled);
+        var viewModel = await LoadPatientDetailsAsync(id);
         if (viewModel is null)
             return NotFound();
 
         return PartialView(nameof(Details), viewModel);
+    }
+
+    private async Task<PatientDetailsViewModel?> LoadPatientDetailsAsync(int id)
+    {
+        var medical = await _subscriptionAccess.GetAsync(ClinicPlanModule.ClinicalRecords, HttpContext.RequestAborted);
+        return await _patientService.GetPatientDetailsAsync(id, HttpContext.RequestAborted, medical != ClinicModuleAccess.None);
     }
 
     private async Task<Contact> GetOrCreateContactAsync(string phone)

@@ -32,6 +32,7 @@ else
                 <button type="button"
                         class="btn btn-sm btn-icon btn-label-danger js-delete-schedule"
                         data-id="@s.Id"
+                        data-url="@Url.Action("DeleteSchedule", "Doctors")"
                         title="@_localization[DisplayNames.Delete]">
                     <i class="bx bx-trash"></i>
                 </button>
@@ -48,7 +49,7 @@ else
     @_localization["AddSchedule"]
 </h6>
 
-<form id="add-schedule-form" novalidate>
+<form id="add-schedule-form" asp-controller="Doctors" asp-action="AddSchedule" method="post" novalidate>
     <input type="hidden" name="DoctorId" value="@Model.DoctorId" />
 
     <div class="row g-3">

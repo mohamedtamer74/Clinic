@@ -13,7 +13,8 @@ public sealed class RequireClinicSetupFilter(
     public async Task OnResourceExecutionAsync(ResourceExecutingContext context, ResourceExecutionDelegate next)
     {
         var http = context.HttpContext;
-        if (portal.Enabled || context.ActionDescriptor is not ControllerActionDescriptor action ||
+        if (context.ActionDescriptor is not ControllerActionDescriptor action ||
+            portal.Enabled && action.ControllerTypeInfo.AsType() != typeof(AppointmentsController) ||
             action.ControllerTypeInfo.AsType() == typeof(AuthenticationController) ||
             action.ControllerTypeInfo.AsType() == typeof(ClinicSetupController) ||
             http.User.Identity?.IsAuthenticated != true ||

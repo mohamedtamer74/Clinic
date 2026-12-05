@@ -41,6 +41,10 @@ namespace Clinic.Infrastructure.Migrations
                     b.Property<DateTime?>("CheckInTime")
                         .HasColumnType("datetime2");
 
+                    b.Property<int>("ClinicId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
                     b.Property<int>("ContactId")
                         .HasColumnType("int");
 
@@ -87,15 +91,17 @@ namespace Clinic.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ContactId");
-
                     b.HasIndex("CreatedById");
 
                     b.HasIndex("LastAction");
 
                     b.HasIndex("ModifiedUserId");
 
-                    b.HasIndex("PatientId");
+                    b.HasIndex("ClinicId", "ContactId");
+
+                    b.HasIndex("ClinicId", "DoctorId");
+
+                    b.HasIndex("ClinicId", "PatientId");
 
                     b.HasIndex("DoctorId", "AppointmentDate");
 
@@ -406,6 +412,35 @@ namespace Clinic.Infrastructure.Migrations
                     b.ToTable("ClinicOwnerInvitations");
                 });
 
+            modelBuilder.Entity("Clinic.Domain.Entities.ClinicSubscription", b =>
+                {
+                    b.Property<int>("ClinicId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ApprovedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<DateOnly>("EndsOnExclusive")
+                        .HasColumnType("date");
+
+                    b.Property<int>("PlanRevisionId")
+                        .HasColumnType("int");
+
+                    b.Property<DateOnly>("StartsOn")
+                        .HasColumnType("date");
+
+                    b.HasKey("ClinicId");
+
+                    b.HasIndex("ApprovedByUserId");
+
+                    b.HasIndex("PlanRevisionId");
+
+                    b.ToTable("ClinicSubscriptions", t =>
+                        {
+                            t.HasCheckConstraint("CK_ClinicSubscription_Dates", "[EndsOnExclusive] > [StartsOn]");
+                        });
+                });
+
             modelBuilder.Entity("Clinic.Domain.Entities.ClinicSubscriptionPlan", b =>
                 {
                     b.Property<int>("Id")
@@ -689,6 +724,10 @@ namespace Clinic.Infrastructure.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<int>("ClinicId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
                     b.Property<DateTime>("CreateDate")
                         .HasColumnType("datetime2");
 
@@ -725,10 +764,10 @@ namespace Clinic.Infrastructure.Migrations
 
                     b.HasIndex("ModifiedUserId");
 
-                    b.HasIndex("SpecialtyId");
-
                     b.HasIndex("UserId")
                         .IsUnique();
+
+                    b.HasIndex("ClinicId", "SpecialtyId");
 
                     b.ToTable("Doctors");
                 });
@@ -1316,6 +1355,10 @@ namespace Clinic.Infrastructure.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<int>("ClinicId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
                     b.Property<DateTime>("CreateDate")
                         .HasColumnType("datetime2");
 
@@ -1622,29 +1665,38 @@ namespace Clinic.Infrastructure.Migrations
 
             modelBuilder.Entity("Clinic.Domain.Entities.Appointment", b =>
                 {
-                    b.HasOne("Clinic.Domain.Entities.Contact", "Contact")
+                    b.HasOne("Clinic.Domain.Entities.ClinicTenant", null)
                         .WithMany()
-                        .HasForeignKey("ContactId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasForeignKey("ClinicId")
+                        .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
 
                     b.HasOne("Clinic.Domain.Entities.User", "CreatedBy")
                         .WithMany()
                         .HasForeignKey("CreatedById");
 
-                    b.HasOne("Clinic.Domain.Entities.Doctor", "Doctor")
-                        .WithMany("Appointments")
-                        .HasForeignKey("DoctorId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
                     b.HasOne("Clinic.Domain.Entities.User", "ModifiedUser")
                         .WithMany()
                         .HasForeignKey("ModifiedUserId");
 
+                    b.HasOne("Clinic.Domain.Entities.Contact", "Contact")
+                        .WithMany()
+                        .HasForeignKey("ClinicId", "ContactId")
+                        .HasPrincipalKey("ClinicId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Clinic.Domain.Entities.Doctor", "Doctor")
+                        .WithMany("Appointments")
+                        .HasForeignKey("ClinicId", "DoctorId")
+                        .HasPrincipalKey("ClinicId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("Clinic.Domain.Entities.Patient", "Patient")
                         .WithMany("Appointments")
-                        .HasForeignKey("PatientId")
+                        .HasForeignKey("ClinicId", "PatientId")
+                        .HasPrincipalKey("ClinicId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
@@ -1737,6 +1789,31 @@ namespace Clinic.Infrastructure.Migrations
                     b.Navigation("Clinic");
                 });
 
+            modelBuilder.Entity("Clinic.Domain.Entities.ClinicSubscription", b =>
+                {
+                    b.HasOne("Clinic.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("ApprovedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Clinic.Domain.Entities.ClinicTenant", "Clinic")
+                        .WithOne()
+                        .HasForeignKey("Clinic.Domain.Entities.ClinicSubscription", "ClinicId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Clinic.Domain.Entities.ClinicSubscriptionPlanRevision", "PlanRevision")
+                        .WithMany()
+                        .HasForeignKey("PlanRevisionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Clinic");
+
+                    b.Navigation("PlanRevision");
+                });
+
             modelBuilder.Entity("Clinic.Domain.Entities.ClinicSubscriptionPlanRevision", b =>
                 {
                     b.HasOne("Clinic.Domain.Entities.ClinicSubscriptionPlan", "Plan")
@@ -1826,6 +1903,12 @@ namespace Clinic.Infrastructure.Migrations
 
             modelBuilder.Entity("Clinic.Domain.Entities.Doctor", b =>
                 {
+                    b.HasOne("Clinic.Domain.Entities.ClinicTenant", null)
+                        .WithMany()
+                        .HasForeignKey("ClinicId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
                     b.HasOne("Clinic.Domain.Entities.User", "CreatedBy")
                         .WithMany()
                         .HasForeignKey("CreatedById")
@@ -1836,15 +1919,16 @@ namespace Clinic.Infrastructure.Migrations
                         .HasForeignKey("ModifiedUserId")
                         .OnDelete(DeleteBehavior.NoAction);
 
-                    b.HasOne("Clinic.Domain.Entities.Specialty", "Specialty")
-                        .WithMany("Doctors")
-                        .HasForeignKey("SpecialtyId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
                     b.HasOne("Clinic.Domain.Entities.User", "User")
                         .WithOne("Doctor")
                         .HasForeignKey("Clinic.Domain.Entities.Doctor", "UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Clinic.Domain.Entities.Specialty", "Specialty")
+                        .WithMany("Doctors")
+                        .HasForeignKey("ClinicId", "SpecialtyId")
+                        .HasPrincipalKey("ClinicId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
@@ -2073,6 +2157,12 @@ namespace Clinic.Infrastructure.Migrations
 
             modelBuilder.Entity("Clinic.Domain.Entities.Specialty", b =>
                 {
+                    b.HasOne("Clinic.Domain.Entities.ClinicTenant", null)
+                        .WithMany()
+                        .HasForeignKey("ClinicId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
                     b.HasOne("Clinic.Domain.Entities.User", "CreatedBy")
                         .WithMany()
                         .HasForeignKey("CreatedById");

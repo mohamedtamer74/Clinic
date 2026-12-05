@@ -4,6 +4,7 @@ using Clinic.Web.Extensions;
 using Clinic.Web.Jobs;
 using Hangfire;
 using Microsoft.AspNetCore.DataProtection;
+using Clinic.Web.Middlewares;
 
 namespace Clinic.Web.Controllers;
 
@@ -14,7 +15,7 @@ public sealed class ClinicSetupController(
     ClinicBookingChangePreviewService previewService,
     IClinicBookingForceOperations operations,
     IDataProtectionProvider dataProtection,
-    IStringLocalizer<ClinicSetupController> localizer) : Controller
+    IStringLocalizer<ClinicSetupController> localizer, ClinicPortalScope portal) : Controller
 {
     [HttpGet]
     public async Task<IActionResult> Index(CancellationToken cancellationToken)
@@ -22,6 +23,9 @@ public sealed class ClinicSetupController(
         var settings = await configuration.GetSettingsAsync(cancellationToken);
         if (settings is null)
             return View(new ClinicSetupViewModel());
+
+        if (portal.Enabled)
+            return RedirectToAction(nameof(AppointmentsController.Index), "Appointments");
 
         var today = ClinicBookingCalendar.Today;
         var pending = settings.HasPendingChangeOn(today);
@@ -42,6 +46,9 @@ public sealed class ClinicSetupController(
         }
 
         var savedMode = await configuration.InitializeAsync(mode.Value, cancellationToken);
+        if (portal.Enabled)
+            return RedirectToAction(nameof(AppointmentsController.Index), "Appointments");
+
         return savedMode == mode
             ? RedirectToAction(nameof(HomeController.Index), "Home")
             : RedirectToAction(nameof(Index));
